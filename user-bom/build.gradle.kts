@@ -7,6 +7,7 @@ plugins {
     `java-platform`
     `maven-publish`
     id("org.jreleaser")
+    id("com.palantir.git-version")
 }
 
 group = "io.qalipsis"
@@ -28,6 +29,13 @@ repositories {
         }
     }
     mavenCentral()
+}
+
+val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+val currentGitBranch = versionDetails().branchName ?: ""
+val isSnapshot = version.toString().endsWith("-SNAPSHOT")
+if (currentGitBranch != "main") {
+    project.logger.lifecycle("Maven Central deploy disabled for branch '${currentGitBranch}' in ${project.name}")
 }
 
 jreleaser {
@@ -57,7 +65,7 @@ jreleaser {
         maven {
             mavenCentral {
                 register("qalipsis-releases") {
-                    active.set(Active.RELEASE_PRERELEASE)
+                    active.set(if (currentGitBranch == "main" && !isSnapshot) Active.RELEASE_PRERELEASE else Active.NEVER)
                     namespace.set("io.qalipsis")
                     applyMavenCentralRules.set(true)
                     stage.set(MavenCentralMavenDeployer.Stage.UPLOAD)

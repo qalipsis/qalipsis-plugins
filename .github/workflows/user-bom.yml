@@ -2,14 +2,13 @@ name: User BOM Platform
 
 on:
   push:
-    branches: [ 'main' ]
+    branches: [ 'main', 'develop/*' ]
     paths: ['user-bom/**', 'buildSrc/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/**']
   workflow_dispatch:
 
 jobs:
+  # Releases are deployed to Maven Central from main only, snapshots to maven.qalipsis.com from any branch.
   publish:
-    # The platform is only published from main, including when the workflow is started manually on another branch.
-    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/_publish-only.yml
     with:
       module: qalipsis-platform
