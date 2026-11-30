@@ -24,6 +24,7 @@ import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.Connection
 import io.r2dbc.spi.ConnectionFactories
 import io.r2dbc.spi.ConnectionFactoryOptions
+import io.r2dbc.spi.Option
 import io.r2dbc.spi.R2dbcNonTransientResourceException
 import io.r2dbc.spi.ValidationDepth
 import org.apache.calcite.avatica.util.Quoting
@@ -36,7 +37,14 @@ import reactor.core.publisher.Mono
  */
 internal object DialectConfigurations {
 
-    private fun buildConnectionPool(driver: String, config: SqlConnection): ConnectionPool {
+    /**
+     * @param driverOptions options specific to the driver, overridden by [SqlConnection.options]
+     */
+    private fun buildConnectionPool(
+        driver: String,
+        config: SqlConnection,
+        driverOptions: Map<String, String> = emptyMap()
+    ): ConnectionPool {
         val options = ConnectionFactoryOptions.builder()
             .option(ConnectionFactoryOptions.DRIVER, driver)
             .option(ConnectionFactoryOptions.HOST, config.host)
@@ -45,6 +53,11 @@ internal object DialectConfigurations {
                 config.database?.let { option(ConnectionFactoryOptions.DATABASE, it) }
                 config.username?.let { option(ConnectionFactoryOptions.USER, it) }
                 config.password?.let { option(ConnectionFactoryOptions.PASSWORD, it) }
+                // Only when required: some drivers interpret an explicit false differently from no option.
+                if (config.ssl) {
+                    option(ConnectionFactoryOptions.SSL, true)
+                }
+                (driverOptions + config.options).forEach { (name, value) -> option(Option.valueOf<String>(name), value) }
             }
             .build()
 
@@ -73,7 +86,11 @@ internal object DialectConfigurations {
         override val quotingConfig: Quoting = Quoting.DOUBLE_QUOTE
 
         override fun createConnectionPool(config: SqlConnection): ConnectionPool =
-            buildConnectionPool("postgresql", config)
+            buildConnectionPool(
+                "postgresql",
+                config,
+                config.applicationName?.let { mapOf(POSTGRESQL_APPLICATION_NAME to it) }.orEmpty()
+            )
 
         override fun convertPlaceholders(sql: String): String {
             val result = StringBuilder()
@@ -205,4 +222,6 @@ internal object DialectConfigurations {
             return result.toString()
         }
     }
+
+    private const val POSTGRESQL_APPLICATION_NAME = "applicationName"
 }
