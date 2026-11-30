@@ -34,8 +34,11 @@ import javax.validation.constraints.Positive
  * @property maxSize the maximum size of the connection pool.
  * @property maxIdleTime duration for which the objects are going to be kept as idle.
  * @property maxCreateConnectionTime the timeout for connecting to servers.
- * @property applicationName optional name to be passed to the database for reporting.
- * @property options additional connection options.
+ * @property applicationName optional name to be passed to the database for reporting, supported by PostgreSQL.
+ * @property ssl encrypts the connection with TLS (R2DBC option `ssl`). The drivers verify the certificate of the
+ * server against the trust store of the JVM: PostgreSQL also verifies the host name (`sslMode=verify-full`).
+ * @property options additional options of the R2DBC driver, which take precedence over the other properties,
+ * e.g. `sslMode` and `sslRootCert` for PostgreSQL.
  *
  * @author Eric Jessé
  */
@@ -50,5 +53,6 @@ data class SqlConnection internal constructor(
     @field:Positive var maxIdleTime: Duration = Duration.ofMinutes(1),
     @field:Positive var maxCreateConnectionTime: Duration = Duration.ofMillis(5000),
     var applicationName: String? = "sql",
+    var ssl: Boolean = false,
     var options: Map<String, String> = emptyMap()
 )
