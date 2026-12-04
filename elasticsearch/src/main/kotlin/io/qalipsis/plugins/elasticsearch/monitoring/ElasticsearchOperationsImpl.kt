@@ -68,23 +68,19 @@ internal class ElasticsearchOperationsImpl : ElasticsearchOperations {
     override fun buildClient(configuration: MonitoringConfiguration) {
         val builder = RestClient.builder(*configuration.urls.map { HttpHost.create(it) }.toTypedArray())
         builder.setPathPrefix(configuration.pathPrefix)
-        configuration.proxy?.let {
-            builder.setHttpClientConfigCallback { asyncBuilder ->
-                if (!configuration.username.isNullOrBlank() && !configuration.password.isNullOrBlank()) {
-                    asyncBuilder.setDefaultCredentialsProvider(
-                        BasicCredentialsProvider().also {
-                            it.setCredentials(
-                                AuthScope.ANY,
-                                UsernamePasswordCredentials(configuration.username, configuration.password)
-                            )
-                        }
-                    )
-                }
-                if (!configuration.proxy.isNullOrBlank()) {
-                    asyncBuilder.setProxy(HttpHost.create(configuration.proxy))
-                }
-                asyncBuilder
+        builder.setHttpClientConfigCallback { asyncBuilder ->
+            if (!configuration.username.isNullOrBlank() && !configuration.password.isNullOrBlank()) {
+                asyncBuilder.setDefaultCredentialsProvider(
+                    BasicCredentialsProvider().also {
+                        it.setCredentials(
+                            AuthScope.ANY,
+                            UsernamePasswordCredentials(configuration.username, configuration.password)
+                        )
+                    }
+                )
             }
+            configuration.proxy?.takeUnless(String::isBlank)?.let { asyncBuilder.setProxy(HttpHost.create(it)) }
+            asyncBuilder
         }
         restClient = builder.build()
     }
