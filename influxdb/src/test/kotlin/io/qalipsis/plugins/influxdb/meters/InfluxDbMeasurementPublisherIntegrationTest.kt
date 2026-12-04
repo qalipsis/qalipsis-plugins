@@ -22,6 +22,7 @@ import assertk.assertions.any
 import assertk.assertions.each
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import com.influxdb.client.InfluxDBClientOptions
 import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
 import com.influxdb.query.FluxRecord
@@ -199,7 +200,7 @@ internal class InfluxDbMeasurementPublisherIntegrationTest : AbstractInfluxDbInt
 
         // then
         val result = requestEvents()
-        assertEquals(6, result.map { it.table }.distinct().count())
+        assertEquals(6, result.filterNot { it.measurement == ESCAPED_MEASUREMENT }.map { it.table }.distinct().count())
         assertThat(result).each { it.transform { it.time }.isEqualTo(now) }
 
         // verification for counter
@@ -409,6 +410,53 @@ internal class InfluxDbMeasurementPublisherIntegrationTest : AbstractInfluxDbInt
         publisher.stop()
     }
 
+    @Test
+    @Timeout(30)
+    internal fun `should export tags and measurement names with special characters`() = testDispatcherProvider.run {
+        // given
+        val publisher = InfluxdbMeasurementPublisher(
+            configuration = configuration,
+            this,
+        )
+        publisher.init()
+        val meterSnapshots = listOf(
+            mockk<MeterSnapshot> {
+                every { timestamp } returns Instant.now()
+                every { meterId } returns Meter.Id(
+                    "my,special counter",
+                    MeterType.COUNTER,
+                    mapOf(
+                        "the key=1,2" to "the value=a,b c",
+                        "trailing\\" to "backslash\\",
+                        "inner" to "a\\,b",
+                        "empty" to "",
+                    )
+                )
+                every { measurements } returns listOf(MeasurementMetric(8.0, Statistic.COUNT))
+            }
+        )
+
+        // when
+        publisher.coInvokeInvisible<Void>("performPublish", meterSnapshots)
+
+        // then
+        val result = requestEvents().filter { it.measurement == ESCAPED_MEASUREMENT }
+        assertThat(result).all {
+            hasSize(1)
+            each {
+                it.transform { it.getValueByKey("metric_type") }.isEqualTo("counter")
+                it.transform { it.getValueByKey("_field") }.isEqualTo("count")
+                it.transform { it.getValueByKey("_value") }.isEqualTo(8.0)
+                it.transform { it.getValueByKey("the key=1,2") }.isEqualTo("the value=a,b c")
+                it.transform { it.getValueByKey("inner") }.isEqualTo("a\\,b")
+                it.transform { it.getValueByKey("trailing") }.isEqualTo("backslash")
+                it.transform { it.values.containsKey("empty") }.isFalse()
+            }
+        }
+
+        publisher.stop()
+    }
+
     private suspend fun requestEvents(): List<FluxRecord> {
         val result = client.getQueryKotlinApi().query(
             "from(bucket: \"${configuration.bucket}\") |> range(start: 0) |> group(columns: [\"_measurement\"]) "
@@ -419,5 +467,10 @@ internal class InfluxDbMeasurementPublisherIntegrationTest : AbstractInfluxDbInt
             records.add(record)
         }
         return records
+    }
+
+    private companion object {
+
+        const val ESCAPED_MEASUREMENT = "qalipsis.my,special-counter"
     }
 }
