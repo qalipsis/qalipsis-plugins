@@ -11,6 +11,13 @@ events:
       password: passpasspass
       org: qalipsis
       bucket: qalipsis-event
+  provider:
+    influxdb:
+      enabled: false
+      url: http://localhost:8086
+      org: qalipsis
+      bucket: qalipsis-event
+      query-timeout: PT20S
 
 # Disables the native micronaut registry.
 micronaut.metrics.export.influx.enabled: false
@@ -23,3 +30,11 @@ meters:
       org: qalipsis
       bucket: qalipsis-meter
       prefix: 'qalipsis.'
+  provider:
+    influxdb:
+      enabled: false
+      url: http://localhost:8086
+      org: qalipsis
+      bucket: qalipsis-meter
+      prefix: 'qalipsis.'
+      query-timeout: PT20S
