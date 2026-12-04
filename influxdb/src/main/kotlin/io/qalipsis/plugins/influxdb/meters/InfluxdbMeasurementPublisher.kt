@@ -18,15 +18,14 @@ package io.qalipsis.plugins.influxdb.meters
 
 import com.influxdb.client.InfluxDBClientOptions
 import com.influxdb.client.domain.WritePrecision
-import com.influxdb.client.kotlin.InfluxDBClientKotlin
 import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
-import com.influxdb.client.kotlin.WriteKotlinApi
 import io.qalipsis.api.Executors
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.DistributionMeasurementMetric
 import io.qalipsis.api.meters.MeasurementPublisher
 import io.qalipsis.api.meters.MeterSnapshot
+import io.qalipsis.plugins.influxdb.SessionRenewingClient
 import jakarta.inject.Named
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
@@ -45,9 +44,7 @@ class InfluxdbMeasurementPublisher(
     @Named(Executors.BACKGROUND_EXECUTOR_NAME) private val coroutineScope: CoroutineScope,
 ) : MeasurementPublisher {
 
-    private lateinit var client: InfluxDBClientKotlin
-
-    private lateinit var writeClient: WriteKotlinApi
+    private lateinit var client: SessionRenewingClient
 
     /**
      * Parent of the running publications, joined when stopping.
@@ -69,7 +66,7 @@ class InfluxdbMeasurementPublisher(
      * @see InfluxDbMeasurementConfiguration
      */
     private fun buildClient() {
-        client =
+        client = SessionRenewingClient {
             InfluxDBClientKotlinFactory.create(
                 InfluxDBClientOptions.builder()
                     .url(configuration.url)
@@ -80,7 +77,7 @@ class InfluxdbMeasurementPublisher(
                     .org(configuration.org)
                     .build()
             )
-        writeClient = client.getWriteKotlinApi()
+        }
     }
 
     override suspend fun publish(meters: Collection<MeterSnapshot>) {
@@ -133,7 +130,9 @@ class InfluxdbMeasurementPublisher(
 
     private suspend fun saveRecords(records: Collection<String>) {
         try {
-            writeClient.writeRecords(records, WritePrecision.MS, configuration.bucket, configuration.org)
+            client.execute {
+                it.getWriteKotlinApi().writeRecords(records, WritePrecision.MS, configuration.bucket, configuration.org)
+            }
             logger.debug { "Successfully sent ${records.size} metrics to InfluxDb" }
         } catch (ex: Exception) {
             logger.warn(ex) { "${records.size} could not be save: ${ex.message}" }
