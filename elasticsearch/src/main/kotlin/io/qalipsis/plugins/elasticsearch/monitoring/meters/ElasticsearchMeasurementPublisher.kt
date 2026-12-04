@@ -145,11 +145,7 @@ internal class ElasticsearchMeasurementPublisher(
         }
         val measurementJson = finiteMeasurements.joinToString(separator = ",") {
             if (it is DistributionMeasurementMetric) {
-                """{"${it.statistic.value.lowercase()}_${
-                    it.observationPoint.toString()
-                        .replace(".0", "") // Remove the trailing 0 from the integer percentages.
-                        .replace(".", "_") // Remove the decimal separator from the percentages.
-                }":${it.value}}"""
+                """{"${it.statistic.value.lowercase()}_${MeterDocumentSchema.encodeObservationPoint(it.observationPoint)}":${it.value}}"""
             } else {
                 """{"${it.statistic.value.lowercase()}":${it.value}}"""
             }

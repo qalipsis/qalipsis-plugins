@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.meters
 
+import assertk.all
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
@@ -116,5 +117,33 @@ internal class ElasticsearchMeasurementPublisherTest {
         assertThat(json).contains("\"count\":1.0")
         assertThat(json).contains("\"mean\":2.5")
         assertThat(json).contains("\"percentile_99\":9.5")
+    }
+
+    @Test
+    internal fun `given percentiles with zeros after the decimal point when metersToJsonConverter then the keys are unambiguous`() {
+        val snapshot = snapshot(
+            MeterType.TIMER,
+            listOf(
+                DistributionMeasurementMetric(1.0, Statistic.PERCENTILE, 95.0),
+                DistributionMeasurementMetric(2.0, Statistic.PERCENTILE, 9.05),
+                DistributionMeasurementMetric(3.0, Statistic.PERCENTILE, 90.05),
+                DistributionMeasurementMetric(4.0, Statistic.PERCENTILE, 90.5),
+                DistributionMeasurementMetric(5.0, Statistic.PERCENTILE, 99.9),
+                DistributionMeasurementMetric(6.0, Statistic.PERCENTILE, 100.0),
+                DistributionMeasurementMetric(7.0, Statistic.PERCENTILE, 0.0001),
+            )
+        )
+
+        val result: Pair<String, String>? = publisher.invokeInvisible("metersToJsonConverter", snapshot)
+
+        assertThat(result).isNotNull().transform { it.second }.all {
+            contains("\"percentile_95\":1.0")
+            contains("\"percentile_9_05\":2.0")
+            contains("\"percentile_90_05\":3.0")
+            contains("\"percentile_90_5\":4.0")
+            contains("\"percentile_99_9\":5.0")
+            contains("\"percentile_100\":6.0")
+            contains("\"percentile_0_0001\":7.0")
+        }
     }
 }
