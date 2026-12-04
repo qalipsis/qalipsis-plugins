@@ -43,7 +43,9 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.testcontainers.junit.jupiter.Testcontainers
+import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 @WithMockk
 @Testcontainers
@@ -84,7 +86,7 @@ internal class InfluxDbMeasurementPublisherIntegrationTest : AbstractInfluxDbInt
             this,
         )
         publisher.init()
-        val now = Instant.now()
+        val now = Instant.now().minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MILLIS)
         val meterSnapshots = listOf(
             mockk<MeterSnapshot> {
                 every { timestamp } returns now
@@ -198,6 +200,7 @@ internal class InfluxDbMeasurementPublisherIntegrationTest : AbstractInfluxDbInt
         // then
         val result = requestEvents()
         assertEquals(6, result.map { it.table }.distinct().count())
+        assertThat(result).each { it.transform { it.time }.isEqualTo(now) }
 
         // verification for counter
         val counterRecords =
