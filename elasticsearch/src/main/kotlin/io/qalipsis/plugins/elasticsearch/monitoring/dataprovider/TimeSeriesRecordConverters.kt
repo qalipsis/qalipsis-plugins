@@ -135,9 +135,10 @@ internal object TimeSeriesMeterRecordConverter : TimeSeriesRecordConverter {
         sumDuration = metrics[TOTAL_TIME]?.toDuration(),
         meanDuration = metrics[MEAN]?.toDuration(),
         maxDuration = metrics[MAX]?.toDuration(),
-        percentileDurations = metrics.filterKeys(MeterDocumentSchema::isPercentile)
-            .map { (key, value) -> percentage(key) to value.toDuration() }.toMap().takeIf { it.isNotEmpty() },
-        other = metrics.filterKeys { it !in STANDARD_STATISTICS && !MeterDocumentSchema.isPercentile(it) }
+        percentileDurations = metrics.mapNotNull { (key, value) ->
+            MeterDocumentSchema.percentage(key)?.let { it.toString() to value.toDuration() }
+        }.toMap().takeIf { it.isNotEmpty() },
+        other = metrics.filterKeys { it !in STANDARD_STATISTICS && MeterDocumentSchema.percentage(it) == null }
             .takeIf { it.isNotEmpty() }
     )
 
@@ -156,12 +157,6 @@ internal object TimeSeriesMeterRecordConverter : TimeSeriesRecordConverter {
         source.path(DocumentFields.METRICS).flatMap { it.fields().asSequence().toList() }
             .mapNotNull { (key, value) -> value.toBigDecimalOrNull()?.let { key to it } }
             .toMap()
-
-    /**
-     * Converts the key `percentile_99_9` into the percentage `99.9`.
-     */
-    private fun percentage(key: String): String =
-        key.removePrefix(MeterDocumentSchema.PERCENTILE_PREFIX).replace('_', '.').toDouble().toString()
 
     private fun BigDecimal.toDuration(): Duration = Duration.ofNanos(
         multiply(BigDecimal.valueOf(MeterDocumentSchema.TIMER_UNIT.toNanos(1))).setScale(0, RoundingMode.HALF_UP).toLong()

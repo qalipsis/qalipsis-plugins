@@ -94,6 +94,30 @@ internal class TimeSeriesRecordConvertersTest {
     }
 
     @Test
+    fun `given a timer document with new and legacy percentile keys when converting then only the valid percentages are decoded`() {
+        // given
+        val source = json(
+            """{"@timestamp":"1767225600000","name":"my-timer","@type":"timer",
+                "metrics":[{"count":3.0},{"percentile_90_05":1000.0},{"percentile_0_0001":10.0},{"percentile_905":2000.0}]}"""
+        )
+
+        // when
+        val meter = TimeSeriesMeterRecordConverter.convert(source)
+
+        // then
+        assertThat(meter).isEqualTo(
+            TimeSeriesMeter(
+                name = "my-timer",
+                timestamp = Instant.parse("2026-01-01T00:00:00Z"),
+                type = "timer",
+                count = 3,
+                percentileDurations = mapOf("90.05" to Duration.ofMillis(1), "1.0E-4" to Duration.ofNanos(10_000)),
+                other = mapOf("percentile_905" to BigDecimal("2000.0"))
+            )
+        )
+    }
+
+    @Test
     fun `given a summary document when converting then the values are read`() {
         // given
         val source = json(
