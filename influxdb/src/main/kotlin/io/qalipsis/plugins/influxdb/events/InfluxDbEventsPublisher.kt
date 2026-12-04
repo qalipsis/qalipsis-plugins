@@ -20,9 +20,7 @@ package io.qalipsis.plugins.influxdb.events
 
 import com.influxdb.client.InfluxDBClientOptions
 import com.influxdb.client.domain.WritePrecision
-import com.influxdb.client.kotlin.InfluxDBClientKotlin
 import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
-import com.influxdb.client.kotlin.WriteKotlinApi
 import com.influxdb.client.write.Point
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.Executors
@@ -34,6 +32,7 @@ import io.qalipsis.api.lang.durationSinceNanos
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
+import io.qalipsis.plugins.influxdb.SessionRenewingClient
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import java.time.Duration
@@ -65,7 +64,7 @@ internal class InfluxDbEventsPublisher(
     coroutineScope
 ) {
 
-    lateinit var client: InfluxDBClientKotlin
+    private lateinit var client: SessionRenewingClient
 
     /**
      * Parent of the running publications, joined when stopping.
@@ -74,8 +73,6 @@ internal class InfluxDbEventsPublisher(
     private lateinit var publicationJobs: CompletableJob
 
     private lateinit var publicationSemaphore: Semaphore
-
-    lateinit var writeClient: WriteKotlinApi
 
     override fun start() {
         publicationJobs = SupervisorJob()
@@ -90,7 +87,7 @@ internal class InfluxDbEventsPublisher(
      * @see InfluxDbEventsConfiguration
      */
     private fun buildClient(configurationUrl: String) {
-        client =
+        client = SessionRenewingClient {
             InfluxDBClientKotlinFactory.create(
                 InfluxDBClientOptions.builder()
                     .url(configurationUrl)
@@ -101,7 +98,7 @@ internal class InfluxDbEventsPublisher(
                     .org(configuration.org)
                     .build()
             )
-        writeClient = client.getWriteKotlinApi()
+        }
     }
 
     override fun stop() {
@@ -167,7 +164,7 @@ internal class InfluxDbEventsPublisher(
 
     private suspend fun savePoints(points: List<Point>, exportStart: Long) {
         try {
-            writeClient.writePoints(points, configuration.bucket, configuration.org)
+            client.execute { it.getWriteKotlinApi().writePoints(points, configuration.bucket, configuration.org) }
             val exportEnd = System.nanoTime()
             meterRegistry.timer(
                 scenarioName = "",
