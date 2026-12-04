@@ -26,8 +26,6 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.handler.codec.MessageToByteEncoder
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.plugins.graphite.client.GraphiteRecord
-import java.text.Normalizer
-import java.util.regex.Pattern
 
 /**
  * Implementation of [MessageToByteEncoder] for [graphite][https://github.com/graphite-project] plaintext protocol,
@@ -56,14 +54,13 @@ internal class PlaintextEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
      */
     @KTestable
     private fun convert(data: GraphiteRecord, out: ByteBuf) {
-        val sanitizedPath = data.path.sanitize()
-        out.writeBytes(sanitizedPath.encodeToByteArray())
+        out.writeBytes(GraphiteSanitizer.value(data.path).encodeToByteArray())
 
-        data.tags.forEach { (key, value) ->
+        GraphiteSanitizer.tags(data.tags).forEach { (key, value) ->
             out.writeBytes(TAG_SEPARATOR)
-            out.writeBytes(key.sanitize().encodeToByteArray())
+            out.writeBytes(key.encodeToByteArray())
             out.writeBytes(EQ)
-            out.writeBytes(value.sanitize().encodeToByteArray())
+            out.writeBytes(value.encodeToByteArray())
         }
 
         out.writeBytes(FIELD_SEPARATOR)
@@ -75,13 +72,6 @@ internal class PlaintextEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
         out.writeBytes(RECORD_SEPARATOR)
     }
 
-    /**
-     * Replace spaces to a hyphen(-) as well as convert to a lowercase. This is to provide uniformity among name indexes.
-     */
-    private fun String.sanitize() = Normalizer.normalize(
-        WHITESPACE.matcher(this.trim()).replaceAll(SUBSTITUTE_FOR_WHITESPACE).lowercase(),
-        Normalizer.Form.NFKD
-    )
 
     companion object {
 
@@ -104,16 +94,6 @@ internal class PlaintextEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
          * Separator of records.
          */
         private val RECORD_SEPARATOR = "\n".encodeToByteArray()
-
-        /**
-         * Detectors of whitespace in names, keys, values....
-         */
-        private val WHITESPACE = Pattern.compile("\\s+")
-
-        /**
-         * Value to replace the whitespaces names, keys, values....
-         */
-        private const val SUBSTITUTE_FOR_WHITESPACE = "-"
 
         private val log = logger()
     }
