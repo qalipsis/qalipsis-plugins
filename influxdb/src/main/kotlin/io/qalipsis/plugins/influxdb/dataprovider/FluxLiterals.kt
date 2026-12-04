@@ -41,6 +41,9 @@ internal object FluxLiterals {
 
     /**
      * Characters escaped with a backslash by the line protocol in tag values.
+     *
+     * Before QALI-800, the events publisher escaped them before the client escaped them again, so that the tag values
+     * of the events published until then are stored with a backslash before each of these characters.
      */
     private val LINE_PROTOCOL_ESCAPED_CHARS = setOf(' ', ',')
 
@@ -71,7 +74,7 @@ internal object FluxLiterals {
      * Creates a case-insensitive Flux regular expression literal matching the whole value against a pattern,
      * where `*` and `%` match any sequence of characters and `?` and `_` any single character.
      *
-     * The spaces and commas also match their escaped form, since tag values might have been stored escaped.
+     * The spaces and commas also match their escaped form, which is stored in the events published before QALI-800.
      */
     fun wildcardRegex(pattern: String, literalPrefix: String = ""): String = buildString {
         append('/').append(CASE_INSENSITIVE_FLAG).append('^')
@@ -128,13 +131,14 @@ internal object FluxLiterals {
     fun column(name: String): String = "r[${string(name)}]"
 
     /**
-     * Returns the different forms that a tag value might have been stored with: as is, or escaped by the line protocol.
+     * Returns the different forms that a tag value might have been stored with: as is, or escaped by the line protocol
+     * for the events published before QALI-800.
      */
     fun tagValueVariants(value: String): Set<String> =
         linkedSetOf(value, LINE_PROTOCOL_ESCAPED_CHARS.fold(value) { acc, char -> acc.replace("$char", "\\$char") })
 
     /**
-     * Removes the line-protocol escaping that might remain in a stored tag value.
+     * Removes the line-protocol escaping that remains in the tag values of the events published before QALI-800.
      */
     fun unescapeTagValue(value: String): String =
         LINE_PROTOCOL_ESCAPED_CHARS.fold(value) { acc, char -> acc.replace("\\$char", "$char") }

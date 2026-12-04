@@ -33,6 +33,8 @@ import assertk.assertions.key
 import assertk.assertions.prop
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.influxdb.client.InfluxDBClientFactory
+import com.influxdb.client.domain.WritePrecision
+import com.influxdb.client.write.Point
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.coJustRun
 import io.mockk.every
@@ -125,6 +127,7 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
             InfluxDbTimeSeriesDataProvider(objectMapper, eventsQueryRunner, metersQueryRunner, metersConfiguration)
 
         publishEvents()
+        writeLegacyEscapedEvent()
         metersWriteStart = Instant.now().minusSeconds(1)
         publishMeters()
     }
@@ -446,6 +449,43 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
     }
 
     @Nested
+    inner class EscapedTagValues {
+
+        @Test
+        fun `given tag values stored escaped by former publishers or not when searching the tags then the original values are returned`() =
+            runBlocking<Unit> {
+                assertThat(eventDataProvider.searchTagsAndValues(ESCAPING_TENANT, ESCAPING_EVENT, emptyList(), 10))
+                    .key("path").containsOnly(TAG_VALUE_TO_ESCAPE)
+            }
+
+        @Test
+        fun `given tag values stored escaped by former publishers or not when filtering on them then both forms are read`() =
+            runBlocking<Unit> {
+                val query = eventDataProvider.createQuery(
+                    ESCAPING_TENANT, QueryDescription(QueryClause("tag.path", QueryClauseOperator.IS, TAG_VALUE_TO_ESCAPE))
+                )
+                val context = DataRetrievalQueryExecutionContext(
+                    tenant = ESCAPING_TENANT,
+                    campaignsReferences = setOf(CAMPAIGN_1),
+                    scenariosNames = setOf(SCENARIO),
+                    from = EVENTS_START,
+                    until = EVENTS_START.plusSeconds(19),
+                    aggregationTimeframe = Duration.ofSeconds(1),
+                    page = 0,
+                    size = 10,
+                    sort = "asc"
+                )
+
+                val page = timeSeriesDataProvider.retrieveRecords(mapOf("events" to query), context).getValue("events")
+
+                assertThat(page.elements.map { (it as TimeSeriesEvent).scenario to it.tags }).containsExactly(
+                    SCENARIO to mapOf("path" to TAG_VALUE_TO_ESCAPE),
+                    SCENARIO to mapOf("path" to TAG_VALUE_TO_ESCAPE)
+                )
+            }
+    }
+
+    @Nested
     inner class Storage {
 
         @Test
@@ -530,6 +570,23 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
         publisher.stop()
     }
 
+    /**
+     * Writes an event as the publisher did before QALI-800: escaping the tag values by hand, before the client
+     * escapes them again, so that the backslashes are stored.
+     */
+    private fun writeLegacyEscapedEvent() {
+        val point = Point(ESCAPING_EVENT)
+            .time(EVENTS_START.plusSeconds(3).toEpochMilli(), WritePrecision.MS)
+            .addTag("level", "info")
+            .addField("number", 1.0)
+        tags(ESCAPING_TENANT, CAMPAIGN_1, "path" to TAG_VALUE_TO_ESCAPE).forEach { tag ->
+            point.addTag(tag.key, tag.value.replace(" ", "\\ ").replace(",", "\\,"))
+        }
+        InfluxDBClientFactory.create(influxDBContainer.url, USERNAME, PASSWORD.toCharArray()).use { client ->
+            client.writeApiBlocking.writePoint(EVENTS_BUCKET, ORGANIZATION, point)
+        }
+    }
+
     private fun buildEvents(): List<Event> {
         val campaign1Requests = (0 until 20).map { index ->
             Event(
@@ -557,6 +614,10 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
             Event(
                 OTHER_TENANT_EVENT, EventLevel.INFO, tags = tags(OTHER_TENANT, CAMPAIGN_1, "step" to "step-1"),
                 value = 1000.0, timestamp = EVENTS_START.plusSeconds(1)
+            ),
+            Event(
+                ESCAPING_EVENT, EventLevel.INFO, tags = tags(ESCAPING_TENANT, CAMPAIGN_1, "path" to TAG_VALUE_TO_ESCAPE),
+                value = 2.0, timestamp = EVENTS_START.plusSeconds(2)
             )
         )
         return campaign1Requests + campaign2Requests + durations + others
@@ -638,6 +699,12 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
         const val DURATION_EVENT = "http.duration"
 
         const val OTHER_TENANT_EVENT = "other.event"
+
+        const val ESCAPING_TENANT = "escaping-tenant"
+
+        const val ESCAPING_EVENT = "escaping.event"
+
+        const val TAG_VALUE_TO_ESCAPE = "a value, with spaces and commas"
 
         const val COUNTER_NAME = "requests"
 
