@@ -1,0 +1,75 @@
+/*
+ * QALIPSIS
+ * Copyright (C) 2026 AERIS IT Solutions GmbH
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+package io.qalipsis.plugins.elasticsearch.monitoring.events
+
+import io.micronaut.context.annotation.ConfigurationProperties
+import io.micronaut.context.annotation.Requires
+import io.micronaut.core.bind.annotation.Bindable
+import io.micronaut.core.util.StringUtils
+import io.qalipsis.api.constraints.PositiveDuration
+import io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.ElasticsearchDataProviderConfiguration
+import java.time.Duration
+import javax.validation.constraints.Max
+import javax.validation.constraints.NotBlank
+import javax.validation.constraints.NotEmpty
+import javax.validation.constraints.Positive
+
+/**
+ * Configuration of [ElasticsearchEventDataProvider], reading the events written by [ElasticsearchEventsPublisher].
+ *
+ * @author Eric Jessé
+ */
+@Requires(property = ElasticsearchEventDataProviderConfiguration.ENABLED, value = StringUtils.TRUE, defaultValue = StringUtils.FALSE)
+@ConfigurationProperties(ElasticsearchEventDataProviderConfiguration.PREFIX)
+internal interface ElasticsearchEventDataProviderConfiguration : ElasticsearchDataProviderConfiguration {
+
+    @get:Bindable(defaultValue = "http://localhost:9200")
+    @get:NotEmpty
+    override val urls: List<@NotBlank String>
+
+    @get:Bindable(defaultValue = "/")
+    @get:NotBlank
+    override val pathPrefix: String
+
+    @get:Bindable(defaultValue = "qalipsis-events")
+    @get:NotBlank
+    override val indexPrefix: String
+
+    override val username: String?
+
+    override val password: String?
+
+    override val proxy: String?
+
+    @get:Bindable(defaultValue = "PT20S")
+    @get:PositiveDuration
+    override val queryTimeout: Duration
+
+    @get:Bindable(defaultValue = "10000")
+    @get:Positive
+    @get:Max(10000)
+    override val maxRecords: Int
+
+    companion object {
+
+        const val PREFIX = "events.provider.elasticsearch"
+
+        const val ENABLED = "$PREFIX.enabled"
+    }
+}
