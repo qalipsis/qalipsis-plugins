@@ -14,6 +14,14 @@ events:
       password:
       shards: 1
       replicas: 0
+  provider:
+    elasticsearch:
+      enabled: false
+      urls: http://localhost:9200
+      path-prefix: /
+      index-prefix: qalipsis-events
+      query-timeout: PT20S
+      max-records: 10000
 
 # Disables the native micronaut registry.
 micronaut.metrics.export.elastic.enabled: false
@@ -27,3 +35,11 @@ meters:
       index: qalipsis-meters
       index-date-format: yyyy-MM-dd
       auto-create-index: true
+  provider:
+    elasticsearch:
+      enabled: false
+      urls: http://localhost:9200
+      path-prefix: /
+      index-prefix: qalipsis-meters
+      query-timeout: PT20S
+      max-records: 10000
