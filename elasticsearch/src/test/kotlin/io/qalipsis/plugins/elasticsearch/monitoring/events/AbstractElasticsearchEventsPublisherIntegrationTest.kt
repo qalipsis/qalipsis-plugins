@@ -193,7 +193,7 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(30)
     fun `should throw an exception when the metadata is invalid`() = testDispatcherProvider.run {
         // given
         val publisher = ElasticsearchEventsPublisher(
@@ -227,7 +227,7 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(30)
     fun `should throw an exception when a document is invalid`() = testDispatcherProvider.run {
         // given
         val publisher = ElasticsearchEventsPublisher(

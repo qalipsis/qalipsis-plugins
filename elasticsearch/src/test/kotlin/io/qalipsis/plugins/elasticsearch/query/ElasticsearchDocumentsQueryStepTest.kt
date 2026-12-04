@@ -55,7 +55,14 @@ import kotlinx.coroutines.channels.Channel
 import org.elasticsearch.client.RestClient
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.Timeout.ThreadMode.SEPARATE_THREAD
 import org.junit.jupiter.api.extension.RegisterExtension
+
+/**
+ * Guard against hanging tests only: the tests run on virtual time, but the first one also creates the mocks for the
+ * first time, which takes several seconds on a busy machine.
+ */
+private const val TEST_TIMEOUT_SECONDS = 10L
 
 /**
  *
@@ -105,7 +112,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
     private val failureCounter = relaxedMockk<Counter>()
 
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should create the rest client at start`() = testDispatcherProvider.runTest {
         // given
         every { restClientFactory() } returns restClient
@@ -143,7 +150,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should close the rest client and cancel all queries at stop`() = testDispatcherProvider.runTest {
         // given
         val step = ElasticsearchDocumentsQueryStep(
@@ -173,7 +180,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should execute one search query`() = testDispatcherProvider.runTest {
         // given
         every { restClientFactory() } returns restClient
@@ -252,7 +259,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should page until last document when cursor is enabled`() = testDispatcherProvider.runTest {
         // given
         every { restClientFactory() } returns restClient
@@ -367,7 +374,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
 
     @ExperimentalCoroutinesApi
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should return a failure when scrolling fails`() = testDispatcherProvider.runTest {
         // given
         every { restClientFactory() } returns restClient
@@ -448,7 +455,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(value = TEST_TIMEOUT_SECONDS, threadMode = SEPARATE_THREAD)
     internal fun `should page until last document when search after is enabled`() = testDispatcherProvider.runTest {
         // given
         every { restClientFactory() } returns restClient
