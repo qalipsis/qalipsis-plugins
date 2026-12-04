@@ -19,6 +19,7 @@ package io.qalipsis.plugins.influxdb.meters
 import com.influxdb.client.InfluxDBClientOptions
 import com.influxdb.client.domain.WritePrecision
 import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
+import com.influxdb.client.write.Point
 import io.qalipsis.api.Executors
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -100,10 +101,14 @@ class InfluxdbMeasurementPublisher(
     }
 
     /**
-     * Generates a string record from a meter snapshot, structured in a format ideal for export to influxdb.
+     * Generates a line-protocol record from a meter snapshot, structured in a format ideal for export to influxdb.
      * The record carries the timestamp of the snapshot, in milliseconds as expected by [saveRecords], so that InfluxDB
      * does not stamp it with the time of reception.
      *
+     * The escaping of the measurement name, tag keys, tag values and field keys is delegated to [Point].
+     * Trailing backslashes are removed from the measurement name, tag keys and tag values, since InfluxDB reads them
+     * as escaping the following separator, whatever their number.
+     * Tags with a blank key or value are not written, since the line protocol does not accept them.
      * Non-finite measurements (NaN / Infinity) are dropped because the InfluxDB line protocol rejects them.
      * A snapshot with no finite measurements is skipped entirely.
      */
@@ -119,16 +124,16 @@ class InfluxdbMeasurementPublisher(
                 }
             }
         if (fields.isEmpty()) return null
-        val tags = if (meterId.tags.isNotEmpty()) {
-            // Tags should be sanitized https://github.com/influxdata/influxdb/blob/master/tsdb/README.md
-            meterId.tags
-                .filterNot { (_, value) -> value.isNullOrBlank() }
-                .mapValues { (_, value) -> value.replace(" ", "\\ ").replace(",", "\\,") }
-                .entries.joinToString(",") + ",metric_type=${meterId.type.value}"
-        } else "metric_type=${meterId.type.value}"
-        return "${configuration.prefix}${meterId.meterName.format()},$tags ${fields.entries.joinToString(",")} ${snapshot.timestamp.toEpochMilli()}"
+        val tags = meterId.tags.entries
+            .associate { (key, value) -> key.trimEnd(BACKSLASH) to value.orEmpty().trimEnd(BACKSLASH) }
+            .filterNot { (key, value) -> key.isBlank() || value.isBlank() }
+        return Point.measurement("${configuration.prefix}${meterId.meterName.format()}".trimEnd(BACKSLASH))
+            .addTags(tags)
+            .addTag(METRIC_TYPE_TAG, meterId.type.value)
+            .addFields(fields)
+            .time(snapshot.timestamp.toEpochMilli(), WritePrecision.MS)
+            .toLineProtocol()
     }
-
 
     private suspend fun saveRecords(records: Collection<String>) {
         try {
@@ -156,6 +161,11 @@ class InfluxdbMeasurementPublisher(
     private fun String.format() = this.replace(" ", "-").lowercase()
 
     companion object {
+
+        private const val METRIC_TYPE_TAG = "metric_type"
+
+        private const val BACKSLASH = '\\'
+
         @JvmStatic
         private val logger = logger()
     }
