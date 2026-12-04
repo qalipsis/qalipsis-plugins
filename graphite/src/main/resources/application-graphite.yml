@@ -10,6 +10,12 @@ events:
       linger-period: 10s
       publishers: 2
       prefix: qalipsis.
+  provider:
+    graphite:
+      enabled: false
+      url: http://localhost:8080
+      prefix: qalipsis.
+      query-timeout: PT20S
 
 meters:
   export:
@@ -21,4 +27,10 @@ meters:
       batch-size: 100
       prefix: qalipsis.
       publishers: 1
-
+  provider:
+    graphite:
+      enabled: false
+      url: http://localhost:8080
+      prefix: qalipsis.
+      query-timeout: PT20S
+      campaign-meters-lookback: P7D
