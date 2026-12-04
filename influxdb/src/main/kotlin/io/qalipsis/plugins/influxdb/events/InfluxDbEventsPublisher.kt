@@ -199,8 +199,9 @@ internal class InfluxDbEventsPublisher(
             else -> addField(point, event.value)
         }
 
+        // The tag values are escaped for the line protocol by the point itself.
         event.tags.filterNot { (_, value) -> value.isNullOrBlank() }
-            .forEach { tag -> point.addTag(tag.key, tag.value.replace(" ", "\\ ").replace(",", "\\,")) }
+            .forEach { tag -> point.addTag(tag.key, tag.value) }
         return point
     }
 
