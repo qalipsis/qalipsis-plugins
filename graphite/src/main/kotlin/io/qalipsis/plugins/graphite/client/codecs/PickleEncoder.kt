@@ -26,7 +26,6 @@ import io.netty.channel.ChannelHandlerContext
 import io.netty.handler.codec.MessageToByteEncoder
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.plugins.graphite.client.GraphiteRecord
-import java.util.regex.Pattern
 
 /**
  * Implementation of [MessageToByteEncoder] for [graphite][https://github.com/graphite-project] pickle protocol,
@@ -71,13 +70,13 @@ internal class PickleEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
         out.writeBytes(STRING_TYPE_MARKER)
         // The single quotes are to match python's repr("abcd").
         out.writeBytes(QUOTE)
-        out.writeBytes(data.path.sanitize().encodeToByteArray())
+        out.writeBytes(GraphiteSanitizer.value(data.path).escape().encodeToByteArray())
 
-        data.tags.forEach { (key, value) ->
+        GraphiteSanitizer.tags(data.tags).forEach { (key, value) ->
             out.writeBytes(TAG_SEPARATOR)
-            out.writeBytes(key.sanitize().encodeToByteArray())
+            out.writeBytes(key.escape().encodeToByteArray())
             out.writeBytes(TAG_VALUE_SEPARATOR)
-            out.writeBytes(value.sanitize().encodeToByteArray())
+            out.writeBytes(value.escape().encodeToByteArray())
         }
         out.writeBytes(QUOTE)
         out.writeBytes(LF)
@@ -108,9 +107,10 @@ internal class PickleEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
     }
 
     /**
-     * Replace spaces to a hyphen(-) as well as convert to a lowercase. This is to provide uniformity among name indexes.
+     * Escapes the backslashes and double quotes, which would otherwise end the string or be interpreted
+     * as escape sequences, making the whole batch unreadable.
      */
-    private fun String.sanitize() = WHITESPACE.matcher(this.trim()).replaceAll(SUBSTITUTE_FOR_WHITESPACE).lowercase()
+    private fun String.escape() = replace("\\", "\\\\").replace("\"", "\\\"")
 
     companion object {
 
@@ -136,15 +136,6 @@ internal class PickleEncoder : MessageToByteEncoder<List<GraphiteRecord>>() {
 
         private val TAG_SEPARATOR = ";".encodeToByteArray()
 
-        /**
-         * Detectors of whitespace in names, keys, values....
-         */
-        private val WHITESPACE = Pattern.compile("\\s+")
-
-        /**
-         * Value to replace the whitespaces names, keys, values....
-         */
-        private const val SUBSTITUTE_FOR_WHITESPACE = "-"
 
         private val log = logger()
     }

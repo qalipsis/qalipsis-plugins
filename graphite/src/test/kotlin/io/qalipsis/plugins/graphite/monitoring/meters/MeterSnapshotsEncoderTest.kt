@@ -21,6 +21,7 @@ package io.qalipsis.plugins.graphite.monitoring.meters
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import io.mockk.mockk
 import io.netty.channel.ChannelHandlerContext
@@ -45,9 +46,13 @@ internal class MeterSnapshotsEncoderTest {
 
     private val encoder = MeterSnapshotsEncoder(prefix = "qalipsis.", batchSize = 10)
 
-    private fun snapshot(type: MeterType, measurements: List<Measurement>): MeterSnapshot {
+    private fun snapshot(
+        type: MeterType,
+        measurements: List<Measurement>,
+        tags: Map<String, String> = mapOf("scope" to "period")
+    ): MeterSnapshot {
         return object : MeterSnapshot {
-            override val meterId: Meter.Id = Meter.Id("my-meter", type, mapOf("scope" to "period"))
+            override val meterId: Meter.Id = Meter.Id("my-meter", type, tags)
             override val timestamp: Instant = Instant.ofEpochMilli(1_000_000L)
             override val measurements: Collection<Measurement> = measurements
             override fun duplicate(meterId: Meter.Id): MeterSnapshot = this
@@ -113,5 +118,34 @@ internal class MeterSnapshotsEncoderTest {
         @Suppress("UNCHECKED_CAST")
         val records = out.single() as List<GraphiteRecord>
         assertThat(records).hasSize(3)
+    }
+
+    @Test
+    internal fun `given scenario and step names altered by the sanitization when encode then their original values are added as tags`() {
+        val tags = mapOf("scope" to "campaign", "scenario" to "Scenario-A", "step" to "Step One", "zone" to "EU")
+        val out = mutableListOf<Any>()
+
+        encoder.encode(mockk<ChannelHandlerContext>(), listOf(snapshot(MeterType.COUNTER, listOf(MeasurementMetric(1.0, Statistic.COUNT)), tags)), out)
+
+        @Suppress("UNCHECKED_CAST")
+        val records = out.single() as List<GraphiteRecord>
+        assertThat(records.single().tags).isEqualTo(
+            tags + mapOf(
+                "scenario-original" to "%53cenario-%41", "step-original" to "%53tep%20%4fne",
+                "type" to "counter", "measurement" to "COUNT"
+            )
+        )
+    }
+
+    @Test
+    internal fun `given scenario and step names unchanged by the sanitization when encode then no tag is added`() {
+        val tags = mapOf("scope" to "campaign", "scenario" to "scenario-a", "step" to "step-1")
+        val out = mutableListOf<Any>()
+
+        encoder.encode(mockk<ChannelHandlerContext>(), listOf(snapshot(MeterType.COUNTER, listOf(MeasurementMetric(1.0, Statistic.COUNT)), tags)), out)
+
+        @Suppress("UNCHECKED_CAST")
+        val records = out.single() as List<GraphiteRecord>
+        assertThat(records.single().tags).isEqualTo(tags + mapOf("type" to "counter", "measurement" to "COUNT"))
     }
 }

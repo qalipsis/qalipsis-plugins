@@ -27,6 +27,7 @@ import io.qalipsis.api.meters.DistributionMeasurementMetric
 import io.qalipsis.api.meters.MeterSnapshot
 import io.qalipsis.api.meters.Statistic
 import io.qalipsis.plugins.graphite.client.GraphiteRecord
+import io.qalipsis.plugins.graphite.client.codecs.GraphiteOriginalValues
 
 /**
  * Implementation of [MessageToMessageEncoder] to convert the [Event]s into [io.qalipsis.plugins.graphite.client.GraphiteRecord]s.
@@ -45,7 +46,8 @@ internal class MeterSnapshotsEncoder(private val prefix: String, private val bat
         msg.windowed(batchSize, batchSize, true).forEach { snapshots ->
             out.add(
                 snapshots.flatMap { snapshot ->
-                    val tags = (snapshot.meterId.tags + mapOf(
+                    val meterTags = snapshot.meterId.tags
+                    val tags = (meterTags + GraphiteOriginalValues.of(meterTags) + mapOf(
                         "type" to snapshot.meterId.type.value.lowercase()
                     )).toMutableMap()
 

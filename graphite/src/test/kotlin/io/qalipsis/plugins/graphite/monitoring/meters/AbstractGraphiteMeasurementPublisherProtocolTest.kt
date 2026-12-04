@@ -509,13 +509,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
 
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-5;campaign=campaign-39;foo=bar;local=host;measurement=value;scenario=fifth-scenario;step=step-number-five;type=rate")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-5;campaign=campaign-39;foo=bar;local=host;measurement=value;scenario-original=fifth%20scenario;scenario=fifth-scenario;step-original=step%20number%20five;step=step-number-five;type=rate")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "rate",
                                 "campaign" to "campaign-39",
                                 "scenario" to "fifth-scenario",
+                                "scenario-original" to "fifth%20scenario",
                                 "step" to "step-number-five",
+                                "step-original" to "step%20number%20five",
                                 "measurement" to "value",
                                 "name" to "$savedMetersKeyPrefix.item-5",
                                 "foo" to "bar",
@@ -536,13 +538,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=percentile;percentile=50.0;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=percentile;percentile=50.0;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "percentile",
                                 "percentile" to "50.0",
                                 "name" to "$savedMetersKeyPrefix.item-6",
@@ -564,13 +568,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=percentile;percentile=85.0;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=percentile;percentile=85.0;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "percentile",
                                 "percentile" to "85.0",
                                 "name" to "$savedMetersKeyPrefix.item-6",
@@ -592,13 +598,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=value;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=value;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "value",
                                 "name" to "$savedMetersKeyPrefix.item-6",
                                 "a" to "b",
@@ -619,13 +627,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=max;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=max;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "max",
                                 "name" to "$savedMetersKeyPrefix.item-6",
                                 "a" to "b",
@@ -646,13 +656,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=total;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=total;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "total",
                                 "name" to "$savedMetersKeyPrefix.item-6",
                                 "a" to "b",
@@ -673,13 +685,15 @@ internal abstract class AbstractGraphiteMeasurementPublisherProtocolTest {
                 }
                 any {
                     it.all {
-                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=mean;scenario=sixth-scenario;step=step-number-six;type=throughput")
+                        prop(DataPoints::target).isEqualTo("$savedMetersKeyPrefix.item-6;a=b;c=d;campaign=cead@e28339;measurement=mean;scenario-original=sixth%20scenario;scenario=sixth-scenario;step-original=step%20number%20six;step=step-number-six;type=throughput")
                         prop(DataPoints::tags).isEqualTo(
                             mapOf(
                                 "type" to "throughput",
                                 "campaign" to "cead@e28339",
                                 "scenario" to "sixth-scenario",
+                                "scenario-original" to "sixth%20scenario",
                                 "step" to "step-number-six",
+                                "step-original" to "step%20number%20six",
                                 "measurement" to "mean",
                                 "name" to "$savedMetersKeyPrefix.item-6",
                                 "a" to "b",
