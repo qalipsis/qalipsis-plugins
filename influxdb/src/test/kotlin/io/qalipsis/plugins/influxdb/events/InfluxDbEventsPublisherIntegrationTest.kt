@@ -18,7 +18,11 @@
 
 package io.qalipsis.plugins.influxdb.events
 
+import assertk.all
 import assertk.assertThat
+import assertk.assertions.each
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEmpty
 import assertk.assertions.isTrue
 import com.influxdb.client.InfluxDBClientOptions
 import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
@@ -119,7 +123,8 @@ internal class InfluxDbEventsPublisherIntegrationTest : AbstractInfluxDbIntegrat
                     EventTag("key-1", "value-1"),
                     EventTag("key-2", "value-2"),
                     EventTag("key-3", " "),
-                    EventTag("key-4", "")
+                    EventTag("key-4", ""),
+                    EventTag("key-5", TAG_VALUE_TO_ESCAPE)
                 )
             )
         )
@@ -154,6 +159,12 @@ internal class InfluxDbEventsPublisherIntegrationTest : AbstractInfluxDbIntegrat
                             && item.getValueByKey("key-2") == "value-2"
                 }.getOrDefault(false)
             }
+        }
+
+        // Verification of the tag values containing characters escaped by the line protocol.
+        assertThat(result.filter { it.measurement == "my-new-event" }).all {
+            isNotEmpty()
+            each { it.transform { record -> record.getValueByKey("key-5") }.isEqualTo(TAG_VALUE_TO_ESCAPE) }
         }
 
         // Verification of the events with values.
@@ -244,4 +255,9 @@ internal class InfluxDbEventsPublisherIntegrationTest : AbstractInfluxDbIntegrat
     }
 
     data class MyTestObject(val property1: Double = 1243.65, val property2: String = "here is the test")
+
+    private companion object {
+
+        const val TAG_VALUE_TO_ESCAPE = "a value, with spaces and commas"
+    }
 }
