@@ -104,6 +104,8 @@ class InfluxdbMeasurementPublisher(
 
     /**
      * Generates a string record from a meter snapshot, structured in a format ideal for export to influxdb.
+     * The record carries the timestamp of the snapshot, in milliseconds as expected by [saveRecords], so that InfluxDB
+     * does not stamp it with the time of reception.
      *
      * Non-finite measurements (NaN / Infinity) are dropped because the InfluxDB line protocol rejects them.
      * A snapshot with no finite measurements is skipped entirely.
@@ -127,7 +129,7 @@ class InfluxdbMeasurementPublisher(
                 .mapValues { (_, value) -> value.replace(" ", "\\ ").replace(",", "\\,") }
                 .entries.joinToString(",") + ",metric_type=${meterId.type.value}"
         } else "metric_type=${meterId.type.value}"
-        return "${configuration.prefix}${meterId.meterName.format()},$tags ${fields.entries.joinToString(",")}"
+        return "${configuration.prefix}${meterId.meterName.format()},$tags ${fields.entries.joinToString(",")} ${snapshot.timestamp.toEpochMilli()}"
     }
 
 

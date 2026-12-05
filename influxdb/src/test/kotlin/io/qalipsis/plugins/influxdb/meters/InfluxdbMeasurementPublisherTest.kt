@@ -21,6 +21,7 @@ package io.qalipsis.plugins.influxdb.meters
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
+import assertk.assertions.endsWith
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import io.aerisconsulting.catadioptre.invokeInvisible
@@ -110,5 +111,14 @@ internal class InfluxdbMeasurementPublisherTest {
         assertThat(record!!).contains("count=1.0")
         assertThat(record).contains("mean=2.5")
         assertThat(record).contains("percentile_99.0=9.5")
+    }
+
+    @Test
+    internal fun `given a snapshot when createRecord then the record has the timestamp of the snapshot in milliseconds`() {
+        val snapshot = snapshot(MeterType.COUNTER, listOf(MeasurementMetric(1.0, Statistic.COUNT)))
+
+        val record: String? = publisher.invokeInvisible("createRecord", snapshot)
+
+        assertThat(record).isNotNull().endsWith(" 1000000")
     }
 }
