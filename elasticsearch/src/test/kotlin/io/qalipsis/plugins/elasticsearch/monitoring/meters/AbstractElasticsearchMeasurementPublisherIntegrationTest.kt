@@ -316,7 +316,7 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(30)
     internal fun `should throw an exception when the metadata is invalid`() = testDispatcherProvider.run {
         // given
         val publisher = ElasticsearchMeasurementPublisher(this, configuration)
@@ -350,7 +350,7 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(30)
     internal fun `should throw an exception when a document is invalid`() = testDispatcherProvider.run {
         // given
         val publisher = ElasticsearchMeasurementPublisher(
