@@ -21,6 +21,7 @@ package io.qalipsis.plugins.elasticsearch.monitoring.meters
 import io.aerisconsulting.catadioptre.KTestable
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.Executors
+import io.qalipsis.plugins.elasticsearch.monitoring.escapeJson
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.DistributionMeasurementMetric
@@ -140,7 +141,7 @@ internal class ElasticsearchMeasurementPublisher(
             .append('"')
         if (tags.isNotEmpty()) {
             stringBuilder.append(",")
-            val jsonTags = tags.entries.joinToString(",") { "\"${it.key}\":\"${it.value}\"" }
+            val jsonTags = tags.entries.joinToString(",") { "\"${it.key.escapeJson()}\":\"${it.value.escapeJson()}\"" }
             stringBuilder.append(""""tags":{$jsonTags}""")
         }
         val measurementJson = finiteMeasurements.joinToString(separator = ",") {
@@ -171,7 +172,7 @@ internal class ElasticsearchMeasurementPublisher(
     /**
      * Replace spaces to a hyphen(-) as well as convert to a lowercase. This is to provide uniformity among name indexes.
      */
-    private fun String.format() = this.replace(" ", "-").lowercase()
+    private fun String.format() = replace(" ", "-").lowercase().escapeJson()
 
     companion object {
 
