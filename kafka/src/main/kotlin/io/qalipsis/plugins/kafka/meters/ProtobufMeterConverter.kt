@@ -27,7 +27,7 @@ import io.qalipsis.api.meters.UnsupportedMeterException
 import io.qalipsis.plugins.kafka.meters.MeterKt.percentile
 import java.time.Instant
 import java.util.concurrent.TimeUnit
-import org.apache.commons.text.StringEscapeUtils
+import io.qalipsis.plugins.kafka.escapeJson
 
 /**
  * Converts a [MeterSnapshot] to a protobuf serializable [MeterOuterClass.Meter] class.
@@ -47,8 +47,8 @@ internal class ProtobufMeterConverter {
                 "scenario" -> protobufMeter.scenario = value
                 "step" -> protobufMeter.step = value
                 else -> protobufMeter.tagBuilder.putTags(
-                    StringEscapeUtils.escapeJson(key).lowercase(),
-                    StringEscapeUtils.escapeJson(value)
+                    key.escapeJson().lowercase(),
+                    value.escapeJson()
                 )
             }
         }

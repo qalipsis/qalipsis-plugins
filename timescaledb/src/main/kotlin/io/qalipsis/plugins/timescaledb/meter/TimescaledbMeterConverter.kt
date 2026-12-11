@@ -27,7 +27,7 @@ import io.qalipsis.api.meters.Statistic
 import java.math.BigDecimal
 import java.sql.Timestamp
 import java.util.concurrent.TimeUnit
-import org.apache.commons.text.StringEscapeUtils
+import io.qalipsis.plugins.timescaledb.escapeJson
 
 /**
  * Converter for QALIPSIS meters for TimescaleDB.
@@ -64,8 +64,8 @@ internal class TimescaledbMeterConverter {
 
                     else -> {
                         """"${
-                            StringEscapeUtils.escapeJson(tag.key).lowercase()
-                        }":"${StringEscapeUtils.escapeJson(tag.value)}""""
+                            tag.key.escapeJson().lowercase()
+                        }":"${tag.value.escapeJson()}""""
                     }
                 }
             }
@@ -152,7 +152,7 @@ internal class TimescaledbMeterConverter {
                 is DistributionMeasurementMetric -> {
                     val entry =
                         """"${
-                            StringEscapeUtils.escapeJson("${key}_${measurement.observationPoint}").lowercase()
+                            "${key}_${measurement.observationPoint}".escapeJson().lowercase()
                         }":"${BigDecimal(value)}""""
                     other.add(entry)
                 }
@@ -188,7 +188,7 @@ internal class TimescaledbMeterConverter {
                 is DistributionMeasurementMetric -> {
                     val entry =
                         """"${
-                            StringEscapeUtils.escapeJson("${key}_${measurement.observationPoint}").lowercase()
+                            "${key}_${measurement.observationPoint}".escapeJson().lowercase()
                         }":"$value""""
                     other.add(entry)
                 }
@@ -223,7 +223,7 @@ internal class TimescaledbMeterConverter {
                 is DistributionMeasurementMetric -> {
                     val entry =
                         """"${
-                            StringEscapeUtils.escapeJson("${key}_${measurement.observationPoint}").lowercase()
+                            "${key}_${measurement.observationPoint}".escapeJson().lowercase()
                         }":"$value""""
                     other.add(entry)
                 }
@@ -273,7 +273,7 @@ internal class TimescaledbMeterConverter {
                 is DistributionMeasurementMetric -> {
                     val entry =
                         """"${
-                            StringEscapeUtils.escapeJson("${key}_${measurement.observationPoint}").lowercase()
+                            "${key}_${measurement.observationPoint}".escapeJson().lowercase()
                         }":"$value""""
                     other.add(entry)
                 }

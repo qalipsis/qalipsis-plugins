@@ -30,7 +30,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import org.apache.commons.text.StringEscapeUtils
+import io.qalipsis.plugins.kafka.escapeJson
 
 /**
  * Implementation of [EventConverter] to generate a [EventOuterClass.Event].
@@ -49,10 +49,7 @@ internal class ProtobufEventConverter : EventConverter<EventOuterClass.Event> {
                 "tenant" -> protobufEvent.tenant = value
                 "campaign" -> protobufEvent.campaign = value
                 "scenario" -> protobufEvent.scenario = value
-                else -> protobufEvent.tagBuilder.putTags(
-                    StringEscapeUtils.escapeJson(key).lowercase(),
-                    StringEscapeUtils.escapeJson(value)
-                )
+                else -> protobufEvent.tagBuilder.putTags(key.escapeJson().lowercase(), value.escapeJson())
             }
         }
 
