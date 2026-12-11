@@ -22,7 +22,6 @@ import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.Executors
 import io.qalipsis.api.events.AbstractBufferedEventsPublisher
 import io.qalipsis.api.events.Event
-import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
@@ -30,7 +29,6 @@ import io.qalipsis.api.meters.Counter
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import java.time.Duration
-import java.util.Properties
 import io.qalipsis.plugins.kafka.producer.sendUntilFirstRejection
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.Producer
-import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.common.serialization.Serdes
 
 /**
@@ -58,8 +55,7 @@ internal class KafkaEventsPublisher(
     private val meterRegistry: CampaignMeterRegistry,
     private val eventKafkaSerializer: EventKafkaSerializer,
 ) : AbstractBufferedEventsPublisher(
-    // The levels are already filtered by the events logger.
-    EventLevel.TRACE,
+    configuration.minLevel,
     configuration.lingerPeriod,
     configuration.batchSize,
     coroutineScope
@@ -75,13 +71,7 @@ internal class KafkaEventsPublisher(
     private lateinit var publicationJobs: CompletableJob
 
     override fun start() {
-        val actualProperties = Properties()
-        actualProperties.putAll(configuration.configuration)
-        actualProperties[ProducerConfig.BOOTSTRAP_SERVERS_CONFIG] = configuration.bootstrap
-        actualProperties[ProducerConfig.LINGER_MS_CONFIG] = configuration.lingerPeriod.toMillis().toString()
-        actualProperties[ProducerConfig.BATCH_SIZE_CONFIG] = configuration.batchSize.toString()
-
-        producer = KafkaProducer(actualProperties, Serdes.ByteArray().serializer(), eventKafkaSerializer)
+        producer = KafkaProducer(configuration.producerProperties(), Serdes.ByteArray().serializer(), eventKafkaSerializer)
         counter = meterRegistry.counter(EVENTS_EXPORT_TIMER_NAME)
         publicationJobs = SupervisorJob()
         super.start()

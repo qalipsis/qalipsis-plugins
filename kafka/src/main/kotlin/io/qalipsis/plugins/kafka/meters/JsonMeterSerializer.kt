@@ -25,7 +25,7 @@ import io.qalipsis.api.meters.Statistic
 import io.qalipsis.api.meters.UnsupportedMeterException
 import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
-import org.apache.commons.text.StringEscapeUtils
+import io.qalipsis.plugins.kafka.escapeJson
 import org.apache.kafka.common.serialization.Serializer
 
 /**
@@ -178,12 +178,12 @@ internal class JsonMeterSerializer(
         val meterId = meterSnapshot.meterId
         val name = meterId.meterName
         sb.append("{\"").append(timestampFieldName).append("\":\"").append(meterSnapshot.timestamp).append('"')
-            .append(",\"name\":\"").append(StringEscapeUtils.escapeJson(name)).append('"')
+            .append(",\"name\":\"").append(name.escapeJson()).append('"')
             .append(",\"type\":\"").append(meterId.type.value).append('"')
         val tags = meterId.tags
         if (tags.isNotEmpty()) {
             sb.append(",\"tags\":{").append(tags.toList().joinToString { (key, value) ->
-                """"${StringEscapeUtils.escapeJson(key)}":"${StringEscapeUtils.escapeJson(value)}""""
+                """"${key.escapeJson()}":"${value.escapeJson()}""""
             })
             sb.append("}")
         }

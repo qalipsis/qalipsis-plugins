@@ -22,6 +22,7 @@ import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.constraints.PositiveOrZeroDuration
 import io.qalipsis.api.events.EventLevel
+import org.apache.kafka.clients.producer.ProducerConfig
 import java.time.Duration
 import java.util.Properties
 import javax.validation.constraints.Min
@@ -38,7 +39,7 @@ import javax.validation.constraints.NotNull
  * @property durationAsNano converts the duration as nanoseconds defaults to false to convert them as milliseconds.
  * @property lingerPeriod maximal period between two batches sending to the brokers, defaults to 1 second.
  * @property batchSize maximal number of events buffered between two publications of events to Kafka defaults to 2000.
- * @property configuration configuration for the Kafka broker, defaults to broker.
+ * @property configuration properties of the Kafka producer, `batch.size` (in bytes) defaults to 65536.
  * @property format format of the exported data, defaults to JSON.
  *
  * @author Eric Jessé
@@ -71,7 +72,24 @@ internal class KafkaEventsConfiguration {
 
     var format: Format = Format.JSON
 
+    /**
+     * Creates the properties of the Kafka producer.
+     */
+    fun producerProperties() = Properties().also { properties ->
+        // In bytes and per partition, unlike [batchSize], which is a count of events. Small batches bound the export
+        // by the latency to the brokers, because of the limited number of requests in flight.
+        properties[ProducerConfig.BATCH_SIZE_CONFIG] = DEFAULT_PRODUCER_BATCH_BYTES.toString()
+        properties.putAll(configuration)
+        properties[ProducerConfig.BOOTSTRAP_SERVERS_CONFIG] = bootstrap
+        properties[ProducerConfig.LINGER_MS_CONFIG] = lingerPeriod.toMillis().toString()
+    }
+
     enum class Format {
         JSON
+    }
+
+    private companion object {
+
+        const val DEFAULT_PRODUCER_BATCH_BYTES = 64 * 1024
     }
 }

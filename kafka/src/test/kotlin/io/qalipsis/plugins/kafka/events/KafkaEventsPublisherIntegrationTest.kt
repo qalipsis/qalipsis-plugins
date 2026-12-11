@@ -87,6 +87,7 @@ internal class KafkaEventsPublisherIntegrationTest {
         }
         configuration = KafkaEventsConfiguration().apply {
             this.bootstrap = bootstrapServers
+            this.minLevel = EventLevel.TRACE
         }
         consumer = KafkaConsumer(properties, Serdes.ByteArray().deserializer(), Serdes.String().deserializer())
     }
@@ -170,6 +171,44 @@ internal class KafkaEventsPublisherIntegrationTest {
         // then
         assertThat(publicationDuration).isLessThan(1.seconds)
         publisher.stop()
+    }
+
+    @Test
+    @Timeout(30)
+    internal fun `given a minimal level when publishing then only the events from that level are exported`() {
+        // given
+        val filteringConfiguration = KafkaEventsConfiguration().apply {
+            bootstrap = bootstrapServers
+            topic = "filtered-events"
+            minLevel = EventLevel.INFO
+        }
+        val publisher = KafkaEventsPublisher(
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            filteringConfiguration,
+            meterRegistry,
+            JsonEventSerializer(eventsConverter)
+        )
+        publisher.start()
+        val events = EventLevel.values().filterNot { it == EventLevel.OFF }.map { Event(name = "event-$it", level = it) }
+
+        // when
+        events.forEach(publisher::publish)
+
+        // then
+        val published = mutableListOf<String>()
+        consumer.subscribe(listOf(filteringConfiguration.topic))
+        while (published.none { it.contains("event-${EventLevel.ERROR}") }) {
+            published.addAll(consumer.poll(Duration.ofSeconds(10)).map(ConsumerRecord<ByteArray, String>::value))
+        }
+        consumer.unsubscribe()
+        publisher.stop()
+
+        val serializer = JsonEventSerializer(eventsConverter)
+        assertThat(published).containsExactly(
+            *events.filter { it.level >= EventLevel.INFO }
+                .map { serializer.serialize("", it).toString(StandardCharsets.UTF_8) }
+                .toTypedArray()
+        )
     }
 
     /**

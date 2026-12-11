@@ -33,6 +33,7 @@ dependencies {
     api("org.elasticsearch.client:elasticsearch-rest-client:$elasticsearchVersion") {
         exclude("commons-logging", "commons-logging")
     }
+    implementation("org.apache.commons:commons-text:1.15.0")
     implementation("com.fasterxml.jackson.core:jackson-databind")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.slf4j:jcl-over-slf4j:2.0.7")

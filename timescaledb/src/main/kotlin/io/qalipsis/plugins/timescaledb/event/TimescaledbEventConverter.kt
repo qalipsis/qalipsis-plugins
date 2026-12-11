@@ -34,7 +34,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import org.apache.commons.text.StringEscapeUtils
+import io.qalipsis.plugins.timescaledb.escapeJson
 
 /**
  * Implementation of [EventConverter] to generate a [TimescaledbEvent].
@@ -71,7 +71,7 @@ internal class TimescaledbEventConverter(
                     null
                 }
                 else -> {
-                    """"${StringEscapeUtils.escapeJson(key).lowercase()}":"${StringEscapeUtils.escapeJson(value)}""""
+                    """"${key.escapeJson().lowercase()}":"${value.escapeJson()}""""
                 }
             }
         }
