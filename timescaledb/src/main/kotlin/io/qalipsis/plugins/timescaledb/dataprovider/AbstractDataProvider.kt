@@ -101,6 +101,10 @@ internal abstract class AbstractDataProvider(
         }
     }
 
+    /**
+     * Searches the tags and their values in the [TAGS_SEARCH_MAX_RECORDS] most recent records of the tenant from the
+     * last [TAGS_SEARCH_PERIOD], returning at most [TAGS_SEARCH_MAX_VALUES] values per tag.
+     */
     suspend fun searchTagsAndValues(
         tenant: String,
         name: String?,
@@ -110,26 +114,25 @@ internal abstract class AbstractDataProvider(
         val params = mutableMapOf<String, Any>()
         params["$1"] = tenant
         params["$2"] = excludedTagsArray
-        val sql =
-            StringBuilder(
-                """SELECT tags.key AS KEY, STRING_AGG(DISTINCT(tags.value), ',' ORDER BY tags.value) AS value FROM ${databaseSchema}.${databaseTable} AS e, lateral jsonb_each_text(tags) AS tags 
-                |WHERE "tenant" = $1 AND "campaign" IS NOT NULL AND tags.value <> ''""".trimMargin()
-            )
-        sql.append(""" AND tags.key <> all (array[$2])""")
-
         var nextBindingIndex = 3
-        if (!name.isNullOrBlank()) {
+        val nameScope = if (!name.isNullOrBlank()) {
             val binding = "\$${nextBindingIndex++}"
             params[binding] = name.trim()
-            sql.append(""" AND name = $binding""")
-        }
-        if (filters.isNotEmpty()) {
+            """ AND "name" = $binding"""
+        } else ""
+        val tagFilter = if (filters.isNotEmpty()) {
             val binding = "\$${nextBindingIndex++}"
             params[binding] = filters.map(this::convertWildcards).toTypedArray()
-            sql.append(""" AND (tags.key ILIKE any (array[$binding]) OR tags.value ILIKE any (array[$binding]))""")
-        }
-        sql.append(""" GROUP BY tags.key ORDER BY tags.key LIMIT $size""")
-        val query = sql.toString()
+            """ AND (tags.key ILIKE any (array[$binding]) OR tags.value ILIKE any (array[$binding]))"""
+        } else ""
+        // The tags are only searched in a sample of the most recent records, so that the memory and time of the query
+        // do not grow with the volume of the table.
+        val query = """SELECT tags.key AS "key", (array_agg(DISTINCT tags.value ORDER BY tags.value))[1:$TAGS_SEARCH_MAX_VALUES] AS "values"
+            |FROM (SELECT "tags" FROM ${databaseSchema}.${databaseTable}
+            |WHERE "tenant" = $1 AND "campaign" IS NOT NULL$nameScope AND "timestamp" >= now() - interval '$TAGS_SEARCH_PERIOD'
+            |ORDER BY "timestamp" DESC LIMIT $TAGS_SEARCH_MAX_RECORDS) AS e, lateral jsonb_each_text(e.tags) AS tags
+            |WHERE tags.value <> '' AND tags.key <> all (array[$2])$tagFilter
+            |GROUP BY tags.key ORDER BY tags.key LIMIT $size""".trimMargin()
 
         log.debug { "Acquiring a connection" }
         return Flux.usingWhen(
@@ -147,8 +150,8 @@ internal abstract class AbstractDataProvider(
                         }.execute()
                 ).flatMap { result ->
                     result.map { row, _ ->
-                        row.get("key", String::class.java)!! to (row.get("value", String::class.java)?.split(',')
-                            .orEmpty())
+                        row.get("key", String::class.java)!! to
+                                row.get("values", Array<String>::class.java).orEmpty().toList()
                     }
                 }
             },
@@ -160,8 +163,24 @@ internal abstract class AbstractDataProvider(
 
     private fun convertWildcards(clause: String) = clause.replace('*', '%').replace('?', '_')
 
-    private companion object {
-        val log = logger()
+    internal companion object {
+
+        /**
+         * Period of the most recent records in which the tags are searched.
+         */
+        const val TAGS_SEARCH_PERIOD = "7 days"
+
+        /**
+         * Maximal number of the most recent records of the period in which the tags are searched.
+         */
+        const val TAGS_SEARCH_MAX_RECORDS = 100_000
+
+        /**
+         * Maximal number of values returned for a tag.
+         */
+        const val TAGS_SEARCH_MAX_VALUES = 100
+
+        private val log = logger()
     }
 
 }
