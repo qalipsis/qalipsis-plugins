@@ -72,6 +72,10 @@ internal abstract class AbstractInfluxDbDataProvider(
             .also { log.debug { "Found ${it.size} names" } }
     }
 
+    /**
+     * Searches the tags and their values in the records of the tenant since [TAGS_SEARCH_START], returning at most
+     * [TAGS_SEARCH_MAX_VALUES] values per tag.
+     */
     open suspend fun searchTagsAndValues(
         tenant: String,
         name: String?,
@@ -79,7 +83,7 @@ internal abstract class AbstractInfluxDbDataProvider(
         size: Int
     ): Map<String, Collection<String>> {
         val predicates = metadataPredicates(tenant, name = name)
-        val keys = queryRunner.execute(tagKeysQuery(predicates))
+        val keys = queryRunner.execute(tagKeysQuery(predicates, TAGS_SEARCH_START))
             .mapNotNull { it.value as? String }
             .filterNot { it.lowercase() in hiddenTags }
             .sorted()
@@ -101,7 +105,8 @@ internal abstract class AbstractInfluxDbDataProvider(
     ): Collection<String> {
         val keyMatches = filters.isEmpty() || filters.any { wildcardToRegex(it).matches(key) }
         val valueFilter = if (keyMatches) null else filters.joinToString(" or ") { "r._value =~ ${FluxLiterals.wildcardRegex(it)}" }
-        return queryRunner.execute(tagValuesQuery(key, predicates, size, valueFilter))
+        val query = tagValuesQuery(key, predicates, minOf(size, TAGS_SEARCH_MAX_VALUES), valueFilter, TAGS_SEARCH_START)
+        return queryRunner.execute(query)
             .mapNotNull { (it.value as? String)?.let(FluxLiterals::unescapeTagValue) }
             .distinct()
     }
@@ -120,18 +125,24 @@ internal abstract class AbstractInfluxDbDataProvider(
                 ?: measurementNameCodec.allMeasurementsRegex()?.let { "$MEASUREMENT =~ $it" }
         )
 
-    protected fun tagValuesQuery(tag: String, predicates: List<String>, size: Int, valueFilter: String? = null) =
+    protected fun tagValuesQuery(
+        tag: String,
+        predicates: List<String>,
+        size: Int,
+        valueFilter: String? = null,
+        start: String = METADATA_START
+    ) =
         listOfNotNull(
             SCHEMA_IMPORT,
-            "schema.tagValues(bucket: $bucket, tag: ${FluxLiterals.string(tag)}, predicate: (r) => ${predicates.joinToString(" and ")}, start: $METADATA_START)",
+            "schema.tagValues(bucket: $bucket, tag: ${FluxLiterals.string(tag)}, predicate: (r) => ${predicates.joinToString(" and ")}, start: $start)",
             valueFilter?.let { "  |> filter(fn: (r) => $it)" },
             "  |> sort()",
             "  |> limit(n: $size)"
         ).joinToString("\n")
 
-    private fun tagKeysQuery(predicates: List<String>) = listOf(
+    private fun tagKeysQuery(predicates: List<String>, start: String) = listOf(
         SCHEMA_IMPORT,
-        "schema.tagKeys(bucket: $bucket, predicate: (r) => ${predicates.joinToString(" and ")}, start: $METADATA_START)"
+        "schema.tagKeys(bucket: $bucket, predicate: (r) => ${predicates.joinToString(" and ")}, start: $start)"
     ).joinToString("\n")
 
     private fun wildcardToRegex(pattern: String) = Regex(
@@ -153,6 +164,18 @@ internal abstract class AbstractInfluxDbDataProvider(
          * The metadata is searched in the complete history of the bucket.
          */
         const val METADATA_START = "time(v: 0)"
+
+        /**
+         * The tags are only searched in the most recent records, so that the cost of the search does not grow
+         * with the volume of the bucket. InfluxDB applies the period per shard group, so older records of the
+         * same shard group can still be considered.
+         */
+        const val TAGS_SEARCH_START = "-7d"
+
+        /**
+         * Maximal number of values returned for a tag.
+         */
+        const val TAGS_SEARCH_MAX_VALUES = 100
 
         const val TENANT_TAG = "tenant"
 

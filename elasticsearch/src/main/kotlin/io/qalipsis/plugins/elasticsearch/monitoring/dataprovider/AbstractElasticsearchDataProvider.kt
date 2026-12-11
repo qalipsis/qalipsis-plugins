@@ -71,6 +71,10 @@ internal abstract class AbstractElasticsearchDataProvider(
         }
     }
 
+    /**
+     * Searches the tags and their values in the documents of the tenant from the last [TAGS_SEARCH_PERIOD],
+     * returning at most [TAGS_SEARCH_MAX_VALUES] values per tag.
+     */
     open suspend fun searchTagsAndValues(
         tenant: String,
         name: String?,
@@ -83,10 +87,11 @@ internal abstract class AbstractElasticsearchDataProvider(
         }
         val keyPatterns = filters.map(WildcardPatterns::toRegex)
         val valuesRegex = WildcardPatterns.toLuceneRegex(filters)
-        val request = aggregationRequest(QueryDsl.bool(filter = tenantScope(tenant, name)))
+        val request = aggregationRequest(QueryDsl.bool(filter = recentTenantScope(tenant, name)))
         val aggregations = request.putObject("aggs")
         keys.forEachIndexed { index, key ->
-            val aggregation = QueryDsl.termsAggregation(DocumentFields.TAGS_PREFIX + key, size)
+            val aggregation =
+                QueryDsl.termsAggregation(DocumentFields.TAGS_PREFIX + key, minOf(size, TAGS_SEARCH_MAX_VALUES))
             if (keyPatterns.isNotEmpty() && keyPatterns.none { it.matches(key) }) {
                 // When the key does not match the filters, only the matching values are kept.
                 (aggregation["terms"] as ObjectNode).put("include", valuesRegex)
@@ -113,7 +118,8 @@ internal abstract class AbstractElasticsearchDataProvider(
         val request = QueryDsl.objectNode().apply {
             put("size", TAGS_SAMPLE_SIZE)
             putArray("_source").add(DocumentFields.TAGS)
-            set<JsonNode>("query", QueryDsl.bool(filter = tenantScope(tenant, name)))
+            putArray("sort").addObject().put(DocumentFields.TIMESTAMP, "desc")
+            set<JsonNode>("query", QueryDsl.bool(filter = recentTenantScope(tenant, name)))
         }
         return client.search(request).path("hits").path("hits")
             .flatMap { it.path("_source").path(DocumentFields.TAGS).fieldNames().asSequence().toList() }.toSet()
@@ -129,6 +135,12 @@ internal abstract class AbstractElasticsearchDataProvider(
     )
 
     /**
+     * Restricts the [tenantScope] to the documents of the last [TAGS_SEARCH_PERIOD].
+     */
+    private fun recentTenantScope(tenant: String, name: String?): List<JsonNode> =
+        tenantScope(tenant, name) + listOf(QueryDsl.range(DocumentFields.TIMESTAMP, "gte", "now-$TAGS_SEARCH_PERIOD"))
+
+    /**
      * Creates a search request returning only aggregations.
      */
     protected fun aggregationRequest(query: JsonNode): ObjectNode = QueryDsl.objectNode().apply {
@@ -138,12 +150,22 @@ internal abstract class AbstractElasticsearchDataProvider(
 
     private fun tagAggregationName(index: Int) = "tag_$index"
 
-    private companion object {
+    internal companion object {
 
-        const val NAMES_AGGREGATION = "names"
+        /**
+         * Period of the most recent documents in which the tags are searched, in the Elasticsearch date math.
+         */
+        const val TAGS_SEARCH_PERIOD = "7d"
 
-        const val TAGS_SAMPLE_SIZE = 100
+        /**
+         * Maximal number of values returned for a tag.
+         */
+        const val TAGS_SEARCH_MAX_VALUES = 100
 
-        val log = logger()
+        private const val NAMES_AGGREGATION = "names"
+
+        private const val TAGS_SAMPLE_SIZE = 100
+
+        private val log = logger()
     }
 }

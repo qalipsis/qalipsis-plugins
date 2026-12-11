@@ -151,6 +151,7 @@ internal abstract class AbstractElasticsearchDataProviderIntegrationTest {
             event("my-event-1", "My-Campaign", base, tags = mapOf("key-1" to "Value-A", "minion" to "m1")),
             event("my-event-1", "My-Campaign", base, tags = mapOf("key-1" to "value-b", "zone" to "fr")),
             event("my-event-2", "other-campaign", base, tags = mapOf("key-2" to "value-c")),
+            event("my-event-2", "old-campaign", base.minus(8, ChronoUnit.DAYS), tags = mapOf("key-2" to "value-old")),
             event("no-campaign-event", null, base),
             event("other-tenant-event", "My-Campaign", base, tenant = "other-tenant")
         )

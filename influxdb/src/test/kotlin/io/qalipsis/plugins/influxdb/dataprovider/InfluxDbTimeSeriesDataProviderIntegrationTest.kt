@@ -611,6 +611,12 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
         }
         val others = listOf(
             Event("startup", EventLevel.INFO, tags = listOf(EventTag("tenant", TENANT)), timestamp = EVENTS_START),
+            // Too old to be considered when searching the tags: InfluxDB filters the tags by shard group
+            // (7 days by default), so the event is older than the period plus a shard group.
+            Event(
+                REQUEST_EVENT, EventLevel.INFO, tags = tags(TENANT, CAMPAIGN_1, "step" to "step-old"),
+                value = 0.0, timestamp = EVENTS_START.minus(Duration.ofDays(30))
+            ),
             Event(
                 OTHER_TENANT_EVENT, EventLevel.INFO, tags = tags(OTHER_TENANT, CAMPAIGN_1, "step" to "step-1"),
                 value = 1000.0, timestamp = EVENTS_START.plusSeconds(1)
@@ -712,7 +718,10 @@ internal class InfluxDbTimeSeriesDataProviderIntegrationTest : AbstractInfluxDbI
 
         const val PUBLICATION_INTERVAL_MS = 50L
 
-        val EVENTS_START: Instant = Instant.parse("2024-06-01T00:00:00Z").truncatedTo(ChronoUnit.HOURS)
+        /**
+         * The events are recent, since the tags are only searched in the last days.
+         */
+        val EVENTS_START: Instant = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.HOURS)
 
         val CAMPAIGN_2_BUCKET: Instant = EVENTS_START.plus(Duration.ofHours(1))
     }
