@@ -56,22 +56,26 @@ internal abstract class AbstractDataProvider(
     ): Collection<String> {
         val params = mutableMapOf<String, Any>()
         params["$1"] = tenant
-        val sql =
-            StringBuilder("""SELECT DISTINCT "name" FROM ${databaseSchema}.${databaseTable} WHERE "tenant" = $1 AND "campaign" IS NOT NULL""")
-
+        val scope = StringBuilder(""""tenant" = $1 AND "campaign" IS NOT NULL""")
         var nextBindingIndex = 2
-        if (filters.isNotEmpty()) {
-            val binding = "\$${nextBindingIndex++}"
-            params[binding] = filters.map(this::convertWildcards).toTypedArray()
-            sql.append(""" AND "name" ILIKE any (array[$binding])""")
-        }
         if (!campaignKey.isNullOrBlank()) {
             val binding = "\$${nextBindingIndex++}"
             params[binding] = campaignKey
-            sql.append(""" AND "campaign" = $binding""")
+            scope.append(""" AND "campaign" = $binding""")
         }
-        sql.append(""" ORDER BY "name" LIMIT $size""")
-        val query = sql.toString()
+        val nameFilter = if (filters.isNotEmpty()) {
+            val binding = "\$${nextBindingIndex++}"
+            params[binding] = filters.map(this::convertWildcards).toTypedArray()
+            """ AND "name" ILIKE any (array[$binding])"""
+        } else ""
+        // A table holds many rows for few names: the distinct names are walked from one to the next through the index
+        // on the tenant and name, instead of reading all the rows, then filtered.
+        val query = """WITH RECURSIVE names AS (
+            |(SELECT "name" FROM ${databaseSchema}.${databaseTable} WHERE $scope ORDER BY "name" LIMIT 1)
+            |UNION ALL
+            |SELECT (SELECT e."name" FROM ${databaseSchema}.${databaseTable} AS e WHERE $scope AND e."name" > n."name" ORDER BY e."name" LIMIT 1)
+            |FROM names AS n WHERE n."name" IS NOT NULL)
+            |SELECT "name" FROM names WHERE "name" IS NOT NULL$nameFilter ORDER BY "name" LIMIT $size""".trimMargin()
 
         log.debug { "Acquiring a connection" }
         return Flux.usingWhen(
