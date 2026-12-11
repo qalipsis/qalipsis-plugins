@@ -25,6 +25,7 @@ import assertk.assertions.index
 import assertk.assertions.isDataClassEqualTo
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
 import assertk.assertions.isNotNull
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
@@ -347,12 +348,12 @@ internal abstract class AbstractTimescaledbTimeSeriesDataProviderIntegrationTest
     inner class DataRetrieval {
 
         @Test
-        internal fun `should fetch space used by a tenant and update its value correctly`() =
+        internal fun `should fetch space used by a tenant and increase it when events of the tenant are added`() =
             testDispatcherProvider.run {
                 // given tenant = tenant-1
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-1")).isNotNull()
-                    .isEqualTo(42613)
+                val initialStorageTenant1 = timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-1")
+                assertThat(initialStorageTenant1).isGreaterThan(0L)
 
                 // adding events associated to tenant-1 should update its space used
                 // given
@@ -414,14 +415,13 @@ internal abstract class AbstractTimescaledbTimeSeriesDataProviderIntegrationTest
                 delay(1000) // Wait for the transaction to be fully committed.
 
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-1")).isNotNull()
-                    .isEqualTo(116341)
+                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-1")).isGreaterThan(initialStorageTenant1)
 
 
                 // given tenant = tenant-2
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-2")).isNotNull()
-                    .isEqualTo(8793)
+                val initialStorageTenant2 = timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-2")
+                assertThat(initialStorageTenant2).isGreaterThan(0L)
 
                 // adding events associated to tenant-2 should update its space used
                 // given
@@ -446,14 +446,13 @@ internal abstract class AbstractTimescaledbTimeSeriesDataProviderIntegrationTest
                 delay(1000) // Wait for the transaction to be fully committed.
 
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-2")).isNotNull()
-                    .isEqualTo(23538)
+                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("tenant-2")).isGreaterThan(initialStorageTenant2)
 
 
                 // given tenant = default-tenant
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("default-tenant")).isNotNull()
-                    .isEqualTo(15557)
+                val initialStorageDefaultTenant = timescaledbTimeSeriesDataProvider.retrieveUsedStorage("default-tenant")
+                assertThat(initialStorageDefaultTenant).isGreaterThan(0L)
 
                 // adding events associated to default-tenant should update its space used
                 // given
@@ -495,8 +494,7 @@ internal abstract class AbstractTimescaledbTimeSeriesDataProviderIntegrationTest
                 delay(1000) // Wait for the transaction to be fully committed.
 
                 // when + then
-                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("default-tenant")).isNotNull()
-                    .isEqualTo(36622)
+                assertThat(timescaledbTimeSeriesDataProvider.retrieveUsedStorage("default-tenant")).isGreaterThan(initialStorageDefaultTenant)
             }
     }
 

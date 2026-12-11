@@ -92,33 +92,71 @@ internal object DbUtils {
 
 
     /**
-     * Fetch the used space by a tenant, in bytes.
+     * Fetches the space used by a tenant in a table, in bytes: the share of the tenant in the rows of the table, applied
+     * to the size of the table and of its chunks when it is a hypertable.
+     *
+     * Counting the rows reads the whole table, which takes minutes on large tables: above [EXACT_COUNT_MAX_ROWS], the
+     * numbers of rows are the estimates of the query planner.
      */
     suspend fun fetchStorage(
         connectionPool: ConnectionPool, tenant: String, schema: String, databaseTable: String
     ): Long {
-        val sql = StringBuilder(
-            """SELECT 
-                CASE 
-                    WHEN total_records = 0 THEN 0
-                    ELSE (total_size_bytes * tenant_records / total_records)
-                END AS used 
-                FROM
-                    (SELECT pg_total_relation_size('$schema.$databaseTable') AS total_size_bytes) AS total_size_bytes,
-                    (SELECT COUNT(*) AS total_records FROM $schema.$databaseTable) AS total_records,
-                    (SELECT count(1) AS tenant_records FROM $schema.$databaseTable WHERE tenant = '$tenant') AS tenant_records
-            """
+        val table = "$schema.$databaseTable"
+        val totalSize = fetchLong(
+            connectionPool,
+            """SELECT COALESCE(SUM(pg_total_relation_size(c.oid)), 0) FROM pg_class c
+                WHERE c.oid = '$table'::regclass OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = '$table'::regclass)"""
         )
-        return Flux.usingWhen(
-            connectionPool.create(), { connection ->
-                Flux.from(
-                    connection.createStatement(sql.toString()).execute()
-                ).flatMap { result ->
-                    result.map { row, _ -> row.get("used") as Long }
-                }
+        val estimatedRows = estimateRows(connectionPool, "SELECT 1 FROM $table")
+        val (totalRows, tenantRows) = if (estimatedRows > EXACT_COUNT_MAX_ROWS) {
+            estimatedRows to estimateRows(connectionPool, "SELECT 1 FROM $table WHERE tenant = ${quoteLiteral(tenant)}")
+        } else {
+            fetchLong(connectionPool, "SELECT COUNT(*) FROM $table") to
+                    fetchLong(connectionPool, "SELECT COUNT(*) FROM $table WHERE tenant = $1", tenant)
+        }
+        return if (totalRows == 0L) 0 else totalSize * tenantRows.coerceAtMost(totalRows) / totalRows
+    }
+
+    /**
+     * Returns the number of rows the query planner expects for [query], from the statistics of the tables.
+     */
+    private suspend fun estimateRows(connectionPool: ConnectionPool, query: String): Long {
+        val plan = Flux.usingWhen(
+            connectionPool.create(),
+            { connection ->
+                Flux.from(connection.createStatement("EXPLAIN (FORMAT JSON) $query").execute())
+                    .flatMap { result -> result.map { row, _ -> row.get(0, String::class.java).orEmpty() } }
             },
             Connection::close
         ).awaitFirst()
+        return PLAN_ROWS.find(plan)?.groupValues?.get(1)?.toLong() ?: 0
     }
 
+    private suspend fun fetchLong(connectionPool: ConnectionPool, query: String, vararg parameters: Any): Long =
+        Flux.usingWhen(
+            connectionPool.create(),
+            { connection ->
+                Flux.from(
+                    connection.createStatement(query)
+                        .also { statement -> parameters.forEachIndexed { index, value -> statement.bind(index, value) } }
+                        .execute()
+                ).flatMap { result -> result.map { row, _ -> (row.get(0) as Number).toLong() } }
+            },
+            Connection::close
+        ).awaitFirst()
+
+    /**
+     * EXPLAIN does not accept bound parameters: the value is inlined as an escaped SQL literal.
+     */
+    private fun quoteLiteral(value: String) = "'${value.replace("'", "''")}'"
+
+    /**
+     * Number of rows above which the rows are estimated instead of counted.
+     */
+    const val EXACT_COUNT_MAX_ROWS = 100_000L
+
+    /**
+     * Number of rows of the top node of a JSON query plan, the first one in the document.
+     */
+    private val PLAN_ROWS = Regex("\"Plan Rows\":\\s*(\\d+)")
 }
