@@ -33,6 +33,7 @@ import io.qalipsis.api.events.Event
 import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.events.EventTag
 import io.qalipsis.api.logging.LoggerHelper.logger
+import io.qalipsis.plugins.timescaledb.dataprovider.AbstractDataProvider
 import io.qalipsis.plugins.timescaledb.event.catadioptre.doPerformPublish
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.r2dbc.postgresql.PostgresqlConnectionConfiguration
@@ -41,6 +42,7 @@ import io.r2dbc.postgresql.client.SSLMode
 import io.r2dbc.spi.Connection
 import jakarta.inject.Inject
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -337,6 +339,41 @@ internal abstract class AbstractEventDataProviderIntegrationTest : TestPropertyP
             key("tag-2").containsOnly("value-2")
         }
     }
+
+    @Test
+    @Timeout(10)
+    internal fun `should only list the tags of the recent events and a limited number of values`() =
+        testDispatcherProvider.run {
+            // given
+            val tenantAndCampaign = listOf(EventTag("tenant", "tenant-1"), EventTag("campaign", "any"))
+            publisher.doPerformPublish(
+                (0..AbstractDataProvider.TAGS_SEARCH_MAX_VALUES).map {
+                    Event(
+                        "my-event",
+                        EventLevel.INFO,
+                        tags = tenantAndCampaign + EventTag("tag-1", "value-%03d".format(it))
+                    )
+                } + listOf(
+                    Event("my-event", EventLevel.INFO, tags = tenantAndCampaign + EventTag("tag-2", "value-a,value-b")),
+                    Event(
+                        "my-event",
+                        EventLevel.INFO,
+                        tags = tenantAndCampaign + EventTag("tag-old", "value-old"),
+                        timestamp = Instant.now().minus(Duration.ofDays(8))
+                    )
+                )
+            )
+
+            // when
+            val tags = eventDataProvider.searchTagsAndValues("tenant-1", null, emptySet(), 200)
+
+            // then
+            assertThat(tags).all {
+                hasSize(2)
+                key("tag-1").isEqualTo((0 until AbstractDataProvider.TAGS_SEARCH_MAX_VALUES).map { "value-%03d".format(it) })
+                key("tag-2").containsOnly("value-a,value-b")
+            }
+        }
 
     @Test
     @Timeout(10)

@@ -115,6 +115,17 @@ internal class GraphiteDataProvidersTest {
     }
 
     @Test
+    internal fun `given a large size when searching tags then at most 100 values are searched per tag`() = runTest {
+        val provider = GraphiteMeterDataProvider(client, metersConfiguration)
+        coEvery { client.autoCompleteTags(meterScope, any()) } returns listOf("step")
+        coEvery { client.autoCompleteValues("step", meterScope, 100) } returns listOf("step-one")
+
+        val tags = provider.searchTagsAndValues("my-tenant", null, emptyList(), 500)
+
+        assertThat(tags).isEqualTo(mapOf("step" to listOf("step-one")))
+    }
+
+    @Test
     internal fun `given a query description when creating the query then the serialized query is returned`() = runTest {
         val provider = GraphiteEventDataProvider(client, eventsConfiguration)
 

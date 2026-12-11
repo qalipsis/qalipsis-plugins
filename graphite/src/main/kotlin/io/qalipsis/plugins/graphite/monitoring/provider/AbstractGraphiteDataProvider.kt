@@ -73,6 +73,10 @@ internal abstract class AbstractGraphiteDataProvider(
             .also { log.debug { "Found ${it.size} names" } }
     }
 
+    /**
+     * Searches the tags and their values in the tag index of the series, returning at most [TAGS_SEARCH_MAX_VALUES]
+     * values per tag. The tag index of Graphite is not limited in time.
+     */
     open suspend fun searchTagsAndValues(
         tenant: String,
         name: String?,
@@ -108,7 +112,8 @@ internal abstract class AbstractGraphiteDataProvider(
         } else {
             expressions + GraphiteTagExpressions.isLike(key, filters)
         }
-        return client.autoCompleteValues(key, valueExpressions, size).filter { it.isNotEmpty() }
+        return client.autoCompleteValues(key, valueExpressions, minOf(size, TAGS_SEARCH_MAX_VALUES))
+            .filter { it.isNotEmpty() }
     }
 
     /**
@@ -131,6 +136,11 @@ internal abstract class AbstractGraphiteDataProvider(
          * Maximal count of tags names to consider.
          */
         const val MAX_TAGS = 1000
+
+        /**
+         * Maximal number of values returned for a tag.
+         */
+        const val TAGS_SEARCH_MAX_VALUES = 100
 
         /**
          * Tags that are not considered as tags of the records but as their properties.
