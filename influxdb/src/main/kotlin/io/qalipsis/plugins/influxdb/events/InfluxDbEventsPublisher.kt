@@ -64,6 +64,11 @@ internal class InfluxDbEventsPublisher(
     coroutineScope
 ) {
 
+    override val maxPendingEvents: Int
+        get() = configuration.maxPendingEvents
+
+    override val asynchronousExport = true
+
     private lateinit var client: SessionRenewingClient
 
     /**
@@ -118,8 +123,14 @@ internal class InfluxDbEventsPublisher(
 
     override suspend fun publish(values: List<Event>) {
         coroutineScope.launch(publicationJobs) {
-            publicationSemaphore.withPermit {
-                performPublish(values)
+            try {
+                publicationSemaphore.withPermit {
+                    performPublish(values)
+                }
+                exportSucceeded(values.size)
+            } catch (e: Throwable) {
+                // Whatever the failure is, the steps waiting for the export of these events have to be released.
+                exportFailed(values.size, e)
             }
         }
     }
@@ -159,6 +170,7 @@ internal class InfluxDbEventsPublisher(
             )
                 .record(exportStart.durationSinceNanos())
             log.error(e) { e.message }
+            throw e
         }
     }
 

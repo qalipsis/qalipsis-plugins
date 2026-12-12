@@ -59,6 +59,11 @@ internal class TimescaledbEventsPublisher(
     coroutineScope
 ) {
 
+    override val maxPendingEvents: Int
+        get() = configuration.maxPendingEvents
+
+    override val asynchronousExport = true
+
     private lateinit var datasource: HikariDataSource
 
     private lateinit var sqlInsertStatement: String
@@ -125,7 +130,13 @@ internal class TimescaledbEventsPublisher(
 
     override suspend fun publish(values: List<Event>) {
         executors.submit {
-            doPerformPublish(values)
+            try {
+                doPerformPublish(values)
+                exportSucceeded(values.size)
+            } catch (e: Throwable) {
+                // Whatever the failure is, the steps waiting for the export of these events have to be released.
+                exportFailed(values.size, e)
+            }
         }
     }
 
@@ -172,6 +183,7 @@ internal class TimescaledbEventsPublisher(
             }
         } catch (e: Exception) {
             log.error(e) { e.message }
+            throw e
         }
     }
 

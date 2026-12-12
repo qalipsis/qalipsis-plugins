@@ -110,6 +110,7 @@ internal class EventsPublisherIntegrationTest {
                     get() = this@ProtocolTest.protocol
                 override val batchSize: Int
                     get() = 1
+                override val maxPendingEvents = 100_000
                 override val lingerPeriod: Duration
                     get() = Duration.ofSeconds(100)
                 override val minLevel: EventLevel

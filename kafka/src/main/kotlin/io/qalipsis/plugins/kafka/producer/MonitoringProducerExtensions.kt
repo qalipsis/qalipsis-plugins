@@ -32,9 +32,9 @@ import org.apache.kafka.clients.producer.ProducerRecord
  */
 internal fun <V> Producer<ByteArray, V>.sendUntilFirstRejection(
     topic: String,
-    values: Collection<V>,
+    values: Sequence<V>,
     onCompletion: (Exception?) -> Unit
-): Int = values.asSequence()
+): Int = values
     .map { value -> send(ProducerRecord(topic, value)) { _, exception -> onCompletion(exception) } }
     .takeWhile { future -> !(future.isDone && runCatching { future.get() }.isFailure) }
     .count()

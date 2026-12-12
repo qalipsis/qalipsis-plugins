@@ -6,6 +6,7 @@ events:
       min-level: INFO
       linger-period: 10s
       batch-size: 2000
+      max-pending-events: 100000
       publishers: 1
       username: user
       password: passpasspass
