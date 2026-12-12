@@ -80,7 +80,7 @@ internal class KafkaMeasurementPublisher(
 
     override suspend fun publish(meters: Collection<MeterSnapshot>) {
         ioScope.launch(publicationJobs) {
-            val sentCount = producer.sendUntilFirstRejection(topic, meters) { exception ->
+            val sentCount = producer.sendUntilFirstRejection(topic, meters.asSequence()) { exception ->
                 exception?.let { log.error(it) { "A meter could not be sent to Kafka: ${it.message}" } }
             }
             if (sentCount < meters.size) {

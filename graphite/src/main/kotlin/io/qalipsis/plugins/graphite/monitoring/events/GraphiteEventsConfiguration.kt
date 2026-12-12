@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.graphite.monitoring.events
 
+import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.events.EventLevel
@@ -48,6 +49,13 @@ internal interface GraphiteEventsConfiguration {
 
     @get:Positive
     val batchSize: Int
+
+    /**
+     * Maximal number of events waiting for their export, above which the execution of the steps is slowed down.
+     */
+    @get:Positive
+    @get:Bindable(defaultValue = "100000")
+    val maxPendingEvents: Int
 
     @get:Positive
     val lingerPeriod: Duration

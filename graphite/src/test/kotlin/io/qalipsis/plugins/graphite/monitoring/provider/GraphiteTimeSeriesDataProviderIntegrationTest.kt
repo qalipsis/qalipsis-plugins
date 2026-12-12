@@ -162,6 +162,7 @@ internal class GraphiteTimeSeriesDataProviderIntegrationTest {
             override val port = CONTAINER.getMappedPort(Constants.GRAPHITE_PLAINTEXT_PORT)
             override val protocol = GraphiteProtocol.PLAINTEXT
             override val batchSize = 100
+            override val maxPendingEvents = 100_000
             override val lingerPeriod: Duration = Duration.ofSeconds(1)
             override val publishers = 1
             override val prefix = PREFIX

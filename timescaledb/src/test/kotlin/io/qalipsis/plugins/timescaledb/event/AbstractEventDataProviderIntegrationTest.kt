@@ -97,6 +97,7 @@ internal abstract class AbstractEventDataProviderIntegrationTest : TestPropertyP
             every { minLevel } returns EventLevel.TRACE
             every { lingerPeriod } returns Duration.ofNanos(1)
             every { batchSize } returns 2000
+            every { maxPendingEvents } returns 100_000
             every { publishers } returns 1
             every { enableSsl } returns false
             every { sslMode } returns SSLMode.DISABLE

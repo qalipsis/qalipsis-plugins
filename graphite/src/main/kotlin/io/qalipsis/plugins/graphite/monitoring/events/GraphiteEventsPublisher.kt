@@ -50,6 +50,9 @@ internal class GraphiteEventsPublisher(
     coroutineScope
 ) {
 
+    override val maxPendingEvents: Int
+        get() = configuration.maxPendingEvents
+
     private lateinit var clients: FixedPool<GraphiteClient<Event>>
 
     /**

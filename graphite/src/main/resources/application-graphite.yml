@@ -7,6 +7,7 @@ events:
       port: 2004
       protocol: pickle
       batch-size: 100
+      max-pending-events: 100000
       linger-period: 10s
       publishers: 2
       prefix: qalipsis.
