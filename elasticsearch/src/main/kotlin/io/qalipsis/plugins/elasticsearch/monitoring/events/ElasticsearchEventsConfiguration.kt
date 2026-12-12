@@ -23,6 +23,7 @@ import io.micronaut.context.annotation.Requires
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.config.EventsConfig
 import io.qalipsis.api.constraints.PositiveDuration
+import io.qalipsis.api.events.AbstractBufferedEventsPublisher.Companion.DEFAULT_MAX_PENDING_EVENTS
 import io.qalipsis.api.events.EventLevel
 import io.qalipsis.plugins.elasticsearch.monitoring.MonitoringConfiguration
 import java.time.Duration
@@ -38,6 +39,7 @@ import javax.validation.constraints.NotNull
  * @property indexPrefix prefix to use for the created indices containing the events defaults to qalipsis-events.
  * @property lingerPeriod maximal period between two publication of events to Elasticsearch defaults to 10 seconds.
  * @property batchSize maximal number of events buffered between two publications of events to Elasticsearch defaults to 2000.
+ * @property maxPendingEvents maximal number of events waiting for their export, above which the execution of the steps is slowed down, defaults to 100000.
  *
  * @author Eric Jessé
  */
@@ -71,6 +73,9 @@ internal class ElasticsearchEventsConfiguration : MonitoringConfiguration {
 
     @field:Min(1)
     var batchSize: Int = 40000
+
+    @field:Min(1)
+    var maxPendingEvents: Int = DEFAULT_MAX_PENDING_EVENTS
 
     @field:Min(1)
     override var publishers: Int = 1

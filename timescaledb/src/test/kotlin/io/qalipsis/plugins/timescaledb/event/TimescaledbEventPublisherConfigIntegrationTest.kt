@@ -77,6 +77,7 @@ internal class TimescaledbEventPublisherConfigIntegrationTest {
                 prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.INFO)
                 prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(1)
                 prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(20000)
+                prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(100000)
                 prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(10))
             }
         }
@@ -112,6 +113,7 @@ internal class TimescaledbEventPublisherConfigIntegrationTest {
                 prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.DEBUG)
                 prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(3)
                 prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(50000)
+                prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(60000)
                 prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(3))
             }
         }
@@ -128,6 +130,7 @@ internal class TimescaledbEventPublisherConfigIntegrationTest {
                 "events.export.timescaledb.min-level" to "DEBUG",
                 "events.export.timescaledb.publishers" to "3",
                 "events.export.timescaledb.batchSize" to "50000",
+                "events.export.timescaledb.max-pending-events" to "60000",
                 "events.export.timescaledb.linger-period" to "3s"
             )
         }

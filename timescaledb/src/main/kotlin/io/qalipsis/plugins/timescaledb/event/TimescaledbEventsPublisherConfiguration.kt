@@ -37,6 +37,7 @@ import javax.validation.constraints.Positive
  * @property host host to connect to the Postgres, defaults to http://localhost:5432.
  * @property lingerPeriod maximal period between two publication of events to Postgres defaults to 10 seconds.
  * @property batchSize maximal number of events buffered between two publications of events to Postgres defaults to 2000.
+ * @property maxPendingEvents maximal number of events waiting for their export, above which the execution of the steps is slowed down, defaults to 100000.
  * @property publishers number of concurrent publication of events that can be run defaults to 1 (no concurrency).
  * @property username name of the user to use for basic authentication when connecting to Postgres.
  * @property password password of the user to use for basic authentication when connecting to Postgres.
@@ -73,6 +74,10 @@ interface TimescaledbEventsPublisherConfiguration {
     @get:Min(1)
     @get:Bindable(defaultValue = "20000")
     val batchSize: Int
+
+    @get:Min(1)
+    @get:Bindable(defaultValue = "100000")
+    val maxPendingEvents: Int
 
     @get:Min(1)
     @get:Bindable(defaultValue = "1")

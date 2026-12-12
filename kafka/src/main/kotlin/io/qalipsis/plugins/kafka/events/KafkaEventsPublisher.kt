@@ -35,8 +35,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.Producer
+import org.apache.kafka.common.KafkaException
 import org.apache.kafka.common.serialization.Serdes
 
 /**
@@ -61,6 +64,11 @@ internal class KafkaEventsPublisher(
     coroutineScope
 ) {
 
+    override val maxPendingEvents: Int
+        get() = configuration.maxPendingEvents
+
+    override val asynchronousExport = true
+
     private lateinit var producer: Producer<ByteArray, Event>
 
     private lateinit var counter: Counter
@@ -69,6 +77,12 @@ internal class KafkaEventsPublisher(
      * Parent of the running publications, joined when stopping.
      */
     private lateinit var publicationJobs: CompletableJob
+
+    /**
+     * Limits the threads of the IO context that wait when the buffer of the producer is full, while still allowing
+     * several batches to be serialized at once, so that the events do not pile up when the CPU is scarce.
+     */
+    private val sendPermits = Semaphore(MAX_CONCURRENT_SENDS)
 
     override fun start() {
         producer = KafkaProducer(configuration.producerProperties(), Serdes.ByteArray().serializer(), eventKafkaSerializer)
@@ -92,22 +106,40 @@ internal class KafkaEventsPublisher(
 
     override suspend fun publish(values: List<Event>) {
         coroutineScope.launch(publicationJobs) {
-            val sentCount = producer.sendUntilFirstRejection(configuration.topic, values) { exception ->
+            sendPermits.withPermit { send(values) }
+        }
+    }
+
+    /**
+     * Sends [values] and notifies the outcome of each of them, once acknowledged or lost.
+     */
+    private fun send(values: List<Event>) {
+        // The producer notifies the outcome of all the events it was given, unless it throws an exception.
+        var notifiedCount = 0
+        var failure: Throwable? = null
+        try {
+            producer.sendUntilFirstRejection(configuration.topic, values.asSequence().onEach { notifiedCount++ }) { exception ->
                 if (exception == null) {
                     counter.increment()
+                    exportSucceeded(1)
                 } else {
-                    log.error(exception) { "An event could not be sent to Kafka: ${exception.message}" }
+                    exportFailed(1, exception)
                 }
             }
-            if (sentCount < values.size) {
-                log.error { "${values.size - sentCount} events were not sent to Kafka, because the broker rejected them" }
-            }
+        } catch (e: Exception) {
+            notifiedCount--
+            failure = e
+        }
+        if (notifiedCount < values.size) {
+            exportFailed(values.size - notifiedCount, failure ?: KafkaException("The previous event was rejected by the producer"))
         }
     }
 
     companion object {
 
         private const val EVENTS_EXPORT_TIMER_NAME = "kafka.events.export"
+
+        private const val MAX_CONCURRENT_SENDS = 4
 
         private val PRODUCER_CLOSE_TIMEOUT = Duration.ofSeconds(10)
 

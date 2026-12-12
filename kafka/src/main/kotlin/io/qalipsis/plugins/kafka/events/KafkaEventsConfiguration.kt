@@ -21,6 +21,7 @@ package io.qalipsis.plugins.kafka.events
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.constraints.PositiveOrZeroDuration
+import io.qalipsis.api.events.AbstractBufferedEventsPublisher.Companion.DEFAULT_MAX_PENDING_EVENTS
 import io.qalipsis.api.events.EventLevel
 import org.apache.kafka.clients.producer.ProducerConfig
 import java.time.Duration
@@ -39,6 +40,7 @@ import javax.validation.constraints.NotNull
  * @property durationAsNano converts the duration as nanoseconds defaults to false to convert them as milliseconds.
  * @property lingerPeriod maximal period between two batches sending to the brokers, defaults to 1 second.
  * @property batchSize maximal number of events buffered between two publications of events to Kafka defaults to 2000.
+ * @property maxPendingEvents maximal number of events waiting for their export, above which the execution of the steps is slowed down, defaults to 100000.
  * @property configuration properties of the Kafka producer, `batch.size` (in bytes) defaults to 65536.
  * @property format format of the exported data, defaults to JSON.
  *
@@ -67,6 +69,9 @@ internal class KafkaEventsConfiguration {
 
     @field:Min(1)
     var batchSize: Int = 2000
+
+    @field:Min(1)
+    var maxPendingEvents: Int = DEFAULT_MAX_PENDING_EVENTS
 
     var configuration: Properties = Properties()
 

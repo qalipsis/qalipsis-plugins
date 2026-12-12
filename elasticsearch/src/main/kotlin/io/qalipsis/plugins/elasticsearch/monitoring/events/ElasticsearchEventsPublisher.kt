@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.events
 
+import io.qalipsis.plugins.elasticsearch.ElasticsearchException
 import io.aerisconsulting.catadioptre.KTestable
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.Executors
@@ -65,6 +66,11 @@ internal class ElasticsearchEventsPublisher(
     coroutineScope
 ) {
 
+    override val maxPendingEvents: Int
+        get() = configuration.maxPendingEvents
+
+    override val asynchronousExport = true
+
     private val indexFormatter = DateTimeFormatter.ofPattern(configuration.indexDatePattern)
 
     /**
@@ -103,8 +109,19 @@ internal class ElasticsearchEventsPublisher(
 
     override suspend fun publish(values: List<Event>) {
         coroutineScope.launch(publicationJobs) {
-            publicationSemaphore.withPermit {
-                performPublish(values)
+            try {
+                publicationSemaphore.withPermit {
+                    performPublish(values)
+                }
+                exportSucceeded(values.size)
+            } catch (e: ElasticsearchException) {
+                // The documents of a bulk request are accepted or refused individually.
+                val createdCount = elasticsearchOperations.countCreatedItems(e.message.orEmpty()).coerceAtMost(values.size)
+                exportSucceeded(createdCount)
+                exportFailed(values.size - createdCount, e)
+            } catch (e: Throwable) {
+                // Whatever the failure is, the steps waiting for the export of these events have to be released.
+                exportFailed(values.size, e)
             }
         }
     }
@@ -160,6 +177,7 @@ internal class ElasticsearchEventsPublisher(
             )
                 .record(exportStart.durationSinceNanos())
             log.error(e) { e.message }
+            throw e
         }
     }
 

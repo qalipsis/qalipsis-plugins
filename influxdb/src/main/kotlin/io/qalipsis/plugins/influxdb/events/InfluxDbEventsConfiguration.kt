@@ -21,6 +21,7 @@ package io.qalipsis.plugins.influxdb.events
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.constraints.PositiveDuration
+import io.qalipsis.api.events.AbstractBufferedEventsPublisher.Companion.DEFAULT_MAX_PENDING_EVENTS
 import io.qalipsis.api.events.EventLevel
 import java.time.Duration
 import javax.validation.constraints.Min
@@ -32,6 +33,7 @@ import javax.validation.constraints.NotNull
  * @property minLevel minimal accepted level of events defaults to INFO.
  * @property lingerPeriod maximal period between two publication of events to InfluxDb defaults to 10 seconds.
  * @property batchSize maximal number of events buffered between two publications of events to InfluxDb defaults to 2000.
+ * @property maxPendingEvents maximal number of events waiting for their export, above which the execution of the steps is slowed down, defaults to 100000.
  * @property publishers number of concurrent publication of events that can be run defaults to 1 (no concurrency).
  * @property username name of the user to use for basic authentication when connecting to InfluxDb.
  * @property password password of the user to use for basic authentication when connecting to InfluxDb.
@@ -54,6 +56,9 @@ internal class InfluxDbEventsConfiguration {
 
     @field:Min(1)
     var batchSize: Int = 40000
+
+    @field:Min(1)
+    var maxPendingEvents: Int = DEFAULT_MAX_PENDING_EVENTS
 
     @field:Min(1)
     var publishers: Int = 1

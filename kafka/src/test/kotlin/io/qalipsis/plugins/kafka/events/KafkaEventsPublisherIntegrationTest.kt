@@ -18,11 +18,19 @@
 
 package io.qalipsis.plugins.kafka.events
 
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import assertk.assertions.isFalse
+import assertk.assertions.isEqualTo
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSameSizeAs
 import assertk.assertions.isLessThan
+import assertk.assertions.isTrue
 import io.mockk.every
 import io.qalipsis.api.events.Event
 import io.qalipsis.api.events.EventGeoPoint
@@ -171,6 +179,120 @@ internal class KafkaEventsPublisherIntegrationTest {
         // then
         assertThat(publicationDuration).isLessThan(1.seconds)
         publisher.stop()
+    }
+
+    @Test
+    @Timeout(30)
+    internal fun `given an unreachable broker when the limit of pending events is reached then all the events are lost and the capacity is released`() {
+        // given
+        val unreachableConfiguration = KafkaEventsConfiguration().apply {
+            bootstrap = "localhost:1"
+            batchSize = 10
+            maxPendingEvents = 20
+            configuration[ProducerConfig.MAX_BLOCK_MS_CONFIG] = BLOCKING_DURATION_MS.toString()
+        }
+        val publisher = KafkaEventsPublisher(
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            unreachableConfiguration,
+            meterRegistry,
+            JsonEventSerializer(eventsConverter)
+        )
+        val lostEvents = AtomicInteger()
+        publisher.onEventsLost(lostEvents::addAndGet)
+        publisher.start()
+
+        // when
+        repeat(20) { publisher.publish(Event(name = "my-event", EventLevel.INFO)) }
+
+        // then
+        assertThat(publisher.hasCapacity).isFalse()
+        runBlocking { publisher.awaitCapacity() }
+        publisher.stop()
+        assertThat(lostEvents.get()).isEqualTo(20)
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given more events than the limit when the producers wait for the capacity then all the events are exported`() {
+        // given
+        val limitedConfiguration = KafkaEventsConfiguration().apply {
+            bootstrap = bootstrapServers
+            topic = "limited-events"
+            lingerPeriod = Duration.ofMillis(50)
+            batchSize = 10
+            maxPendingEvents = 50
+        }
+        val publisher = KafkaEventsPublisher(
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            limitedConfiguration,
+            meterRegistry,
+            JsonEventSerializer(eventsConverter)
+        )
+        val lostEvents = AtomicInteger()
+        publisher.onEventsLost(lostEvents::addAndGet)
+        publisher.start()
+
+        // when
+        runBlocking {
+            repeat(1000) {
+                publisher.awaitCapacity()
+                publisher.publish(Event(name = "my-event", EventLevel.INFO))
+            }
+        }
+        publisher.stop()
+
+        // then
+        var published = 0
+        consumer.subscribe(listOf(limitedConfiguration.topic))
+        while (published < 1000) {
+            published += consumer.poll(Duration.ofSeconds(10)).count()
+        }
+        consumer.unsubscribe()
+        assertThat(published).isEqualTo(1000)
+        assertThat(lostEvents.get()).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    internal fun `given more batches than the allowed concurrent sends when publishing then only the allowed number is sent at once`() {
+        // given
+        val concurrentConfiguration = KafkaEventsConfiguration().apply {
+            bootstrap = bootstrapServers
+            topic = "concurrent-events"
+            batchSize = 1
+        }
+        val startedSends = Semaphore(0)
+        val release = CountDownLatch(1)
+        val jsonSerializer = JsonEventSerializer(eventsConverter)
+        val publisher = KafkaEventsPublisher(
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            concurrentConfiguration,
+            meterRegistry,
+            object : EventKafkaSerializer {
+                override fun serialize(topic: String, data: Event): ByteArray {
+                    startedSends.release()
+                    release.await()
+                    return jsonSerializer.serialize(topic, data)
+                }
+            }
+        )
+        val lostEvents = AtomicInteger()
+        publisher.onEventsLost(lostEvents::addAndGet)
+        publisher.start()
+
+        // when
+        repeat(10) { publisher.publish(Event(name = "my-event", EventLevel.INFO)) }
+
+        // then
+        try {
+            assertThat(startedSends.tryAcquire(4, 10, TimeUnit.SECONDS)).isTrue()
+            assertThat(startedSends.tryAcquire(500, TimeUnit.MILLISECONDS)).isFalse()
+        } finally {
+            release.countDown()
+            publisher.stop()
+        }
+        assertThat(startedSends.availablePermits()).isEqualTo(6)
+        assertThat(lostEvents.get()).isEqualTo(0)
     }
 
     @Test
