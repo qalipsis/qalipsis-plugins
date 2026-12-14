@@ -16,30 +16,22 @@
  *
  */
 
-import groovy.lang.Closure
 import org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED
 import org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_ERROR
 import org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_OUT
-import io.qalipsis.gradle.build.skipPublicationOfReleasedVersion
-import org.jreleaser.model.Active
-import org.jreleaser.model.Signing
-import org.jreleaser.model.api.deploy.maven.MavenCentralMavenDeployer
 
 plugins {
     java
     kotlin("jvm")
     kotlin("kapt")
     kotlin("plugin.allopen")
-    `maven-publish`
-    id("org.jreleaser")
+    id("qalipsis-publication")
     id("com.github.jk1.dependency-license-report")
-    id("com.palantir.git-version")
 }
 
 apply(plugin = "io.qalipsis.build")
 
 group = "io.qalipsis.plugin"
-version = file("project.version").readText().trim()
 
 val testNumCpuCore: String? by project
 
@@ -201,17 +193,6 @@ afterEvaluate {
 
 // ---- Publishing ----
 
-skipPublicationOfReleasedVersion()
-
-publishing {
-    repositories {
-        maven {
-            name = "PreRelease"
-            setUrl(layout.buildDirectory.dir("staging-deploy"))
-        }
-    }
-}
-
 afterEvaluate {
     publishing {
         publications {
@@ -247,63 +228,6 @@ afterEvaluate {
                         connection.set("scm:git:https://github.com/qalipsis/qalipsis-plugins.git")
                         url.set("https://github.com/qalipsis/qalipsis-plugins.git/")
                     }
-                }
-            }
-        }
-    }
-}
-
-// ---- JReleaser ----
-
-val versionDetails: Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
-val currentGitBranch = versionDetails().branchName ?: ""
-if (currentGitBranch != "main") {
-    project.logger.lifecycle("Maven Central deploy disabled for branch '${currentGitBranch}' in ${project.name}")
-}
-
-jreleaser {
-    gitRootSearch.set(true)
-
-    release {
-        github {
-            skipRelease.set(true)
-            skipTag.set(true)
-            uploadAssets.set(Active.NEVER)
-            token.set("dummy")
-        }
-    }
-
-    val enableSign = !extra.has("qalipsis.sign") || extra.get("qalipsis.sign") != "false"
-    if (enableSign) {
-        signing {
-            active.set(Active.ALWAYS)
-            mode.set(Signing.Mode.MEMORY)
-            armored = true
-        }
-    }
-
-    deploy {
-        maven {
-            mavenCentral {
-                register("qalipsis-releases") {
-                    active.set(if (currentGitBranch == "main" && !pluginPlatformVersion.endsWith("-SNAPSHOT")) Active.RELEASE_PRERELEASE else Active.NEVER)
-                    namespace.set("io.qalipsis")
-                    applyMavenCentralRules.set(true)
-                    stage.set(MavenCentralMavenDeployer.Stage.UPLOAD)
-                    stagingRepository(layout.buildDirectory.dir("staging-deploy").get().asFile.path)
-                }
-            }
-            nexus2 {
-                register("qalipsis-snapshots") {
-                    active.set(Active.SNAPSHOT)
-                    url.set("https://maven.qalipsis.com/repository/oss-snapshots/")
-                    snapshotUrl.set("https://maven.qalipsis.com/repository/oss-snapshots/")
-                    applyMavenCentralRules.set(true)
-                    verifyPom.set(false)
-                    snapshotSupported.set(true)
-                    closeRepository.set(true)
-                    releaseRepository.set(true)
-                    stagingRepository(layout.buildDirectory.dir("staging-deploy").get().asFile.path)
                 }
             }
         }

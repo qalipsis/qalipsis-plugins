@@ -73,7 +73,7 @@ name: <Plugin Name> Plugin
 
 on:
   push:
-    branches: [ 'main', 'develop/*' ]
+    branches: [ 'develop/*' ]
     paths: [ '<plugin-name>/**', 'buildSrc/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/**' ]
   pull_request:
     branches: [ 'main', 'develop/*' ]
@@ -137,6 +137,12 @@ Add a new job for the plugin:
     secrets: inherit
 ```
 
+### 6. `.github/workflows/build-and-publish-main.yml`
+
+Add `<plugin-name>` to the matrix of the `verify` job. The releases are published from the `main` branch only: all the
+plugins are verified, then a single bundle is uploaded to Maven Central with the modules having a version higher than
+the latest one on Maven Central. The other modules are skipped.
+
 ## Summary checklist
 
 | Action | File                                                        |
@@ -149,3 +155,4 @@ Add a new job for the plugin:
 | Update | `settings.gradle.kts`                                       |
 | Update | `user-bom/build.gradle.kts`                                 |
 | Update | `.github/workflows/build-and-publish-all.yml`               |
+| Update | `.github/workflows/build-and-publish-main.yml`              |
