@@ -18,17 +18,21 @@
 
 package io.qalipsis.gradle.build
 
+import org.apache.maven.artifact.versioning.ComparableVersion
+import org.gradle.api.GradleException
+import org.gradle.api.Project
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+import org.w3c.dom.Element
 import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_OK
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
-import org.gradle.api.Project
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+import javax.xml.parsers.DocumentBuilderFactory
 
 private const val MAVEN_CENTRAL_URL = "https://repo1.maven.org/maven2"
 
@@ -37,49 +41,64 @@ private const val SNAPSHOT_SUFFIX = "-SNAPSHOT"
 private val MAVEN_CENTRAL_TIMEOUT = Duration.ofSeconds(20)
 
 /**
- * Tasks of JReleaser that deploy the staged artifacts to Maven Central.
+ * Whether the current version of the project is a snapshot.
  */
-private val JRELEASER_DEPLOYMENT_TASKS = setOf("jreleaserFullRelease", "jreleaserDeploy")
+val Project.isSnapshot: Boolean
+    get() = version.toString().endsWith(SNAPSHOT_SUFFIX)
 
 /**
- * Skips the publication of a release version of the project when the exact same version is already on Maven Central,
- * which refuses to overwrite it. Snapshot versions are always published.
+ * Only stages a release version of the project when it is higher than all the ones on Maven Central, because a single
+ * version already released makes Maven Central refuse the whole bundle. Snapshot versions are always staged.
  *
  * Maven Central is only queried when a publication task is about to run.
  */
 fun Project.skipPublicationOfReleasedVersion() {
-    if (!version.toString().endsWith(SNAPSHOT_SUFFIX)) {
-        val released by lazy { isOnMavenCentral() }
-        val reason = "$group:$name:$version is already on Maven Central"
-        tasks.withType(PublishToMavenRepository::class.java).configureEach { onlyIf(reason) { !released } }
-        tasks.matching { it.name in JRELEASER_DEPLOYMENT_TASKS }.configureEach { onlyIf(reason) { !released } }
+    if (!isSnapshot) {
+        val toRelease by lazy { isHigherThanReleasedVersions() }
+        tasks.withType(PublishToMavenRepository::class.java).configureEach {
+            onlyIf("the version is higher than the ones on Maven Central") { toRelease }
+        }
     }
 }
+
+private fun Project.isHigherThanReleasedVersions(): Boolean {
+    val latest = releasedVersions("$group", name).maxByOrNull(::ComparableVersion)
+    return isHigherVersion("$version", latest).also { higher ->
+        if (higher) {
+            logger.lifecycle("$group:$name:$version is released, the latest version on Maven Central is ${latest ?: "none"}")
+        } else {
+            logger.lifecycle("$group:$name:$version is skipped, the latest version on Maven Central is $latest")
+        }
+    }
+}
+
+internal fun isHigherVersion(version: String, latest: String?): Boolean =
+    latest == null || ComparableVersion(version) > ComparableVersion(latest)
 
 /**
- * Returns whether the POM of each Maven publication of the project exists on Maven Central. When Maven Central cannot
- * be reached, the version is considered as not released, letting the publication report the actual failure.
+ * Returns the versions of the artifact on the Maven repository, or an empty list when it was never released. Any other
+ * answer fails the build: the content of the bundle cannot be decided without the released versions.
  */
-private fun Project.isOnMavenCentral(): Boolean {
-    val publications = extensions.getByType(PublishingExtension::class.java).publications
-        .withType(MavenPublication::class.java)
-    return publications.isNotEmpty() && publications.all { publication ->
-        val path = "${publication.groupId.replace('.', '/')}/${publication.artifactId}/${publication.version}"
-        pomExists("$MAVEN_CENTRAL_URL/$path/${publication.artifactId}-${publication.version}.pom")
-    }.also { released ->
-        if (released) logger.lifecycle("$group:$name:$version is already on Maven Central, its publication is skipped")
+internal fun releasedVersions(group: String, artifact: String, repositoryUrl: String = MAVEN_CENTRAL_URL): List<String> {
+    val url = "$repositoryUrl/${group.replace('.', '/')}/$artifact/maven-metadata.xml"
+    val response = try {
+        val request = HttpRequest.newBuilder(URI.create(url)).timeout(MAVEN_CENTRAL_TIMEOUT).build()
+        HttpClient.newBuilder().connectTimeout(MAVEN_CENTRAL_TIMEOUT).build()
+            .send(request, HttpResponse.BodyHandlers.ofInputStream())
+    } catch (e: IOException) {
+        throw GradleException("The released versions could not be read from $url", e)
+    }
+    return response.body().use { body ->
+        when (response.statusCode()) {
+            HTTP_OK -> parseVersions(body)
+            HTTP_NOT_FOUND -> emptyList()
+            else -> throw GradleException("The released versions could not be read from $url: HTTP ${response.statusCode()}")
+        }
     }
 }
 
-private fun Project.pomExists(url: String): Boolean = try {
-    val request = HttpRequest.newBuilder(URI.create(url))
-        .method("HEAD", HttpRequest.BodyPublishers.noBody())
-        .timeout(MAVEN_CENTRAL_TIMEOUT)
-        .build()
-    HttpClient.newBuilder().connectTimeout(MAVEN_CENTRAL_TIMEOUT).build()
-        .send(request, HttpResponse.BodyHandlers.discarding())
-        .statusCode() == HTTP_OK
-} catch (e: IOException) {
-    logger.warn("Maven Central could not be queried for $url: ${e.message}")
-    false
+private fun parseVersions(metadata: InputStream): List<String> {
+    val versions = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(metadata)
+        .getElementsByTagName("version")
+    return (0 until versions.length).map { (versions.item(it) as Element).textContent.trim() }
 }

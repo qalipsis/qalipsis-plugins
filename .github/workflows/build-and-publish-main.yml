@@ -1,0 +1,72 @@
+name: Build the main branch and publish the releases
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+env:
+  GITHUB_ACTIONS: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin:
+          - cassandra
+          - elasticsearch
+          - graphite
+          - http
+          - influxdb
+          - jackson
+          - jakarta-ee-messaging
+          - jms
+          - kafka
+          - mail
+          - mongodb
+          - netty
+          - r2dbc-jasync
+          - rabbitmq
+          - redis-lettuce
+          - slack
+          - sql
+          - timescaledb
+    uses: ./.github/workflows/_verify-pr.yml
+    with:
+      module: qalipsis-plugin-${{ matrix.plugin }}
+      module-dir: ${{ matrix.plugin }}
+    secrets: inherit
+
+  # A single bundle is uploaded to Maven Central, with all the plugins and the user BOM having a version higher than
+  # the latest one on Maven Central. Like for QALIPSIS OSS, it is then published from https://central.sonatype.com.
+  publish:
+    needs: verify
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Test the build logic
+        run: ./gradlew -p buildSrc test
+
+      - name: Prepare publishing configuration
+        env:
+          JRELEASER_CONFIGURATION: ${{ secrets.JRELEASER_CONFIGURATION }}
+        run: |
+          mkdir -p $HOME/.jreleaser
+          echo "$JRELEASER_CONFIGURATION" > $HOME/.jreleaser/config.yml ;
+
+      - name: Publish artifacts
+        run: ./gradlew publish jreleaserFullRelease

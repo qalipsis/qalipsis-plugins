@@ -16,9 +16,25 @@
  *
  */
 
+import groovy.lang.Closure
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+import org.jreleaser.gradle.plugin.tasks.AbstractJReleaserTask
+import org.jreleaser.model.Active
+import org.jreleaser.model.Signing
+import org.jreleaser.model.api.deploy.maven.MavenCentralMavenDeployer
+
 plugins {
+    base
     idea
+    id("org.jreleaser")
+    id("com.palantir.git-version")
 }
+
+group = "io.qalipsis"
+description = "QALIPSIS Plugins"
+
+// The bundle of the releases is named after the version of the user BOM, which changes with each official release.
+version = file("user-bom/project.version").readText().trim().removeSuffix("-SNAPSHOT")
 
 tasks.withType<Wrapper> {
     distributionType = Wrapper.DistributionType.BIN
@@ -36,5 +52,71 @@ allprojects {
     // TODO Add the --write-locks flag to the release process.
     if (!version.toString().endsWith("-SNAPSHOT")) {
         dependencyLocking.lockAllConfigurations()
+    }
+}
+
+// ---- Deployment of the releases to Maven Central ----
+
+val pluginPlatformVersion: String by project
+val versionDetails: Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+val currentGitBranch = versionDetails().branchName ?: ""
+val deployReleases = currentGitBranch == "main" && !pluginPlatformVersion.endsWith("-SNAPSHOT")
+if (!deployReleases) {
+    logger.lifecycle("Maven Central deploy disabled for branch '$currentGitBranch' and platform $pluginPlatformVersion")
+}
+
+// The modules stage here their release versions that are higher than the ones on Maven Central.
+val stagingDirectory = layout.buildDirectory.dir("staging-deploy")
+
+val cleanStagingDirectory = tasks.register<Delete>("cleanStagingDirectory") {
+    description = "Removes the releases staged by a previous build"
+    delete(stagingDirectory)
+}
+
+subprojects {
+    tasks.withType<PublishToMavenRepository>().configureEach {
+        dependsOn(cleanStagingDirectory)
+    }
+}
+
+tasks.withType<AbstractJReleaserTask>().configureEach {
+    mustRunAfter(subprojects.map { it.tasks.withType<PublishToMavenRepository>() })
+    onlyIf("there are versions to release") { stagingDirectory.get().asFile.isDirectory }
+}
+
+jreleaser {
+    gitRootSearch.set(true)
+
+    release {
+        // At least one enabled release provider is mandatory, so let's use Github and disable
+        // all the options.
+        github {
+            skipRelease.set(true)
+            skipTag.set(true)
+            uploadAssets.set(Active.NEVER)
+            token.set("dummy")
+        }
+    }
+
+    if (findProperty("qalipsis.sign") != "false") {
+        signing {
+            active.set(Active.ALWAYS)
+            mode.set(Signing.Mode.MEMORY)
+            armored = true
+        }
+    }
+
+    deploy {
+        maven {
+            mavenCentral {
+                register("qalipsis-releases") {
+                    active.set(if (deployReleases) Active.RELEASE_PRERELEASE else Active.NEVER)
+                    namespace.set("io.qalipsis")
+                    applyMavenCentralRules.set(true)
+                    stage.set(MavenCentralMavenDeployer.Stage.UPLOAD)
+                    stagingRepository(stagingDirectory.get().asFile.path)
+                }
+            }
+        }
     }
 }

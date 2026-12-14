@@ -1,20 +1,10 @@
-import io.qalipsis.gradle.build.skipPublicationOfReleasedVersion
-import org.jreleaser.model.Active
-import org.jreleaser.model.Signing
-import org.jreleaser.model.api.deploy.maven.MavenCentralMavenDeployer
-
 plugins {
     `java-platform`
-    `maven-publish`
-    id("org.jreleaser")
-    id("com.palantir.git-version")
+    id("qalipsis-publication")
 }
 
 group = "io.qalipsis"
-version = file("project.version").readText().trim()
 description = "Bill of materials for QALIPSIS scenario development"
-
-skipPublicationOfReleasedVersion()
 
 repositories {
     mavenLocal()
@@ -31,75 +21,7 @@ repositories {
     mavenCentral()
 }
 
-val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
-val currentGitBranch = versionDetails().branchName ?: ""
-val isSnapshot = version.toString().endsWith("-SNAPSHOT")
-if (currentGitBranch != "main") {
-    project.logger.lifecycle("Maven Central deploy disabled for branch '${currentGitBranch}' in ${project.name}")
-}
-
-jreleaser {
-    gitRootSearch.set(true)
-
-    release {
-        // One least one enabled release provider is mandatory, so let's use Github and disable
-        // all the options.
-        github {
-            skipRelease.set(true)
-            skipTag.set(true)
-            uploadAssets.set(Active.NEVER)
-            token.set("dummy")
-        }
-    }
-
-    val enableSign = extra.properties.get("qalipsis.sign") != "false"
-    if (enableSign) {
-        signing {
-            active.set(Active.ALWAYS)
-            mode.set(Signing.Mode.MEMORY)
-            armored = true
-        }
-    }
-
-    deploy {
-        maven {
-            mavenCentral {
-                register("qalipsis-releases") {
-                    active.set(if (currentGitBranch == "main" && !isSnapshot) Active.RELEASE_PRERELEASE else Active.NEVER)
-                    namespace.set("io.qalipsis")
-                    applyMavenCentralRules.set(true)
-                    stage.set(MavenCentralMavenDeployer.Stage.UPLOAD)
-                    stagingRepository(layout.buildDirectory.dir("staging-deploy").get().asFile.path)
-                }
-            }
-            nexus2 {
-                register("qalipsis-snapshots") {
-                    active.set(Active.SNAPSHOT)
-                    // Here we are using our own repository, because the maven central snapshot repo
-                    // is too often not available.
-                    url.set("https://maven.qalipsis.com/repository/oss-snapshots/")
-                    snapshotUrl.set("https://maven.qalipsis.com/repository/oss-snapshots/")
-                    applyMavenCentralRules.set(true)
-                    verifyPom.set(false)
-                    snapshotSupported.set(true)
-                    closeRepository.set(true)
-                    releaseRepository.set(true)
-                    stagingRepository(layout.buildDirectory.dir("staging-deploy").get().asFile.path)
-                }
-            }
-        }
-    }
-}
-
 publishing {
-    repositories {
-        maven {
-            // Local repository to store the artifacts before they are released by JReleaser.
-            name = "PreRelease"
-            setUrl(layout.buildDirectory.dir("staging-deploy"))
-        }
-    }
-
     publications {
         create<MavenPublication>("qalipsisPlatform") {
             pom {

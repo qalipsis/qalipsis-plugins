@@ -2,7 +2,7 @@ name: Netty Plugin
 
 on:
   push:
-    branches: ['main', 'develop/*']
+    branches: ['develop/*']
     paths: ['netty/**', 'buildSrc/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/**']
   pull_request:
     branches: ['main', 'develop/*']
