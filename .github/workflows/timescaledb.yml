@@ -2,7 +2,7 @@ name: TimescaleDB Plugin
 
 on:
   push:
-    branches: ['main', 'develop/*']
+    branches: ['develop/*']
     paths: ['timescaledb/**', 'buildSrc/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/**']
   pull_request:
     branches: ['main', 'develop/*']
