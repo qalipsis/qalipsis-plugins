@@ -173,7 +173,7 @@ internal abstract class AbstractDataProvider(
         /**
          * Maximal number of the most recent records of the period in which the tags are searched.
          */
-        const val TAGS_SEARCH_MAX_RECORDS = 100_000
+        const val TAGS_SEARCH_MAX_RECORDS = 50_000
 
         /**
          * Maximal number of values returned for a tag.
