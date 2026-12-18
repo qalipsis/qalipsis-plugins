@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.jms.producer
 
+import io.micronaut.core.annotation.Introspected
 import javax.jms.Destination
 
 /**
@@ -29,6 +30,7 @@ import javax.jms.Destination
  * @property messageType it is a type used for creating native JMS [Message]
  * @property value the payload of the [Message]
  */
+@Introspected
 data class JmsProducerRecord(
     val destination: Destination,
     val messageType: JmsMessageType = JmsMessageType.AUTO,
