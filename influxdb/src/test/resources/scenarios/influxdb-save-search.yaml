@@ -29,6 +29,11 @@ load:
         tags: { action: "{{ move.action }}", user: "{{ input.user }}" }
         fields: { count: 1 }
         time: "{{ minus(now(), move.ago) }}"
+  - verify:
+      - size(input.savedPoints) == 3
+      - all(input.savedPoints, p, p.measurement == 'declarative-moves' && p.tags.user == input.input.user && p.fields['count'] == 1)
+      - map(input.savedPoints, p, p.tags.action) == [ 'IN', 'OUT', 'IN' ]
+      - input.savedPoints[0].time < input.savedPoints[2].time
   - influxdb.save:
       name: save.summary
       records:
