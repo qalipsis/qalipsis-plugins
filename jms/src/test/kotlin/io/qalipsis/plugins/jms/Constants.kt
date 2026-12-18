@@ -25,4 +25,8 @@ package io.qalipsis.plugins.jms
 object Constants {
 
     const val DOCKER_IMAGE = "apache/activemq-classic:5.19.2"
+
+    const val ARTEMIS_DOCKER_IMAGE = "apache/activemq-artemis:2.38.0"
+
+    const val LOCALSTACK_DOCKER_IMAGE = "localstack/localstack:4.4"
 }

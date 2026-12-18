@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jms.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the JMS consumer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.jms.consumer
  * @author Alex Averyanov
  */
 
+@Introspected
 class JmsConsumerResult<T>(
     val record: JmsConsumerRecord<T>,
     val meters: JmsConsumerMeters

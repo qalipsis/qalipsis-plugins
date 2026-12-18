@@ -1,0 +1,40 @@
+# Declarative equivalents of the scenarios of JmsScenario and of JmsProducerIntegrationTest, with AMQP 1.0.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jms-amqp
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    amqp.url: { type: string, default: "amqp://localhost:5672" }
+    amqp.password: { type: string }
+load:
+  - jms.consume:
+      connection:
+        provider: amqp
+        url: "{{ config('amqp.url') }}"
+        username: the-user
+        password: "{{ config('amqp.password') }}"
+        options: { amqp.idleTimeout: "60000" }
+      queues: [ amqp-queue ]
+  - verify: input.record.value in ['amqp-1', 'amqp-2']
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jms-amqp
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    amqp.url: { type: string, default: "amqp://localhost:5672" }
+    amqp.password: { type: string }
+load:
+  - returns: { value: { ids: [ 1, 2, 3 ] } }
+  - jms.produce:
+      connection:
+        provider: amqp
+        url: "{{ config('amqp.url') }}"
+        username: the-user
+        password: "{{ config('amqp.password') }}"
+      forEach: input.ids
+      as: id
+      record: { queue: amqp-producer, type: TEXT, value: "amqp-{{ id }}" }
+  - verify: input.metrics.producedRecords == 3

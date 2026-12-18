@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jakarta.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 
 import jakarta.jms.Destination
 import jakarta.jms.Message
@@ -37,6 +39,7 @@ import jakarta.jms.Message
  * @property timestamp the time a message was handed off to a provider to be sent
  * @property value of the record deserialized
  */
+@Introspected
 data class JakartaConsumerRecord<T>(
     val destination: Destination?,
     val offset: Long?,
