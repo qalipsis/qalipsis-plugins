@@ -26,6 +26,7 @@ import io.micronaut.core.annotation.Introspected
  *
  * @property input the data to save in InfluxDB
  * @property points the data formatted to be able to save in InfluxDB
+ * @property savedPoints the content of the [points], readable in the expressions of the declarative scenarios
  * @property meters meters of the save step
  *
  * @author Palina Bril
@@ -35,4 +36,7 @@ class InfluxDBSaveResult<I>(
     val input: I,
     val points: List<Point>,
     val meters: InfluxDbSaveQueryMeters
-)
+) {
+
+    val savedPoints: List<InfluxDbSavedPoint> by lazy(LazyThreadSafetyMode.PUBLICATION) { points.map(InfluxDbSavedPoint::of) }
+}
