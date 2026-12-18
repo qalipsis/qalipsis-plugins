@@ -1,0 +1,65 @@
+# Declarative equivalents of the scenarios of KafkaConsumerScenario.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-kafka
+  minionsCount: 20
+  profile: { immediate: {} }
+  configuration:
+    kafka.bootstrap: { type: string, default: "localhost:9092" }
+    kafka.group: { type: string, default: yaml-kafka }
+    kafka.left.prefix: { type: string, default: "Left #" }
+load:
+  - kafka.consume:
+      name: left-kafka-consumer
+      bootstrap: "{{ config('kafka.bootstrap') }}"
+      topics: [ yaml-left ]
+      groupId: "{{ config('kafka.group') }}-left"
+      pollTimeout: 100ms
+      offsetReset: EARLIEST
+      keyDeserializer: int
+      valueDeserializer: string
+      flatten: true
+  - innerJoin:
+      using: record.value.record.key
+      on:
+        steps:
+          - kafka.consume:
+              name: right-kafka-consumer
+              bootstrap: "{{ config('kafka.bootstrap') }}"
+              topics: [ yaml-right ]
+              groupId: "{{ config('kafka.group') }}-right"
+              pollTimeout: 100ms
+              offsetReset: EARLIEST
+              keyDeserializer: int
+              valueDeserializer: string
+              flatten: true
+      having: record.value.record.key
+  - verify: >-
+      input.first.record.key % 2 == 0
+      && input.first.record.value == config('kafka.left.prefix') + string(input.first.record.key)
+      && input.second.record.value == 'Right #' + string(input.first.record.key)
+      && input.first.record.topic == 'yaml-left'
+---
+qalipsis: 1
+scenario:
+  name: yaml-consumer-kafka-with-defaults
+  minionsCount: 20
+  profile: { immediate: {} }
+  configuration:
+    kafka.bootstrap: { type: string, default: "localhost:9092" }
+    kafka.group: { type: string, default: yaml-kafka }
+  defaults:
+    kafka: { bootstrap: "{{ config('kafka.bootstrap') }}" }
+load:
+  - kafka.consume:
+      name: kafka-consumer-defaults
+      topics: [ yaml-defaults ]
+      groupId: "{{ config('kafka.group') }}-defaults"
+      pollTimeout: 100ms
+      offsetReset: EARLIEST
+      keyDeserializer: int
+      valueDeserializer: string
+      flatten: true
+  - verify: >-
+      input.record.value == 'Defaults #' + string(input.record.key)
+      && input.meters.valuesBytesReceived > 0

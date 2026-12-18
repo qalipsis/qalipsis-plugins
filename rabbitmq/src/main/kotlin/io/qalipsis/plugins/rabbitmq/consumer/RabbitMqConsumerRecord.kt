@@ -20,6 +20,7 @@ package io.qalipsis.plugins.rabbitmq.consumer
 
 import com.rabbitmq.client.AMQP
 import com.rabbitmq.client.Envelope
+import io.micronaut.core.annotation.Introspected
 
 /**
  * Qalipsis representation of a consumed RabbitMQ record.
@@ -33,6 +34,7 @@ import com.rabbitmq.client.Envelope
  * @property properties of the message.
  * @property value of the record deserialized.
  */
+@Introspected
 data class RabbitMqConsumerRecord<V>(
         val offset: Long,
         val exchangeName: String,

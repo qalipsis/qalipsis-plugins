@@ -38,6 +38,7 @@ dependencies {
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core")
 
     api("io.qalipsis:qalipsis-api-common")
+    api("io.qalipsis:qalipsis-api-scenario-descriptor")
 
     implementation("io.netty:netty-handler")
     implementation("io.netty:netty-transport")
@@ -67,6 +68,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
+    testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
     testImplementation("javax.annotation:javax.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")

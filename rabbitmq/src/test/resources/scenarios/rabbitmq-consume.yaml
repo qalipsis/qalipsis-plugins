@@ -1,0 +1,79 @@
+# Declarative equivalents of the scenarios of RabbitMqScenario.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-rabbitmq
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    rabbitmq.host: { type: string, default: localhost }
+    rabbitmq.port: { type: integer, default: 5672 }
+load:
+  - rabbitmq.consume:
+      connection:
+        host: "{{ config('rabbitmq.host') }}"
+        port: "{{ config('rabbitmq.port') }}"
+        username: the-user
+        password: the-password
+      queue: user
+      concurrency: 2
+      deserialize: json
+  - innerJoin:
+      using: record.value.value.id
+      on:
+        steps:
+          - rabbitmq.consume:
+              connection:
+                host: "{{ config('rabbitmq.host') }}"
+                port: "{{ config('rabbitmq.port') }}"
+                username: the-user
+                password: the-password
+              queue: user-deserializer
+              concurrency: 2
+              deserialize: json
+      having: record.value.value.id
+  - filterNotNull:
+  - verify:
+      - input.first.value.id == input.second.value.id
+      - input.second.value.id in ['10', '20']
+---
+qalipsis: 1
+scenario:
+  name: yaml-consumer-rabbitmq-string-deserializer
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    rabbitmq.host: { type: string, default: localhost }
+    rabbitmq.port: { type: integer, default: 5672 }
+load:
+  - rabbitmq.consume:
+      connection:
+        host: "{{ config('rabbitmq.host') }}"
+        port: "{{ config('rabbitmq.port') }}"
+        username: the-user
+        password: the-password
+      queue: string-deserializer
+      concurrency: 2
+      deserialize: string
+  - verify: input.value in ['rabbitmq', 'rabbitmq2'] && input.routingKey == 'string-deserializer'
+---
+qalipsis: 1
+scenario:
+  name: yaml-consumer-rabbitmq-with-defaults
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    rabbitmq.host: { type: string, default: localhost }
+    rabbitmq.port: { type: integer, default: 5672 }
+  defaults:
+    rabbitmq:
+      connection:
+        host: "{{ config('rabbitmq.host') }}"
+        port: "{{ config('rabbitmq.port') }}"
+        username: the-user
+        password: the-password
+load:
+  # The connection is inherited from the defaults.
+  - rabbitmq.consume:
+      queue: string-deserializer-defaults
+      concurrency: 2
+  - verify: input.value in ['rabbitmq-d1', 'rabbitmq-d2']

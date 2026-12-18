@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.redis.lettuce.streams.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Qalispsis representation of a Lettuce Redis Consumer result.
  *
@@ -26,6 +28,7 @@ package io.qalipsis.plugins.redis.lettuce.streams.consumer
  *
  * @author Svetlana Paliashchuk
  */
+@Introspected
 data class LettuceStreamsConsumerResult(
         val records: List<LettuceStreamsConsumedRecord>,
         val meters: LettuceStreamsConsumerMetrics

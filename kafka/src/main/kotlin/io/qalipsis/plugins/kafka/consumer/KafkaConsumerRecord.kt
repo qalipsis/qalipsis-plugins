@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.kafka.consumer
 
+import io.micronaut.core.annotation.Introspected
 import org.apache.kafka.clients.consumer.ConsumerRecord
 
 /**
@@ -33,6 +34,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord
  * @property consumedTimestamp timestamp when the message was consumed by Qalipsis
  * @property headers headers of
  */
+@Introspected
 data class KafkaConsumerRecord<K, V>(
         val topic: String,
         val partition: Int,

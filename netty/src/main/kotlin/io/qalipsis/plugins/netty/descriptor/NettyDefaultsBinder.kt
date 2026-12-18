@@ -44,6 +44,7 @@ import io.qalipsis.plugins.netty.tcp.spec.TcpClientConfiguration
  *       httpConnection: { url: "{{ config('target.url') }}", version: HTTP_2_0 }
  *       tcpConnection: { host: tcp.local, port: 9000, keepConnectionAlive: true }
  *       udpConnection: { host: udp.local, port: 9001 }
+ *       mqttConnection: { host: mqtt.local, port: 1883 }
  *       monitoring: { events: true }
  * ```
  */
@@ -56,6 +57,7 @@ internal class NettyDefaultsBinder : ScenarioDefaultsBinder {
         obj(HTTP_CONNECTION, "Default connection of the HTTP steps") { httpConnectionProperties() }
         obj(TCP_CONNECTION, "Default connection of the TCP steps") { tcpConnectionProperties() }
         obj(UDP_CONNECTION, "Default connection of the UDP steps") { udpConnectionProperties() }
+        mqttConnectionProperty(MQTT_CONNECTION)
         monitoring()
     }
 
@@ -67,6 +69,7 @@ internal class NettyDefaultsBinder : ScenarioDefaultsBinder {
             http?.let { connection -> httpConnection { context.bindHttpConnection(this, connection) } }
             tcp?.let { connection -> tcpConnection { context.bindTcpConnection(this, connection) } }
             udp?.let { connection -> udpConnection { context.bindUdpConnection(this, connection) } }
+            node[MQTT_CONNECTION]?.let { connection -> mqttConnection { context.bindMqttConnection(this, connection.asObject()) } }
             node[MONITORING]?.let { monitoring -> monitoring { context.bindMonitoring(this, monitoring) } }
         }
     }

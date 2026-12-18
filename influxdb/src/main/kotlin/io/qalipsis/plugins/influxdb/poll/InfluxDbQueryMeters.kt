@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.influxdb.poll
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -28,6 +29,7 @@ import java.time.Duration
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class InfluxDbQueryMeters(
     val fetchedRecords: Int,
     val timeToResult: Duration
