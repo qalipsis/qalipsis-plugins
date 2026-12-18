@@ -1,0 +1,13 @@
+# Declarative equivalent of the scenario of UdpScenario.
+qalipsis: 1
+scenario:
+  name: yaml-netty-udp-world
+  minionsCount: 20
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 20 } }
+  configuration:
+    netty.udp.port: { type: integer, default: 9001 }
+load:
+  - netty.udp:
+      connect: { host: localhost, port: "{{ config('netty.udp.port') }}" }
+      request: { text: My UDP request }
+      iterate: { times: 5 }
