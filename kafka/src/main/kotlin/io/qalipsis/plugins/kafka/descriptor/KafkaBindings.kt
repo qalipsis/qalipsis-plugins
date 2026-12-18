@@ -18,9 +18,13 @@
 
 package io.qalipsis.plugins.kafka.descriptor
 
+import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.descriptor.BindingContext
+import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.PropertiesBuilder
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.expression.StepContextView
 import io.qalipsis.api.scenario.descriptor.value
 
 /*
@@ -43,3 +47,35 @@ internal fun PropertiesBuilder.clientProperties() {
  */
 internal fun BindingContext.clientProperties(node: ObjectNode): Map<String, Any>? =
     node[PROPERTIES]?.asObject()?.fields?.mapValues { (_, value) -> value<String>(value) }
+
+/**
+ * Creates the serializer or deserializer written in [node]: the fully-qualified name of a class implementing [type]
+ * and having a constructor without argument, or an alias resolved by [byAlias].
+ */
+internal fun <T : Any> BindingContext.serde(node: DescriptorNode, type: Class<T>, byAlias: (DescriptorNode) -> T): T {
+    val name = value<String>(node)
+    return if (QUALIFIED_NAME_SEPARATOR in name) {
+        val implementation = runCatching { Class.forName(name) }
+            .getOrElse { throw node.error("The class '$name' is not found", it) }
+        if (!type.isAssignableFrom(implementation)) {
+            throw node.error("The class '$name' does not implement ${type.name}")
+        }
+        runCatching { type.cast(implementation.getDeclaredConstructor().newInstance()) }
+            .getOrElse { throw node.error("The class '$name' cannot be created without argument", it) }
+    } else {
+        byAlias(node)
+    }
+}
+
+/**
+ * Variables that the templates of the records can use.
+ */
+internal val VARIABLES = setOf(EvaluationScope.INPUT, EvaluationScope.CONTEXT)
+
+/**
+ * Creates the values of the variables `input` and `context` of the templates.
+ */
+internal fun StepContext<*, *>.scope(input: Any?) =
+    EvaluationScope(input, mapOf(EvaluationScope.CONTEXT to StepContextView(this)))
+
+private const val QUALIFIED_NAME_SEPARATOR = '.'

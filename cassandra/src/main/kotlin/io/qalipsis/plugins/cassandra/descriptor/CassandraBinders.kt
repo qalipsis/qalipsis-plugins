@@ -42,10 +42,10 @@ import io.qalipsis.plugins.cassandra.configuration.defaults
 import io.qalipsis.plugins.cassandra.poll.poll
 import java.time.Duration
 
-private const val NAMESPACE = "cassandra"
-private const val CONNECT = "connect"
-private const val QUERY = "query"
-private const val PARAMETERS = "parameters"
+internal const val NAMESPACE = "cassandra"
+internal const val CONNECT = "connect"
+internal const val QUERY = "query"
+internal const val PARAMETERS = "parameters"
 private const val TIE_BREAKER = "tieBreaker"
 private const val POLL_DELAY = "pollDelay"
 private const val FLATTEN = "flatten"
@@ -177,7 +177,7 @@ internal class CqlTypeAliasProvider : AliasProvider<GenericType<*>> {
     )
 }
 
-private fun PropertiesBuilder.connectProperty() = obj(CONNECT, "Connection to the Cassandra cluster") {
+internal fun PropertiesBuilder.connectProperty() = obj(CONNECT, "Connection to the Cassandra cluster") {
     values(SERVERS, String::class, "Servers as host:port, defaults to localhost:9042")
     value(KEYSPACE, String::class, "Keyspace of the tables, required when not set in the defaults")
     value(DATACENTER_PROFILE, DriverProfile::class, "Execution profile of the driver, defaults to DEFAULT")
@@ -187,7 +187,7 @@ private fun PropertiesBuilder.connectProperty() = obj(CONNECT, "Connection to th
 /**
  * Sets the fields of the [configuration] present in the [node], keeping the other ones, as set by the defaults.
  */
-private fun BindingContext.bindConnection(configuration: CassandraServerConfiguration, node: ObjectNode) {
+internal fun BindingContext.bindConnection(configuration: CassandraServerConfiguration, node: ObjectNode) {
     node[SERVERS]?.let { servers -> configuration.servers = servers.asList().items.map { value<String>(it) } }
     value<String>(node, KEYSPACE)?.let { configuration.keyspace = it }
     value<DriverProfile>(node, DATACENTER_PROFILE)?.let { configuration.datacenterProfile = it }

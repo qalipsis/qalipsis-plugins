@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.kafka.producer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the Kafka producer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.kafka.producer
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class KafkaProducerMeters(
     var keysBytesSent: Int = 0,
     var valuesBytesSent: Int = 0,
