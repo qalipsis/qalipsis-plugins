@@ -30,6 +30,7 @@ import io.qalipsis.api.report.ReportMessageSeverity
 import io.qalipsis.api.sync.asSuspended
 import io.qalipsis.plugins.cassandra.CassandraQueryMeters
 import io.qalipsis.plugins.cassandra.CassandraQueryResult
+import io.qalipsis.plugins.cassandra.bindConverted
 import java.time.Duration
 
 /**
@@ -118,7 +119,7 @@ internal class CassandraQueryClientImpl(
     ): CassandraQueryResult {
 
         val preparedQuery = session.prepare(query)
-        val boundStatement = preparedQuery.bind(*(parameters).toTypedArray())
+        val boundStatement = preparedQuery.bindConverted(parameters)
         val requestStart = System.nanoTime()
 
         return try {

@@ -1,0 +1,54 @@
+# Declarative equivalents of the scenario of MqttPublishScenario.
+qalipsis: 1
+scenario:
+  name: yaml-publisher-mqtt
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+load:
+  - netty.mqttSubscribe:
+      clientName: test
+      concurrency: 2
+      connect: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+      protocol: MQTT_3_1
+      topicFilter: test/publish
+      qos: EXACTLY_ONCE
+      deserialize: string
+  - netty.mqttPublish:
+      connect: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+      protocol: MQTT_3_1
+      clientName: publisher
+      records:
+        - topicName: publisher/topic
+          value: "{{ input.value }}"
+          qos: EXACTLY_ONCE
+          retainedMessage: true
+  - verify:
+      - input.records[0].value == '10' && input.records[0].topicName == 'publisher/topic'
+      - input.meters.recordsCount == 1 && input.meters.sentBytes == 2
+---
+qalipsis: 1
+scenario:
+  name: yaml-publisher-mqtt-for-each
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+    netty.mqtt.expected.count: { type: integer, default: 2 }
+  defaults:
+    netty:
+      mqttConnection: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+load:
+  - returns: { value: { sensors: [ s1, s2 ] } }
+  # The connection is inherited from the defaults.
+  - netty.mqttPublish:
+      clientName: publisher-each
+      forEach: input.sensors
+      as: sensor
+      record: { topicName: "publisher/each/{{ sensor }}", value: "value-{{ sensor }}", qos: AT_LEAST_ONCE }
+  - verify:
+      - size(input.records) == config('netty.mqtt.expected.count')
+      - input.records[1].value == 'value-s2'

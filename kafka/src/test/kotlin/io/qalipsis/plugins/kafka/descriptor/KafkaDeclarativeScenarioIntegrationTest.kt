@@ -26,9 +26,13 @@ import io.qalipsis.runtime.test.QalipsisTestRunner
 import org.apache.kafka.clients.admin.AdminClient
 import org.apache.kafka.clients.admin.AdminClientConfig
 import org.apache.kafka.clients.admin.NewTopic
+import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.consumer.KafkaConsumer
+import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.clients.producer.ProducerRecord
+import org.apache.kafka.common.serialization.Deserializer
 import org.apache.kafka.common.serialization.Serdes
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -37,12 +41,13 @@ import org.testcontainers.containers.KafkaContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
+import java.time.Duration
 import java.util.Properties
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs the declarative scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios of
- * [io.qalipsis.plugins.kafka.consumer.KafkaConsumerScenario].
+ * [io.qalipsis.plugins.kafka.consumer.KafkaConsumerScenario] and [io.qalipsis.plugins.kafka.producer.KafkaProducerScenario].
  */
 @Testcontainers
 internal class KafkaDeclarativeScenarioIntegrationTest {
@@ -70,6 +75,57 @@ internal class KafkaDeclarativeScenarioIntegrationTest {
         val exitCode = run("yaml-consumer-kafka-with-defaults")
 
         assertThat(exitCode).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should produce a record for each consumed record`() {
+        val exitCode = run("yaml-producer-kafka")
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(consume(PRODUCED, MINIONS, Serdes.Integer().deserializer()))
+            .isEqualTo((1..MINIONS).associateWith { "Produced Source #$it" })
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should fail when the verification of the produced records fails`() {
+        val exitCode = run("yaml-producer-kafka", "kafka.source.prefix=Wrong #")
+
+        assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should produce several records for each consumed record`() {
+        val exitCode = run("yaml-producer-kafka-for-each")
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(consume(PRODUCED_COPIES, 2 * MINIONS, Serdes.String().deserializer())).isEqualTo(
+            (1..MINIONS).flatMap { key ->
+                (1..2).map { copy -> "$key-$copy" to """{"copy":$copy,"source":"Source #$key"}""" }
+            }.toMap()
+        )
+    }
+
+    /**
+     * Reads the records of [topic] from the beginning, until [count] distinct keys are received.
+     */
+    private fun <K> consume(topic: String, count: Int, keyDeserializer: Deserializer<K>): Map<K, String> {
+        val records = mutableMapOf<K, String>()
+        KafkaConsumer(
+            mapOf<String, Any>(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to bootstrap,
+                ConsumerConfig.GROUP_ID_CONFIG to "verifier-${groups.incrementAndGet()}",
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to OffsetResetStrategy.EARLIEST.name.lowercase()
+            ), keyDeserializer, Serdes.String().deserializer()
+        ).use { consumer ->
+            consumer.subscribe(listOf(topic))
+            while (records.size < count) {
+                consumer.poll(Duration.ofMillis(100)).forEach { records[it.key()] = it.value() }
+            }
+        }
+        return records
     }
 
     /**
@@ -105,7 +161,7 @@ internal class KafkaDeclarativeScenarioIntegrationTest {
         fun setUpTopics() {
             bootstrap = container.bootstrapServers.substring("PLAINTEXT://".length)
             AdminClient.create(mapOf<String, Any>(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG to bootstrap)).use { admin ->
-                admin.createTopics(listOf(LEFT, RIGHT, DEFAULTS).map { NewTopic(it, 1, 1) }).all().get()
+                admin.createTopics(listOf(LEFT, RIGHT, DEFAULTS, SOURCE, PRODUCED, PRODUCED_COPIES).map { NewTopic(it, 1, 1) }).all().get()
             }
             KafkaProducer(Properties().also {
                 it[ProducerConfig.BOOTSTRAP_SERVERS_CONFIG] = bootstrap
@@ -114,6 +170,7 @@ internal class KafkaDeclarativeScenarioIntegrationTest {
                 // Only one record out of two has a match on the left side.
                 (1..2 * MINIONS).filter { it % 2 == 0 }.forEach { producer.send(ProducerRecord(LEFT, it, "Left #$it")) }
                 (1..MINIONS).forEach { producer.send(ProducerRecord(DEFAULTS, it, "Defaults #$it")) }
+                (1..MINIONS).forEach { producer.send(ProducerRecord(SOURCE, it, "Source #$it")) }
                 producer.flush()
             }
         }
@@ -121,5 +178,8 @@ internal class KafkaDeclarativeScenarioIntegrationTest {
         private const val LEFT = "yaml-left"
         private const val RIGHT = "yaml-right"
         private const val DEFAULTS = "yaml-defaults"
+        private const val SOURCE = "yaml-producer-source"
+        private const val PRODUCED = "yaml-produced"
+        private const val PRODUCED_COPIES = "yaml-produced-copies"
     }
 }
