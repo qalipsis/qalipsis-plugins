@@ -59,8 +59,25 @@ internal class InfluxDbDeclarativeScenarioIntegrationTest : AbstractInfluxDbInte
         assertThat(exitCode).isNotEqualTo(0)
     }
 
-    private fun run(vararg configuration: String) =
-        QalipsisTestRunner.withScenarios("yaml-influxdb-poll").withConfiguration(*configuration).execute()
+    @Test
+    @Timeout(30)
+    fun `should run the declarative save and search scenario`() {
+        val exitCode = run("influxdb.url=${influxDBContainer.url}", scenario = SAVE_SEARCH_SCENARIO)
+
+        assertThat(exitCode).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should fail when the verification of the searched records fails`() {
+        // Each minion saves 3 moves.
+        val exitCode = run("influxdb.url=${influxDBContainer.url}", "influxdb.expectedMoves=4", scenario = SAVE_SEARCH_SCENARIO)
+
+        assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    private fun run(vararg configuration: String, scenario: String = POLL_SCENARIO) =
+        QalipsisTestRunner.withScenarios(scenario).withConfiguration(*configuration).execute()
 
     private fun movesInTheBuilding(): List<Point> {
         val yesterday = "${LocalDate.now().minusDays(1)}"
@@ -71,5 +88,12 @@ internal class InfluxDbDeclarativeScenarioIntegrationTest : AbstractInfluxDbInte
                 .time(Instant.parse(timestamp), WritePrecision.NS)
                 .addField("username", username)
         }
+    }
+
+    private companion object {
+
+        const val POLL_SCENARIO = "yaml-influxdb-poll"
+
+        const val SAVE_SEARCH_SCENARIO = "yaml-influxdb-save-search"
     }
 }

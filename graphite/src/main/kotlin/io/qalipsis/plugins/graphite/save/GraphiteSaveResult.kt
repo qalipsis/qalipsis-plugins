@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.graphite.save
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Wrapper for the result of save messages procedure in Graphite.
  *
@@ -26,6 +28,7 @@ package io.qalipsis.plugins.graphite.save
  *
  * @author Palina Bril
  */
+@Introspected
 data class GraphiteSaveResult<I>(
     val input: I,
     val meters: GraphiteSaveQueryMeters

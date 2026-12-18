@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.kafka.producer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Qalispsis representation of a Kafka Producer result.
  *
@@ -25,6 +27,7 @@ package io.qalipsis.plugins.kafka.producer
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class KafkaProducerResult<I>(
     val input: I,
     val metrics: KafkaProducerMeters

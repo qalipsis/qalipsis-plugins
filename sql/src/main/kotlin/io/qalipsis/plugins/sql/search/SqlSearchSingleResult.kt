@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.sql.search
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Representation of a SQL Single Search result.
  * @property input are the records that came from the previous step.
@@ -25,6 +27,7 @@ package io.qalipsis.plugins.sql.search
  *
  * @author Alex Averyanov
  */
+@Introspected
 class SqlSearchSingleResult <I, O> (
     val input: I,
     val record: SqlSearchRecord<O>

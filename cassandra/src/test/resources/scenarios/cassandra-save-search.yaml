@@ -1,0 +1,46 @@
+# Declarative equivalent of CassandraSaveQueryClientIntegrationTest and CassandraQueryClientIntegrationTest: the events
+# of a tracker are saved, then searched.
+qalipsis: 1
+scenario:
+  name: yaml-cassandra-save-search
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    cassandra.port: { type: integer, default: 9042 }
+    cassandra.search.count: { type: integer, default: 3 }
+  defaults:
+    cassandra:
+      connect:
+        servers: [ "localhost:{{ config('cassandra.port') }}" ]
+        keyspace: keySpaceTest
+        datacenterName: datacenter1
+load:
+  - returns:
+      value:
+        node: 43
+        events:
+          - { timestamp: "2020-10-20T12:38:56Z", device: "Truck #1", name: Leaving office geofence }
+          - { timestamp: "2020-10-20T12:40:14Z", device: "Car #1", name: Driving over 30 kmh }
+          - { timestamp: "2020-10-20T12:40:14Z", device: "Car #2", name: Driving over 30 kmh }
+  - cassandra.save:
+      name: save
+      table: tracker
+      columns: [ dummy_node_id, event_timestamp, device_name, event_name ]
+      forEach: input.events
+      as: event
+      record:
+        values: [ "{{ input.node }}", "{{ toInstant(event.timestamp) }}", "{{ event.device }}", "{{ event.name }}" ]
+  - logErrors:
+  - verify:
+      - input.meters.recordsToBeSent == 3
+      - input.meters.savedDocuments == 3
+      - input.meters.failedDocuments == 0
+  - cassandra.search:
+      name: search
+      query: SELECT * FROM tracker WHERE dummy_node_id = ? ORDER BY event_timestamp ASC
+      parameters: [ "{{ input.input.node }}" ]
+  - logErrors:
+  - verify:
+      - input.meters.recordsCount == config('cassandra.search.count')
+      - input.records.size() == config('cassandra.search.count')
+      - input.records[0].value.size() == 4
