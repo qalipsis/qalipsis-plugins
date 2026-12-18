@@ -37,7 +37,8 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
 /**
- * Runs the declarative scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios of the plugin.
+ * Runs the declarative scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios and
+ * integration tests of the plugin.
  */
 @Testcontainers
 internal class SqlDeclarativeScenarioIntegrationTest : AbstractSqlIntegrationTest(
@@ -83,7 +84,24 @@ internal class SqlDeclarativeScenarioIntegrationTest : AbstractSqlIntegrationTes
         assertThat(exitCode).isNotEqualTo(0)
     }
 
-    private fun run(vararg configuration: String) = QalipsisTestRunner.withScenarios("yaml-sql-poll")
+    @Test
+    @Timeout(40)
+    fun `should run the declarative save and search scenario`() {
+        val exitCode = run(scenario = "yaml-sql-save-search")
+
+        assertThat(exitCode).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(40)
+    fun `should fail when the verification of the searched records fails`() {
+        // Only 4 entries of users not enabled exist once the save is done.
+        val exitCode = run("sql.search.count=5", scenario = "yaml-sql-save-search")
+
+        assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    private fun run(vararg configuration: String, scenario: String = "yaml-sql-poll") = QalipsisTestRunner.withScenarios(scenario)
         .withConfiguration(
             "sql.port=${db.firstMappedPort}",
             "sql.database=${db.databaseName}",

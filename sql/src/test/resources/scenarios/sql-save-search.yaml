@@ -1,0 +1,50 @@
+# Declarative equivalent of the save and search steps of AbstractSqlSaveStepIntegrationTest and
+# AbstractSqlSearchStepIntegrationTest: two entries are saved, then the entries of the users not enabled are searched.
+qalipsis: 1
+scenario:
+  name: yaml-sql-save-search
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    sql.port: { type: integer, default: 5432 }
+    sql.database: { default: test }
+    sql.username: { default: test }
+    sql.password: { default: test }
+    sql.search.count: { type: integer, default: 4 }
+  defaults:
+    sql:
+      protocol: POSTGRESQL
+      connection:
+        port: "{{ config('sql.port') }}"
+        database: "{{ config('sql.database') }}"
+        username: "{{ config('sql.username') }}"
+        password: "{{ config('sql.password') }}"
+load:
+  - returns:
+      value:
+        action: IN
+        entries:
+          - { timestamp: "2020-10-20T12:34:21Z", username: alice, enabled: true }
+          - { timestamp: "2020-10-20T12:44:10Z", username: john, enabled: false }
+  - sql.save:
+      name: save
+      table: buildingentries
+      columns: [ timestamp, action, username, enabled ]
+      forEach: input.entries
+      as: entry
+      record:
+        values: [ "{{ toInstant(entry.timestamp) }}", "{{ input.action }}", "{{ entry.username }}", "{{ entry.enabled }}" ]
+  - logErrors:
+  - verify:
+      - input.sqlSaveStepMeters.totalDocuments == 2
+      - input.sqlSaveStepMeters.successSavedDocuments == 2
+  - sql.search:
+      name: search
+      query: select username, "timestamp" from buildingentries where action = ? and enabled = ? order by username
+      parameters: [ "{{ input.input.action }}", false ]
+  - logErrors:
+  - verify:
+      - input.meters.recordsCounter == config('sql.search.count')
+      - input.records.size() == config('sql.search.count')
+      - input.records[0].value.username == 'bob'
+      - input.records[3].value.username == 'john'

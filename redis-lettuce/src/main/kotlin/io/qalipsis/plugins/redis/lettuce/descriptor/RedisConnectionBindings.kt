@@ -19,10 +19,13 @@
 
 package io.qalipsis.plugins.redis.lettuce.descriptor
 
+import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.descriptor.BindingContext
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.PropertiesBuilder
 import io.qalipsis.api.scenario.descriptor.atLeast
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.expression.StepContextView
 import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionConfiguration
 import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionType
@@ -78,4 +81,29 @@ internal fun BindingContext.bindConnection(configuration: RedisConnectionConfigu
     if (configuration.redisConnectionType == RedisConnectionType.SENTINEL && configuration.masterId.isBlank()) {
         throw node.error("The property '$MASTER_ID' is expected for a SENTINEL connection")
     }
+}
+
+/**
+ * Variables that the templates of the records can use.
+ */
+internal val VARIABLES = setOf(EvaluationScope.INPUT, EvaluationScope.CONTEXT)
+
+/**
+ * Creates the values of the variables `input` and `context` of the templates.
+ */
+internal fun StepContext<*, *>.scope(input: Any?) =
+    EvaluationScope(input, mapOf(EvaluationScope.CONTEXT to StepContextView(this)))
+
+/**
+ * Converts a value of a record into the text saved in Redis.
+ */
+internal fun textOf(field: String, value: Any?): String =
+    requireNotNull(value) { "The field '$field' of the record should not be null" }.toString()
+
+/**
+ * Converts a value of a record into a map of texts, as the fields of a hash or of a stream entry.
+ */
+internal fun textsOf(field: String, value: Any?): Map<String, String> {
+    require(value is Map<*, *>) { "The field '$field' of the record should be a map, but was ${value?.let { it::class.simpleName }}" }
+    return value.entries.associate { (name, fieldValue) -> textOf(field, name) to textOf("$field.$name", fieldValue) }
 }

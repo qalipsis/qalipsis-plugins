@@ -42,11 +42,11 @@ import io.qalipsis.plugins.sql.poll.poll
 import io.qalipsis.plugins.sql.sql
 import java.time.Duration
 
-private const val NAMESPACE = "sql"
-private const val CONNECTION = "connection"
-private const val PROTOCOL = "protocol"
-private const val QUERY = "query"
-private const val PARAMETERS = "parameters"
+internal const val NAMESPACE = "sql"
+internal const val CONNECTION = "connection"
+internal const val PROTOCOL = "protocol"
+internal const val QUERY = "query"
+internal const val PARAMETERS = "parameters"
 private const val POLL_DELAY = "pollDelay"
 private const val FLATTEN = "flatten"
 private const val HOST = "host"
@@ -143,7 +143,7 @@ internal class SqlDefaultsBinder : ScenarioDefaultsBinder {
     }
 }
 
-private fun PropertiesBuilder.connectionProperty() = obj(CONNECTION, "Connection to the database") {
+internal fun PropertiesBuilder.connectionProperty() = obj(CONNECTION, "Connection to the database") {
     value(HOST, String::class, "Host of the database, defaults to localhost")
     value(PORT, Int::class, "Port of the database, required when not set in the defaults")
     value(DATABASE, String::class, "Name of the database")
@@ -160,7 +160,7 @@ private fun PropertiesBuilder.connectionProperty() = obj(CONNECTION, "Connection
 /**
  * Sets the fields of the [connection] present in the [node], keeping the other ones, as set by the defaults.
  */
-private fun BindingContext.bindConnection(connection: SqlConnection, node: ObjectNode) {
+internal fun BindingContext.bindConnection(connection: SqlConnection, node: ObjectNode) {
     value<String>(node, HOST)?.let { connection.host = it }
     atLeast(node, PORT, 1)?.let { connection.port = it }
     value<String>(node, DATABASE)?.let { connection.database = it }

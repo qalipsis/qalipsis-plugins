@@ -20,13 +20,16 @@
 package io.qalipsis.plugins.netty.descriptor
 
 import assertk.assertThat
+import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
+import io.netty.buffer.ByteBufUtil
 import io.qalipsis.plugins.netty.NativeTransportUtils
 import io.qalipsis.plugins.netty.mqtt.DEFAULT_MQTT_PORT
 import io.qalipsis.plugins.netty.mqtt.MOSQUITTO_MQTT_IMAGE
 import io.qalipsis.plugins.netty.mqtt.MqttClient
 import io.qalipsis.plugins.netty.mqtt.MqttClientOptions
+import io.qalipsis.plugins.netty.mqtt.MqttSubscriber
 import io.qalipsis.plugins.netty.mqtt.spec.MqttAuthentication
 import io.qalipsis.plugins.netty.mqtt.spec.MqttConnectionConfiguration
 import io.qalipsis.plugins.netty.mqtt.spec.MqttVersion
@@ -39,11 +42,13 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.HostPortWaitStrategy
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import kotlin.math.pow
 
 /**
  * Runs the declarative MQTT scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios of
- * the MQTT subscriber.
+ * the MQTT subscriber and publisher.
  */
 @Testcontainers
 internal class MqttDeclarativeScenarioIntegrationTest {
@@ -106,6 +111,44 @@ internal class MqttDeclarativeScenarioIntegrationTest {
         client.publish("test/defaults", "40".toByteArray())
 
         assertThat(run("yaml-subscriber-mqtt-with-defaults")).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should run the declarative publisher scenario forwarding a received message`() {
+        client.publish("test/publish", "10".toByteArray())
+
+        assertThat(run("yaml-publisher-mqtt")).isEqualTo(0)
+        assertThat(retainedMessages("publisher/topic", 1)).isEqualTo(mapOf("publisher/topic" to "10"))
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should run the declarative publisher scenario creating a record for each item`() {
+        assertThat(run("yaml-publisher-mqtt-for-each")).isEqualTo(0)
+        assertThat(retainedMessages("publisher/each/#", 2).entries.map { it.key to it.value })
+            .containsOnly("publisher/each/s1" to "value-s1", "publisher/each/s2" to "value-s2")
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should fail when the verification of the published records fails`() {
+        assertThat(run("yaml-publisher-mqtt-for-each", "netty.mqtt.expected.count=3")).isNotEqualTo(0)
+    }
+
+    /**
+     * Subscribes to [topicFilter] and returns the content of the [count] first messages retained by the broker,
+     * by topic.
+     */
+    private fun retainedMessages(topicFilter: String, count: Int): Map<String, String> {
+        val messages = ConcurrentHashMap<String, String>()
+        val latch = CountDownLatch(count)
+        client.subscribe(MqttSubscriber(topicFilter) {
+            messages[it.variableHeader().topicName()] = ByteBufUtil.getBytes(it.payload()).decodeToString()
+            latch.countDown()
+        })
+        latch.await()
+        return messages
     }
 
     private fun run(scenario: String, vararg configuration: String) =

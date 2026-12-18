@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.cassandra.save
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -25,6 +26,7 @@ import java.time.Duration
  *
  * @author Svetlana Paliashchuk
  */
+@Introspected
 data class CassandraSaveQueryMeters(
     val recordsToBeSent: Int,
     val timeToSuccess: Duration? = null,

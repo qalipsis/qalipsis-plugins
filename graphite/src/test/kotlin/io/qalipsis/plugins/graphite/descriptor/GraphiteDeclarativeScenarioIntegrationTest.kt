@@ -20,6 +20,7 @@ package io.qalipsis.plugins.graphite.descriptor
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import assertk.assertions.isNotEqualTo
 import io.qalipsis.plugins.graphite.Constants
 import io.qalipsis.plugins.graphite.client.GraphiteRecord
@@ -39,6 +40,7 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
 import java.net.URI
+import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -90,8 +92,47 @@ internal class GraphiteDeclarativeScenarioIntegrationTest {
         assertThat(exitCode).isNotEqualTo(0)
     }
 
-    private fun run(vararg configuration: String) =
-        QalipsisTestRunner.withScenarios("yaml-graphite-poll").withConfiguration(*configuration).execute()
+    @Test
+    @Timeout(40)
+    fun `should run the declarative save scenario and find the saved series`() {
+        val exitCode = run(*saveConfiguration(), scenario = SAVE_SCENARIO)
+
+        assertThat(exitCode).isEqualTo(0)
+        // Each minion saved its values 1, 2 and 3 in its own series.
+        await.atMost(20, TimeUnit.SECONDS).until {
+            savedValues("$SAVE_PREFIX*") == List(SERIES.toInt()) { listOf(3.0, 2.0, 1.0) }
+        }
+        // The summaries are tagged series, which are selected by their tags.
+        await.atMost(20, TimeUnit.SECONDS).until {
+            savedValues("seriesByTag('name=~$SUMMARY_PREFIX*','kind=summary')") == List(SERIES.toInt()) { listOf(3.0) }
+        }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should fail when the verification of the saved records fails`() {
+        val exitCode = run(*saveConfiguration(), "graphite.expectedValues=4", scenario = SAVE_SCENARIO)
+
+        assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    private fun run(vararg configuration: String, scenario: String = POLL_SCENARIO) =
+        QalipsisTestRunner.withScenarios(scenario).withConfiguration(*configuration).execute()
+
+    private fun saveConfiguration() =
+        arrayOf("graphite.host=localhost", "graphite.port=${CONTAINER.getMappedPort(Constants.GRAPHITE_PLAINTEXT_PORT)}")
+
+    /**
+     * Returns the values of the series matching [target], ordered by time, without the empty points.
+     */
+    private fun savedValues(target: String): List<List<Double>> = jacksonObjectMapper().readTree(
+        HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder().GET().uri(
+                URI.create("$renderUrl?target=${URLEncoder.encode(target, Charsets.UTF_8)}&from=-10min&format=json&noNullPoints=True")
+            ).build(),
+            HttpResponse.BodyHandlers.ofString()
+        ).body()
+    ).map { series -> series["datapoints"].map { it[0].asDouble() } }
 
     private fun indexedSeries(): String = HttpClient.newHttpClient().send(
         HttpRequest.newBuilder().GET()
@@ -103,6 +144,14 @@ internal class GraphiteDeclarativeScenarioIntegrationTest {
     private companion object {
 
         const val PREFIX = "qalipsis.declarative.key."
+
+        const val POLL_SCENARIO = "yaml-graphite-poll"
+
+        const val SAVE_SCENARIO = "yaml-graphite-save"
+
+        const val SAVE_PREFIX = "qalipsis.declarative.save."
+
+        const val SUMMARY_PREFIX = "qalipsis.declarative.summary."
 
         /**
          * Number of series, equal to the number of minions of the scenario, each receiving one series.

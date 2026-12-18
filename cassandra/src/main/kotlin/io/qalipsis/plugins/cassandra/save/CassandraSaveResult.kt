@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.cassandra.save
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Wrapper for the result of save records procedure in Cassandra.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.cassandra.save
  * @property meters metrics of the save step.
  *
  */
+@Introspected
 data class CassandraSaveResult<I>(
     val input: I,
     val meters: CassandraSaveQueryMeters

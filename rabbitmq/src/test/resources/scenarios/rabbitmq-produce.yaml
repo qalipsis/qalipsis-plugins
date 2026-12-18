@@ -1,0 +1,56 @@
+# Declarative equivalents of RabbitMqProducerIntegrationTest.
+qalipsis: 1
+scenario:
+  name: yaml-producer-rabbitmq
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    rabbitmq.host: { type: string, default: localhost }
+    rabbitmq.port: { type: integer, default: 5672 }
+load:
+  - returns: { value: { id: 2 } }
+  - rabbitmq.produce:
+      connection:
+        host: "{{ config('rabbitmq.host') }}"
+        port: "{{ config('rabbitmq.port') }}"
+        username: the-user
+        password: the-password
+      records:
+        - exchange: dest-2
+          routingKey: key-2
+          value: "text-{{ input.id }}"
+  - verify:
+      - size(input.records) == 1
+      - input.records[0].routingKey == 'key-2' && input.records[0].value == b'text-2'
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-rabbitmq-for-each
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    rabbitmq.host: { type: string, default: localhost }
+    rabbitmq.port: { type: integer, default: 5672 }
+    rabbitmq.expected.count: { type: integer, default: 3 }
+  defaults:
+    rabbitmq:
+      connection:
+        host: "{{ config('rabbitmq.host') }}"
+        port: "{{ config('rabbitmq.port') }}"
+        username: the-user
+        password: the-password
+load:
+  - returns: { value: { ids: [ 1, 2, 3 ] } }
+  # The connection is inherited from the defaults.
+  - rabbitmq.produce:
+      forEach: input.ids
+      as: id
+      record:
+        exchange: dest-each
+        routingKey: key-each
+        value: "text-{{ id }}"
+        properties: { contentType: text/plain, headers: { minion: "{{ context.minionId }}" } }
+      concurrency: 2
+  - verify:
+      - size(input.records) == config('rabbitmq.expected.count')
+      - input.records[2].value == b'text-3'

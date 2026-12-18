@@ -23,7 +23,12 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
+import assertk.assertions.prop
+import io.mockk.mockk
+import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.core.scenario.descriptor.TestAssembler
@@ -31,8 +36,16 @@ import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionConfigurat
 import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionType
 import io.qalipsis.plugins.redis.lettuce.poll.LettucePollStepSpecificationImpl
 import io.qalipsis.plugins.redis.lettuce.poll.RedisLettuceScanMethod
+import io.qalipsis.plugins.redis.lettuce.save.LettuceSaveStepSpecificationImpl
+import io.qalipsis.plugins.redis.lettuce.save.records.HashRecord
+import io.qalipsis.plugins.redis.lettuce.save.records.SetRecord
+import io.qalipsis.plugins.redis.lettuce.save.records.SortedRecord
+import io.qalipsis.plugins.redis.lettuce.save.records.ValueRecord
 import io.qalipsis.plugins.redis.lettuce.streams.consumer.LettuceStreamsConsumerOffset
 import io.qalipsis.plugins.redis.lettuce.streams.consumer.LettuceStreamsConsumerStepSpecificationImpl
+import io.qalipsis.plugins.redis.lettuce.streams.producer.LettuceStreamsProduceRecord
+import io.qalipsis.plugins.redis.lettuce.streams.producer.LettuceStreamsProducerStepSpecificationImpl
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -46,6 +59,8 @@ import java.time.Duration
  * Verifies the binding of the Redis-Lettuce steps written in declarative scenarios.
  */
 internal class RedisLettuceBindersTest {
+
+    private val context = mockk<StepContext<*, *>>(relaxed = true)
 
     @Test
     fun `should bind a poll scan step with all its options`() {
@@ -150,6 +165,102 @@ internal class RedisLettuceBindersTest {
         )
     }
 
+    @Test
+    fun `should bind a save step with a literal list of records of each type`() = runTest {
+        val step = bindNext<LettuceSaveStepSpecificationImpl<Any?>>(
+            """
+            - redisLettuce.save:
+                connection: { nodes: [ "redis:6379" ], database: 1 }
+                records:
+                  - { key: "user-{{ input.id }}", value: "{{ input.name }}" }
+                  - { type: sadd, key: users, value: "{{ input.name }}" }
+                  - { type: HSET, key: colors, value: { color: "{{ input.color }}", size: "{{ input.id }}" } }
+                  - { type: ZADD, key: scores, score: "{{ input.score }}", value: "{{ input.name }}" }
+                monitoring: { events: true, meters: false }
+            """
+        )
+
+        assertThat(step).all {
+            transform { it.connectionConfiguration }.isEqualTo(RedisConnectionConfiguration(nodes = listOf("redis:6379"), database = 1))
+            transform { it.monitoringConfig.events to it.monitoringConfig.meters }.isEqualTo(true to false)
+        }
+        assertThat(step.recordsFactory(context, INPUT)).isEqualTo(
+            listOf(
+                ValueRecord("user-7", "alice"),
+                SetRecord("users", "alice"),
+                HashRecord("colors", mapOf("color" to "red", "size" to "7")),
+                SortedRecord("scores", 2.5 to "alice")
+            )
+        )
+    }
+
+    @Test
+    fun `should bind a save step with a record for each item of a list`() = runTest {
+        val step = bindNext<LettuceSaveStepSpecificationImpl<Any?>>(
+            """
+            - redisLettuce.save:
+                forEach: input.tags
+                as: tag
+                record: { type: "{{ tag.type }}", key: "{{ input.name }}-tags", value: "{{ tag.name }}" }
+            """
+        )
+
+        assertThat(step.connectionConfiguration).isEqualTo(RedisConnectionConfiguration())
+        assertThat(step.recordsFactory(context, INPUT)).isEqualTo(
+            listOf(SetRecord("alice-tags", "admin"), ValueRecord("alice-tags", "user"))
+        )
+    }
+
+    @Test
+    fun `should refuse a saved hash whose value is not a map`() = runTest {
+        val step = bindNext<LettuceSaveStepSpecificationImpl<Any?>>(
+            "- redisLettuce.save: { records: [ { type: HSET, key: colors, value: \"{{ input.name }}\" } ] }"
+        )
+
+        assertThat(runCatching { step.recordsFactory(context, INPUT) }.exceptionOrNull()).isNotNull()
+            .isInstanceOf<IllegalArgumentException>()
+            .prop(Throwable::message).isEqualTo("The field 'value' of the record should be a map, but was String")
+    }
+
+    @Test
+    fun `should bind a streams producer step with a literal list of records`() = runTest {
+        val step = bindNext<LettuceStreamsProducerStepSpecificationImpl<Any?>>(
+            """
+            - redisLettuce.streamsProduce:
+                connection: { nodes: [ "redis:6379" ], authPassword: secret }
+                records:
+                  - { key: orders, value: { id: "{{ input.id }}", owner: "{{ input.name }}" } }
+                  - { key: "audit", value: "{{ input.tags[0] }}" }
+                monitoring: { events: false, meters: true }
+            """
+        )
+
+        assertThat(step).all {
+            transform { it.connection }.isEqualTo(RedisConnectionConfiguration(nodes = listOf("redis:6379"), authPassword = "secret"))
+            transform { it.monitoringConfig.events to it.monitoringConfig.meters }.isEqualTo(false to true)
+        }
+        assertThat(step.recordsFactory(context, INPUT)).isEqualTo(
+            listOf(
+                LettuceStreamsProduceRecord("orders", mapOf("id" to "7", "owner" to "alice")),
+                LettuceStreamsProduceRecord("audit", mapOf("type" to "SADD", "name" to "admin"))
+            )
+        )
+    }
+
+    @Test
+    fun `should bind a streams producer step with a record for each item of a list`() = runTest {
+        val step = bindNext<LettuceStreamsProducerStepSpecificationImpl<Any?>>(
+            "- redisLettuce.streamsProduce: { forEach: input.tags, record: { key: tags, value: { name: \"{{ item.name }}\" } } }"
+        )
+
+        assertThat(step.recordsFactory(context, INPUT)).isEqualTo(
+            listOf(
+                LettuceStreamsProduceRecord("tags", mapOf("name" to "admin")),
+                LettuceStreamsProduceRecord("tags", mapOf("name" to "user"))
+            )
+        )
+    }
+
     @ParameterizedTest
     @MethodSource("errors")
     fun `should refuse a wrong usage with its location`(load: String, message: String) {
@@ -162,7 +273,22 @@ internal class RedisLettuceBindersTest {
     private fun <S : StepSpecification<*, *, *>> bind(load: String): S =
         assembler.assemble(load = load.trimIndent()).rootSteps.single() as S
 
+    /**
+     * Binds the step after a step returning a value, and returns it.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun <S : StepSpecification<*, *, *>> bindNext(step: String): S =
+        assembler.assemble(load = "- returns: { value: 1 }\n" + step.trimIndent()).rootSteps.single().nextSteps.single() as S
+
     companion object {
+
+        private val INPUT = mapOf(
+            "id" to 7,
+            "name" to "alice",
+            "color" to "red",
+            "score" to 2.5,
+            "tags" to listOf(mapOf("type" to "SADD", "name" to "admin"), mapOf("type" to "set", "name" to "user"))
+        )
 
         private lateinit var assembler: TestAssembler
 
@@ -207,6 +333,22 @@ internal class RedisLettuceBindersTest {
             Arguments.of(
                 "- redisLettuce.streamsConsume:\n    streamKey: a\n    group: b\n    concurrency: 0",
                 "8:18: The value of 'concurrency' should be at least 1"
+            ),
+            Arguments.of(
+                "- returns: 1\n- redisLettuce.save: { records: [ { type: DEL, key: a, value: b } ] }",
+                "6:43: The value of 'type' should be one of SET, SADD, HSET, ZADD"
+            ),
+            Arguments.of(
+                "- returns: 1\n- redisLettuce.save: { records: [ { type: ZADD, key: a, value: b } ] }",
+                "6:35: The property 'score' is expected for the records of type ZADD, and only for them"
+            ),
+            Arguments.of(
+                "- returns: 1\n- redisLettuce.save: { forEach: input, record: { key: a, value: b, score: 1 } }",
+                "6:48: The property 'score' is expected for the records of type ZADD, and only for them"
+            ),
+            Arguments.of(
+                "- returns: 1\n- redisLettuce.streamsProduce: { records: [ { key: a } ] }",
+                "6:45: The property 'value' is missing"
             )
         )
     }
