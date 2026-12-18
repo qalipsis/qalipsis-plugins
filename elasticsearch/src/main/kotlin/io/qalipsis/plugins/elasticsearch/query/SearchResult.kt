@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.elasticsearch.query
 
 import com.fasterxml.jackson.databind.node.ArrayNode
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.elasticsearch.ElasticsearchDocument
 
 /**
@@ -26,6 +27,7 @@ import io.qalipsis.plugins.elasticsearch.ElasticsearchDocument
  *
  * @author Eric Jessé
  */
+@Introspected
 data class SearchResult<T>(
         val totalResults: Int = 0,
         val results: List<ElasticsearchDocument<T>> = emptyList(),

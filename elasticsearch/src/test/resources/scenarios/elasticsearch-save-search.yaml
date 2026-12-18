@@ -1,0 +1,61 @@
+# Declarative equivalent of the save, multi-get and search integration tests (AbstractElasticsearchSaveClientIntegrationTest
+# and ElasticsearchDocumentsQueryClientImplIntegrationTest): the moves of a user are saved, fetched by their identifiers,
+# then searched.
+qalipsis: 1
+scenario:
+  name: yaml-elasticsearch-save-search
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    elasticsearch.port: { type: integer, default: 9200 }
+    elasticsearch.search.count: { type: integer, default: 2 }
+  defaults:
+    elasticsearch:
+      client: { hosts: [ "http://localhost:{{ config('elasticsearch.port') }}" ] }
+load:
+  - returns:
+      value:
+        username: alice
+        moves:
+          - { id: alice-1, action: IN, timestamp: "2020-10-20T12:34:21Z" }
+          - { id: alice-2, action: OUT, timestamp: "2020-10-20T13:22:21Z" }
+          - { id: alice-3, action: IN, timestamp: "2020-10-20T14:01:08Z" }
+  - elasticsearch.save:
+      name: save
+      forEach: input.moves
+      as: move
+      record:
+        index: yaml-moves
+        id: "{{ move.id }}"
+        source: { username: "{{ input.username }}", action: "{{ move.action }}", timestamp: "{{ move.timestamp }}" }
+      keepResponse: true
+  - logErrors:
+  - verify:
+      - input.meters.documentsToSave == 3
+      - input.meters.savedDocuments == 3
+      - input.meters.failedDocuments == 0
+      - input.responseBody.httpStatus == 200
+  - elasticsearch.mget:
+      name: mget
+      forEach: input.documentsToSave
+      as: document
+      record: { index: "{{ document.index }}", id: "{{ document.id }}", sourceInclude: [ username, action ] }
+  - logErrors:
+  - verify:
+      - input.second.results.size() == 3
+      - input.second.results[1].id == 'alice-2'
+      - input.second.results[1].value.action == 'OUT'
+      - input.second.results[1].value.size() == 2
+  # The saved documents are only searchable after the refresh of the index, every second.
+  - delay: 2s
+  - elasticsearch.search:
+      name: search
+      index: yaml-moves
+      query: { query: { match: { action: IN } }, sort: [ timestamp ] }
+      queryParameters: { request_cache: "false" }
+      fetchAll: true
+  - logErrors:
+  - verify:
+      - input.second.totalResults == config('elasticsearch.search.count')
+      - input.second.results.size() == config('elasticsearch.search.count')
+      - input.second.results[1].value.timestamp == '2020-10-20T14:01:08Z'

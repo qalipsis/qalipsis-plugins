@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.mongodb
 
+import io.micronaut.core.annotation.Introspected
 import org.bson.Document
 
 /**
@@ -28,6 +29,7 @@ import org.bson.Document
  *
  * @author Carlos Vieira
  */
+@Introspected
 class MongoDBQueryResult(
     val documents: List<Document>,
     val meters: MongoDbQueryMeters
