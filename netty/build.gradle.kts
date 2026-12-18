@@ -57,6 +57,7 @@ dependencies {
 
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
+    api("io.qalipsis:qalipsis-api-scenario-descriptor")
     api("io.netty:netty-handler")
     api("io.netty:netty-handler-proxy")
     api("io.netty:netty-transport")
@@ -98,6 +99,7 @@ dependencies {
     testImplementation("org.apache.commons:commons-lang3")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
+    testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 

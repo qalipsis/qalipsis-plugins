@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.netty.http.response
 
+import io.micronaut.core.annotation.Introspected
 import java.nio.charset.Charset
 
 /**
@@ -27,6 +28,7 @@ import java.nio.charset.Charset
  *
  * @author Eric Jessé
  */
+@Introspected
 data class MediaType(
     val type: String,
     val subtype: String,
