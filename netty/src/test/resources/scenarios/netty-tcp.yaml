@@ -1,0 +1,39 @@
+# Declarative equivalents of the scenarios of TcpScenario.
+qalipsis: 1
+scenario:
+  name: yaml-netty-simple-tcp-world
+  minionsCount: 20
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 20 } }
+  configuration:
+    netty.tcp.port: { type: integer, default: 9000 }
+load:
+  - netty.tcp:
+      name: my-tcp
+      connect: { host: localhost, port: "{{ config('netty.tcp.port') }}", noDelay: true, keepConnectionAlive: true }
+      request: { text: My first TCP request }
+  - verify: input.meters.timeToSuccessfulConnect < duration('1s')
+  - netty.tcpWith:
+      name: reuse-tcp
+      step: my-tcp
+      request: { text: My second TCP request }
+      iterate: { times: 100 }
+  - netty.closeTcp: my-tcp
+---
+qalipsis: 1
+scenario:
+  name: yaml-netty-pooled-tcp-world
+  minionsCount: 200
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 200 } }
+  configuration:
+    netty.tcp.port: { type: integer, default: 9000 }
+load:
+  - netty.tcp:
+      name: my-tcp
+      connect: { host: localhost, port: "{{ config('netty.tcp.port') }}", noDelay: true, pool: { size: 50 } }
+      request: { base64: TXkgZmlyc3QgVENQIHJlcXVlc3Q= }
+  - verify: input.meters.timeToFirstByte < duration('1s')
+  - netty.tcpWith:
+      name: reuse-tcp
+      step: my-tcp
+      request: { hex: 4d79207365636f6e64205443502072657175657374 }
+      iterate: { times: 100 }
