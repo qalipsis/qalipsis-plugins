@@ -102,7 +102,7 @@ internal class GraphiteDefaultsExtensionTest {
 
         assertThat(spec).all {
             prop(GraphitePollStepSpecificationImpl::connectionConfiguration).all {
-                prop("url") { it.url }.isEqualTo("http://127.0.0.1:8086")
+                prop("url") { it.url }.isEqualTo("http://127.0.0.1:8080/render")
             }
             prop(GraphitePollStepSpecificationImpl::monitoringConfiguration).all {
                 prop(StepMonitoringConfiguration::events).isTrue()
