@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.graphite.poll
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -28,6 +29,7 @@ import java.time.Duration
  *
  * @author Sandro Mamukelashvili
  */
+@Introspected
 data class GraphiteQueryMeters(
     val fetchedRecords: Int,
     val timeToResult: Duration

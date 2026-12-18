@@ -1,0 +1,47 @@
+# Declarative scenarios polling the events of the tracker, as the Kotlin poll step does in CassandraIterativeReaderIntegrationTest.
+qalipsis: 1
+scenario:
+  name: yaml-cassandra-poll-batch
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    cassandra.port: { type: integer, default: 9042 }
+    cassandra.records.count: { type: integer, default: 11 }
+load:
+  - cassandra.poll:
+      name: poll.batch
+      connect:
+        servers: [ "localhost:{{ config('cassandra.port') }}" ]
+        keyspace: keySpaceTest
+        datacenterName: datacenter1
+      query: SELECT * FROM tracker WHERE dummy_node_id = ? ORDER BY event_timestamp ASC
+      parameters: [ 42 ]
+      tieBreaker: { name: event_timestamp, type: timestamp }
+      pollDelay: 1s
+  - verify:
+      - input.records.size() == config('cassandra.records.count')
+      - input.meters.recordsCount == config('cassandra.records.count')
+      - input.records[0].value.size() == 4
+---
+qalipsis: 1
+scenario:
+  name: yaml-cassandra-poll-flatten
+  minionsCount: 11
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 11 } }
+  configuration:
+    cassandra.port: { type: integer, default: 9042 }
+  defaults:
+    cassandra:
+      connect:
+        servers: [ "localhost:{{ config('cassandra.port') }}" ]
+        keyspace: keySpaceTest
+        datacenterName: datacenter1
+load:
+  - cassandra.poll:
+      name: poll.flatten
+      query: SELECT * FROM tracker WHERE dummy_node_id = ? ORDER BY event_timestamp ASC
+      parameters: [ 42 ]
+      tieBreaker: { name: event_timestamp, type: timestamp }
+      pollDelay: 1s
+      flatten: true
+  - verify: input.value.size() == 4 && input.offset >= 0

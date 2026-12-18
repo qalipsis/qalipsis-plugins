@@ -51,6 +51,7 @@ dependencies {
 
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
+    api("io.qalipsis:qalipsis-api-scenario-descriptor")
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.micronaut:micronaut-inject-java")
@@ -76,6 +77,7 @@ dependencies {
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:testcontainers-kafka")
+    testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")

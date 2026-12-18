@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce.poll
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -30,6 +31,7 @@ import java.time.Duration
  *
  * @author Svetlana Paliashchuk
  */
+@Introspected
 data class LettucePollMeters(
     val timeToResult: Duration,
     val pollCount: Int,

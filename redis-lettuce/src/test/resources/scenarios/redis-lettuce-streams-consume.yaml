@@ -1,0 +1,21 @@
+# Declarative equivalent of the scenario lettuce-consumer of ConsumerScenario.
+qalipsis: 1
+scenario:
+  name: yaml-redis-streams-consume
+  minionsCount: 30
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 30 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+load:
+  - redisLettuce.streamsConsume:
+      name: consumer
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      concurrency: 5
+      group: consumer-test-2
+      streamKey: test
+      offset: FROM_BEGINNING
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - logErrors:
+  - verify: input.streamKey == 'test' && input.value['foo'].matches('^B[0-9]+$')
