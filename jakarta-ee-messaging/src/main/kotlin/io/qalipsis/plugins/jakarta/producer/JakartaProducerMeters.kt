@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jakarta.producer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the Jakarta producer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.jakarta.producer
  *
  * @author Krawist Ngoben
  */
+@Introspected
 data class JakartaProducerMeters(
     var recordsToProduce: Int = 0,
     var producedBytes: Int = 0,
