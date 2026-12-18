@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.mongodb.search
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.mongodb.MongoDbQueryMeters
 import org.bson.Document
 
@@ -30,6 +31,7 @@ import org.bson.Document
  *
  * @author Eric Jessé
  */
+@Introspected
 class MongoDBSearchResult<I>(
     val input: I,
     val documents: List<Document>,
