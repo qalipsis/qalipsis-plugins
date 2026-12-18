@@ -53,7 +53,7 @@ internal class InfluxDbSaveStepSpecificationConverter(
             id = stepId,
             retryPolicy = spec.retryPolicy,
             influxDbSavePointClient = InfluxDbSavePointClientImpl(
-                spec.clientBuilder,
+                spec.connectionConfig::createClient,
                 eventsLogger = supplyIf(spec.monitoringConfig.events) { eventsLogger },
                 meterRegistry = supplyIf(spec.monitoringConfig.meters) { meterRegistry }
             ),
