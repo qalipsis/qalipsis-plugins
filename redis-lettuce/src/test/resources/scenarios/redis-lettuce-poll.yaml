@@ -1,0 +1,113 @@
+# Declarative equivalents of the scenarios of PollScenario.
+qalipsis: 1
+scenario:
+  name: yaml-redis-poll-scan
+  minionsCount: 3
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 3 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+    redis.scan.expected: { default: "scan-t" }
+load:
+  - redisLettuce.pollScan:
+      name: poll.scan
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      keyOrPattern: "scan-t*"
+      pollDelay: 1s
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - logErrors:
+  - verify: input.value.startsWith(config('redis.scan.expected')) && input.value in ['scan-test', 'scan-test1', 'scan-test2']
+---
+qalipsis: 1
+scenario:
+  name: yaml-redis-poll-sscan
+  minionsCount: 3
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 3 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+load:
+  - redisLettuce.pollSscan:
+      name: poll.sscan
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      keyOrPattern: test
+      pollDelay: 1s
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - logErrors:
+  - innerJoin:
+      using: record.value.value
+      on:
+        steps:
+          - redisLettuce.pollSscan:
+              name: poll.sscan.out
+              connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+              keyOrPattern: testout
+              pollDelay: 1s
+              monitoring: { events: false, meters: false }
+              flatten: true
+      having: record.value.value
+  - logErrors:
+  - verify: input.first.value == input.second.value && input.first.value in ['alice', 'bob', 'david']
+---
+# Uses the defaults of the plugin for the connection.
+qalipsis: 1
+scenario:
+  name: yaml-redis-poll-hscan
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+  defaults:
+    redisLettuce:
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      monitoring: { events: false, meters: false }
+load:
+  - redisLettuce.pollHscan:
+      name: poll.hscan
+      keyOrPattern: hscan-test
+      pollDelay: 1s
+      flatten: true
+  - logErrors:
+  - verify: input.value.first + ' ' + input.value.second in ['alice red', 'cris blue']
+---
+qalipsis: 1
+scenario:
+  name: yaml-redis-poll-zscan
+  minionsCount: 3
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 3 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+  defaults:
+    redisLettuce:
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+load:
+  - redisLettuce.pollZscan:
+      name: poll.zscan
+      keyOrPattern: zscan-test
+      pollDelay: 1s
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - logErrors:
+  - verify: "input.value.first == {'alice': 1.0, 'peter': 2.0, 'patrick': 3.0}[input.value.second]"
+---
+qalipsis: 1
+scenario:
+  name: yaml-redis-poll-scan-with-acl
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+load:
+  - redisLettuce.pollScan:
+      name: poll.scanacl
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authUser: alice, authPassword: dszcZT }
+      keyOrPattern: "allowed-keys-*"
+      pollDelay: 1s
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - logErrors:
+  - verify: input.value in ['allowed-keys-1', 'allowed-keys-2']

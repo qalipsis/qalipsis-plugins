@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce
 
+import io.micronaut.core.annotation.Introspected
 
 /**
  * Qalipsis representation of a Redis record.
@@ -29,6 +30,7 @@ package io.qalipsis.plugins.redis.lettuce
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class RedisRecord<V>(
     val recordOffset: Long,
     val recordTimestamp: Long,

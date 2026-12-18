@@ -18,9 +18,11 @@
 
 package io.qalipsis.plugins.cassandra
 
+import io.micronaut.core.annotation.Introspected
 /**
  * @author Maxim Golokhov
  */
+@Introspected
 data class CassandraRecord<V>(
     val id: Long = 0,
     val source: String,

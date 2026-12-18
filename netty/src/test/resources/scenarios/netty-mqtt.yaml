@@ -1,0 +1,74 @@
+# Declarative equivalents of the scenarios of MqttSubscribeScenario.
+qalipsis: 1
+scenario:
+  name: yaml-subscriber-mqtt-string-deserializer
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+    netty.mqtt.topic: { type: string, default: test }
+load:
+  - netty.mqttSubscribe:
+      clientName: test
+      concurrency: 2
+      connect: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+      protocol: MQTT_3_1_1
+      topicFilter: "{{ config('netty.mqtt.topic') }}"
+      deserialize: string
+  - verify: input.value == '10'
+---
+qalipsis: 1
+scenario:
+  name: yaml-subscriber-mqtt-json-deserializer
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+load:
+  - netty.mqttSubscribe:
+      clientName: testjson
+      concurrency: 2
+      connect: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+      protocol: MQTT_3_1_1
+      topicFilter: test/json
+      deserialize: json
+  - verify: input.value.id == '1' && input.topicName == 'test/json'
+---
+qalipsis: 1
+scenario:
+  name: yaml-subscriber-mqtt-bytearray-deserializer
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+load:
+  - netty.mqttSubscribe:
+      clientName: testbytearray
+      concurrency: 2
+      connect: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+      protocol: MQTT_3_1_1
+      topicFilter: test/bytearray
+  - verify: input.value == b'30'
+---
+qalipsis: 1
+scenario:
+  name: yaml-subscriber-mqtt-with-defaults
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    netty.mqtt.host: { type: string, default: localhost }
+    netty.mqtt.port: { type: integer, default: 1883 }
+  defaults:
+    netty:
+      mqttConnection: { host: "{{ config('netty.mqtt.host') }}", port: "{{ config('netty.mqtt.port') }}" }
+load:
+  # The connection is inherited from the defaults.
+  - netty.mqttSubscribe:
+      clientName: testdefaults
+      topicFilter: test/defaults
+      qos: EXACTLY_ONCE
+      deserialize: string
+  - verify: input.value == '40'

@@ -35,6 +35,7 @@ dependencies {
 
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
+    api("io.qalipsis:qalipsis-api-scenario-descriptor")
 
     kapt("io.aeris-consulting:catadioptre-annotations")
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
@@ -52,6 +53,7 @@ dependencies {
     testImplementation("io.qalipsis:qalipsis-test")
     testImplementation("io.qalipsis:qalipsis-api-dsl")
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
+    testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")

@@ -20,11 +20,13 @@ package io.qalipsis.plugins.graphite.search
 
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonProperty
+import io.micronaut.core.annotation.Introspected
 import java.time.Instant
 
 /**
  * Represents Graphite data points under a single target.
  */
+@Introspected
 data class DataPoints(
     val target: String,
     val tags: Map<String, String>,
@@ -33,6 +35,7 @@ data class DataPoints(
     val dataPoints: List<DataPoint>
 ) {
 
+    @Introspected
     data class DataPoint(
         val value: Number,
         val timestamp: Instant
