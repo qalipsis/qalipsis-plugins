@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.kafka.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the Kafka consumer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.kafka.consumer
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class KafkaConsumerMeters(
     var keysBytesReceived: Int = 0,
     var valuesBytesReceived: Int = 0,

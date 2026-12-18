@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.cassandra
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -25,6 +26,7 @@ import java.time.Duration
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class CassandraQueryMeters(
     var recordsCount: Int = 0,
     var timeToResponse: Duration? = null

@@ -1,0 +1,54 @@
+# Declarative equivalent of the scenario of PollScenario: the entries and exits of the users of a building are polled
+# apart, joined by user, and the durations of the stays are verified.
+qalipsis: 1
+scenario:
+  name: yaml-sql-poll
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+  configuration:
+    sql.port: { type: integer, default: 5432 }
+    sql.database: { default: test }
+    sql.username: { default: test }
+    sql.password: { default: test }
+    sql.exit.action: { default: OUT }
+  defaults:
+    sql:
+      protocol: POSTGRESQL
+      connection:
+        port: "{{ config('sql.port') }}"
+        database: "{{ config('sql.database') }}"
+        username: "{{ config('sql.username') }}"
+        password: "{{ config('sql.password') }}"
+load:
+  - sql.poll:
+      name: poll.in
+      query: select username, "timestamp" from buildingentries where action = ? order by "timestamp"
+      parameters: [ IN ]
+      pollDelay: 1s
+      flatten: true
+  - logErrors:
+  - innerJoin:
+      using: record.value.value.username
+      on:
+        steps:
+          - sql.poll:
+              name: poll.out
+              query: select username, "timestamp" from buildingentries where action = ? order by "timestamp"
+              parameters: [ "{{ config('sql.exit.action') }}" ]
+              pollDelay: 1s
+              flatten: true
+          - logErrors:
+      having: record.value.value.username
+  - map: >-
+      'The user ' + input.first.value.username + ' stayed '
+      + string((toMillis(toInstant(input.second.value.timestamp)) - toMillis(toInstant(input.first.value.timestamp))) / 60000)
+      + ' minute(s) in the building'
+  - onEach: "{{ input }}"
+  - verify: >-
+      input in [
+        'The user alice stayed 48 minute(s) in the building',
+        'The user bob stayed 20 minute(s) in the building',
+        'The user charles stayed 1 minute(s) in the building',
+        'The user david stayed 114 minute(s) in the building',
+        'The user erin stayed 70 minute(s) in the building'
+      ]

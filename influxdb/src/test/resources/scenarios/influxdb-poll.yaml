@@ -1,0 +1,40 @@
+# Declarative equivalent of the scenario of PollScenario: the entries and exits of a building are polled, joined by user
+# and the duration of the stay is verified.
+qalipsis: 1
+scenario:
+  name: yaml-influxdb-poll
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+  configuration:
+    influxdb.url: { type: string, default: "http://localhost:8086" }
+    influxdb.maxStayMinutes: { type: integer, default: 120 }
+  defaults:
+    influxdb:
+      connect: { url: "{{ config('influxdb.url') }}", bucket: thebucket, org: theorganization, user: user, password: passpasspass }
+load:
+  - influxdb.poll:
+      name: poll.in
+      query: 'from(bucket: "thebucket") |> range(start: 0) |> filter(fn: (r) => (r["action"] == "IN"))'
+      pollDelay: 1s
+      flatten: true
+  - logErrors:
+  - innerJoin:
+      # The user's name is in the field _value.
+      using: record.value.values['_value']
+      on:
+        steps:
+          - influxdb.poll:
+              name: poll.out
+              query: 'from(bucket: "thebucket") |> range(start: 0) |> filter(fn: (r) => (r["action"] == "OUT"))'
+              pollDelay: 1s
+              flatten: true
+          - logErrors:
+      having: record.value.values['_value']
+  - filterNotNull:
+  - verify: >-
+      input.first.values['_value'] == input.second.values['_value']
+      && input.first.values['action'] == 'IN'
+      && input.second.values['action'] == 'OUT'
+      && toMillis(input.second.values['_time']) > toMillis(input.first.values['_time'])
+      && toMillis(input.second.values['_time']) - toMillis(input.first.values['_time'])
+         <= config('influxdb.maxStayMinutes') * 60000

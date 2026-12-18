@@ -1,0 +1,23 @@
+# Polls the series saved by the test, as GraphiteIterativeReaderIntegrationTest does, and verifies their data points.
+qalipsis: 1
+scenario:
+  name: yaml-graphite-poll
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+  configuration:
+    graphite.url: { type: string, default: "http://localhost:8080/render" }
+    graphite.pointsPerSeries: { type: integer, default: 3 }
+  defaults:
+    graphite:
+      pollConnection: { url: "{{ config('graphite.url') }}" }
+load:
+  - graphite.poll:
+      name: poll
+      query: { targets: [ "qalipsis.declarative.key.*" ], from: -10min }
+      pollDelay: 500ms
+  - flatten:
+  - verify: >-
+      input.target.startsWith('qalipsis.declarative.key.')
+      && size(input.dataPoints) == config('graphite.pointsPerSeries')
+      && input.dataPoints[1].value == input.dataPoints[0].value + 1.0
+      && toMillis(input.dataPoints[1].timestamp) - toMillis(input.dataPoints[0].timestamp) == 1000

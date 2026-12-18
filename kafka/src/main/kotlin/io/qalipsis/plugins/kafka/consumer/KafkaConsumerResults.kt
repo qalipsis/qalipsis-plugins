@@ -18,6 +18,9 @@
 
 package io.qalipsis.plugins.kafka.consumer
 
+import io.micronaut.core.annotation.Introspected
+
+@Introspected
 class KafkaConsumerResults<K, V>(
     val records: List<KafkaConsumerRecord<K, V>>,
     val meters: KafkaConsumerMeters

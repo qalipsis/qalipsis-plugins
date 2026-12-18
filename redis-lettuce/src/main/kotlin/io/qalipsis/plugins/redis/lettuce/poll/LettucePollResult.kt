@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce.poll
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.redis.lettuce.RedisRecord
 
 /**
@@ -29,6 +30,7 @@ import io.qalipsis.plugins.redis.lettuce.RedisRecord
  * @property meters metrics of the poll step.
  *
  */
+@Introspected
 data class LettucePollResult<V>(
     val records: List<RedisRecord<V>>,
     val meters: LettucePollMeters

@@ -1,0 +1,51 @@
+# Declarative equivalents of the CSV reads of EndToEndCsvStepTest: the resource is read once and each minion receives
+# one of its rows.
+qalipsis: 1
+scenario:
+  name: yaml-jackson-csv-to-map
+  minionsCount: 3
+load:
+  - jackson.csvToMap:
+      classpath: test.csv
+      escapeChar: E
+      quoteChar: '"'
+      columnSeparator: ;
+      allowComments: true
+      singleton: { type: UNICAST }
+      header:
+        withHeader: true
+        columns:
+          - { name: 1st value, type: double }
+          - { name: 2th value, type: string, array: true, listSeparator: "," }
+          - { name: 3rd value, type: string, trim: true }
+          - { name: 4th value, type: string, trim: true }
+  - verify:
+      - input.value['1st value'] == double(input.ordinal + 1)
+      - input.value['2th value'] == [format('value%d-2-1', input.ordinal + 1), format('value%d-2-2', input.ordinal + 1)]
+      - input.value['3rd value'] == format('value with ; %d', input.ordinal + 1)
+      - input.value['4th value'] == format('"escaped value %d', input.ordinal + 1)
+---
+qalipsis: 1
+scenario:
+  name: yaml-jackson-csv-to-list
+  minionsCount: 3
+load:
+  - jackson.csvToList:
+      classpath: test.csv
+      escapeChar: E
+      quoteChar: '"'
+      columnSeparator: ;
+      allowComments: true
+      singleton: { type: UNICAST }
+      header:
+        skipFirstDataRow: true
+        columns:
+          - { index: 0, type: double }
+          - { index: 1, type: string, array: true, listSeparator: "," }
+          - { index: 2, type: string, trim: true }
+          - { index: 3, type: string, trim: true }
+  - verify:
+      - input.value[0] == double(input.ordinal + 1)
+      - input.value[1] == [format('value%d-2-1', input.ordinal + 1), format('value%d-2-2', input.ordinal + 1)]
+      - input.value[2] == format('value with ; %d', input.ordinal + 1)
+      - input.value[3] == format('"escaped value %d', input.ordinal + 1)

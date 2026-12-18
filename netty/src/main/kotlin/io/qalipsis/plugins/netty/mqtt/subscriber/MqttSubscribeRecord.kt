@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.netty.mqtt.subscriber
 
+import io.micronaut.core.annotation.Introspected
 import io.netty.handler.codec.mqtt.MqttProperties
 import io.netty.handler.codec.mqtt.MqttPublishVariableHeader
 
@@ -33,6 +34,7 @@ import io.netty.handler.codec.mqtt.MqttPublishVariableHeader
  * @property packetId id of the packet send by the publisher.
  * @property properties MQTT properties of the message.
  */
+@Introspected
 data class MqttSubscribeRecord<V>(
         val offset: Long,
         val consumedTimestamp: Long,

@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.cassandra.poll
 
+import io.micronaut.core.annotation.Introspected
 import com.datastax.oss.driver.api.core.CqlIdentifier
 import io.qalipsis.plugins.cassandra.CassandraQueryMeters
 import io.qalipsis.plugins.cassandra.CassandraRecord
@@ -31,6 +32,7 @@ import io.qalipsis.plugins.cassandra.CassandraRecord
  * @property meters meters of the poll step.
  *
  */
+@Introspected
 class CassandraPollResult(
     val records: List<CassandraRecord<Map<CqlIdentifier, Any?>>>,
     val meters: CassandraQueryMeters

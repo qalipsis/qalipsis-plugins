@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.graphite.poll
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.graphite.search.DataPoints
 
 /**
@@ -28,6 +29,7 @@ import io.qalipsis.plugins.graphite.search.DataPoints
  *
  * @author Teyyihan Aksu
  */
+@Introspected
 class GraphitePollResult(
     val results: List<DataPoints>,
     val meters: GraphiteQueryMeters
