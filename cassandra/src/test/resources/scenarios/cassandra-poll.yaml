@@ -22,6 +22,8 @@ load:
       - input.records.size() == config('cassandra.records.count')
       - input.meters.recordsCount == config('cassandra.records.count')
       - input.records[0].value.size() == 4
+      - input.records[0].value.dummy_node_id == 42
+      - all(input.records, r, r.value.device_name != null && r.value.event_name != null)
 ---
 qalipsis: 1
 scenario:
@@ -44,4 +46,7 @@ load:
       tieBreaker: { name: event_timestamp, type: timestamp }
       pollDelay: 1s
       flatten: true
-  - verify: input.value.size() == 4 && input.offset >= 0
+  - verify:
+      - input.value.size() == 4 && input.offset >= 0
+      - input.value.dummy_node_id == 42
+      - input.value.device_name != null
