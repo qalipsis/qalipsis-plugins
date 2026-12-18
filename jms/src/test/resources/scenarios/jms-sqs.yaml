@@ -1,0 +1,41 @@
+# Declarative equivalents of the scenarios of JmsScenario and of JmsProducerIntegrationTest, with Amazon SQS.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jms-sqs
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    sqs.endpoint: { type: string, default: "http://localhost:4566" }
+    sqs.secret-key: { secret: true }
+load:
+  - jms.consume:
+      connection:
+        provider: sqs
+        region: us-east-1
+        endpoint: "{{ config('sqs.endpoint') }}"
+        username: test
+        password: "{{ secret('sqs.secret-key') }}"
+      queues: [ sqs-queue ]
+  - verify: input.record.value in ['sqs-1', 'sqs-2']
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jms-sqs
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    sqs.endpoint: { type: string, default: "http://localhost:4566" }
+    sqs.secret-key: { secret: true }
+load:
+  - returns: { value: { ids: [ 1, 2, 3 ] } }
+  - jms.produce:
+      connection:
+        provider: sqs
+        region: us-east-1
+        endpoint: "{{ config('sqs.endpoint') }}"
+        username: test
+        password: "{{ secret('sqs.secret-key') }}"
+      forEach: input.ids
+      as: id
+      record: { queue: sqs-producer, value: "sqs-{{ id }}" }
+  - verify: input.metrics.producedRecords == 3

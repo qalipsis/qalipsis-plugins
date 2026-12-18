@@ -1,0 +1,80 @@
+# Declarative equivalents of the scenarios of JmsScenario and of JmsProducerIntegrationTest, with ActiveMQ Classic.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jms
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    activemq.url: { type: string, default: "tcp://localhost:61616" }
+load:
+  - jms.consume:
+      connection: { provider: activemq, url: "{{ config('activemq.url') }}" }
+      queues: [ queue-1 ]
+      deserialize: json
+  - innerJoin:
+      using: record.value.record.value.id
+      on:
+        steps:
+          - jms.consume:
+              connection: { provider: activemq, url: "{{ config('activemq.url') }}" }
+              queues: [ queue-2 ]
+              deserialize: json
+      having: record.value.record.value.id
+  - filterNotNull:
+  - verify:
+      - input.first.record.value.id == input.second.record.value.id
+      - input.second.record.value.name in ['charly', 'david']
+---
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jms-string-deserializer
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    activemq.url: { type: string, default: "tcp://localhost:61616" }
+load:
+  - jms.consume:
+      connection: { provider: activemq, url: "{{ config('activemq.url') }}" }
+      queues: [ queue-3 ]
+      deserialize: string
+  - verify: input.record.value in ['jms', 'jms2']
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jms
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    activemq.url: { type: string, default: "tcp://localhost:61616" }
+load:
+  - returns: { value: { id: 2 } }
+  - jms.produce:
+      connection: { provider: activemq, url: "{{ config('activemq.url') }}" }
+      records:
+        - { queue: queue-producer, type: TEXT, value: "text-{{ input.id }}" }
+        - { queue: queue-producer, type: BYTES, value: "bytes-{{ input.id }}" }
+  - verify:
+      - input.metrics.recordsToProduce == 2
+      - input.metrics.producedRecords == 2
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jms-for-each
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    activemq.url: { type: string, default: "tcp://localhost:61616" }
+    jms.expected.count: { type: integer, default: 3 }
+  defaults:
+    jms:
+      connection: { provider: activemq, url: "{{ config('activemq.url') }}" }
+load:
+  - returns: { value: { ids: [ 1, 2, 3 ] } }
+  # The connection is inherited from the defaults.
+  - jms.produce:
+      forEach: input.ids
+      as: id
+      record:
+        queue: queue-for-each
+        value: { id: "{{ id }}", minion: "{{ context.minionId }}" }
+  - verify: input.metrics.producedRecords == config('jms.expected.count')

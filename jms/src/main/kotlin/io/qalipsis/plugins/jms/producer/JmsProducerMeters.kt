@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jms.producer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the JMS producer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.jms.producer
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class JmsProducerMeters(
     var recordsToProduce: Int = 0,
     var producedBytes: Int = 0,

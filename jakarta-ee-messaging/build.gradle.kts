@@ -25,6 +25,20 @@ description = "QALIPSIS plugin for Jakarta"
 
 val pluginPlatformVersion: String by project
 
+// Clients of the brokers supported by the declarative scenarios: optional, the users add the one they need.
+val activeMqClientVersion = "5.19.12"
+val artemisClientVersion = "2.38.0"
+val ibmMqClientVersion = "9.4.5.1"
+val qpidJmsClientVersion = "2.11.0"
+val sqsMessagingVersion = "2.1.5"
+val brokerClients = listOf(
+    "org.apache.activemq:activemq-client-jakarta:$activeMqClientVersion",
+    "org.apache.activemq:artemis-jakarta-client:$artemisClientVersion",
+    "com.ibm.mq:com.ibm.mq.jakarta.client:$ibmMqClientVersion",
+    "org.apache.qpid:qpid-jms-client:$qpidJmsClientVersion",
+    "com.amazonaws:amazon-sqs-java-messaging-lib:$sqsMessagingVersion"
+)
+
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     compileOnly("io.micronaut:micronaut-runtime")
@@ -36,6 +50,8 @@ dependencies {
     api("jakarta.jms:jakarta.jms-api:3.1.0")
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
+    api("io.qalipsis:qalipsis-api-scenario-descriptor")
+    brokerClients.forEach { compileOnly(it) }
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.qalipsis:qalipsis-api-processors")
@@ -47,13 +63,14 @@ dependencies {
     testFixturesImplementation("io.qalipsis:qalipsis-test")
 
     testImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    testImplementation("org.apache.activemq:artemis-jakarta-client:2.38.0")
+    brokerClients.forEach { testImplementation(it) }
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("io.qalipsis:qalipsis-test")
     testImplementation("io.qalipsis:qalipsis-api-dsl")
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
+    testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
     testImplementation("javax.annotation:javax.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
