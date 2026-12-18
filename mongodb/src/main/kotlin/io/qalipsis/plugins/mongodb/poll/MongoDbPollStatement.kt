@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.mongodb.poll
 
 import io.qalipsis.plugins.mongodb.Sorting
+import com.mongodb.client.model.Filters
 import org.bson.BsonValue
 import org.bson.Document
 import org.bson.conversions.Bson
@@ -31,7 +32,9 @@ import org.bson.conversions.Bson
  * @property findClause - initial find clause for the first request
  * @property sortClauseValues - a map with field name as a key and ordering as a value
  * @property tieBreakerName - tie breaker name
- * @property filter - a constructed find clause as BSON that contains a tie-breaker for the second and subsequent calls
+ * @property filter - a constructed find clause as BSON that, for the second and subsequent calls, only selects the
+ * documents from the last received value of the tie-breaker on, according to its sort direction; the documents
+ * already received with that value are skipped by the reader
  * @property sorting - a constructed sort clause as BSON based on [sortClauseValues]
  * @author Maxim Golokhov
  */
@@ -73,13 +76,18 @@ internal class MongoDbPollStatement(
     }
 
     override val filter: Bson
-        get() {
-            return tieBreaker?.let {
-                val result = findClause.toBsonDocument()
-                result.append(tieBreakerName, it)
-                result
-            } ?: findClauseAsBson
-        }
+        get() = tieBreaker?.let { lastValue ->
+            val tieBreakerClause = if (sortClauseValues[tieBreakerName] == Sorting.DESC) {
+                Filters.lte(tieBreakerName, lastValue)
+            } else {
+                Filters.gte(tieBreakerName, lastValue)
+            }
+            if (findClauseAsBson.isEmpty()) {
+                tieBreakerClause
+            } else {
+                Filters.and(findClauseAsBson, tieBreakerClause)
+            }
+        } ?: findClauseAsBson
 
     override val sorting: Bson by lazy(LazyThreadSafetyMode.NONE) {
         val result = Document()
