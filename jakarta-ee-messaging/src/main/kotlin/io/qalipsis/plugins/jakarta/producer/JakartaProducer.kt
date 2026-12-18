@@ -163,10 +163,21 @@ internal open class JakartaProducer(
                                 else -> throw IllegalArgumentException()
                             }
                         }
-                        messageProducer.send(
-                            converter.convert(pendingMessage, session),
-                            buildListener(meters, pendingMessage, countDownLatch, contextEventTags, resultSlot)
-                        )
+                        val message = converter.convert(pendingMessage, session)
+                        val listener = buildListener(meters, pendingMessage, countDownLatch, contextEventTags, resultSlot)
+                        try {
+                            if (session.transacted) {
+                                // A message sent in a transacted session is only delivered once the transaction
+                                // is committed, the sending is therefore only complete after the commit.
+                                messageProducer.send(message)
+                                session.commit()
+                                listener.onCompletion(message)
+                            } else {
+                                messageProducer.send(message, listener)
+                            }
+                        } catch (e: Exception) {
+                            listener.onException(message, e)
+                        }
                     }
             }
         } catch (e: InterruptedException) {

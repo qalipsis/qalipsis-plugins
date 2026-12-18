@@ -21,18 +21,28 @@ package io.qalipsis.plugins.jakarta.consumer
 import io.qalipsis.api.logging.LoggerHelper.logger
 import jakarta.jms.Message
 import jakarta.jms.MessageListener
+import jakarta.jms.Session
 import kotlinx.coroutines.channels.Channel
 
 /**
  * Implementation of [MessageListener] to asynchronous send received [Message]s to [channel].
  *
+ * When [session] is transacted, the reception of each message is committed once the message is forwarded,
+ * otherwise the message would be redelivered.
+ *
  * @author Krawist Ngoben
  */
-internal class JakartaChannelForwarder(private val channel: Channel<Message>) : MessageListener {
+internal class JakartaChannelForwarder(
+    private val channel: Channel<Message>,
+    private val session: Session
+) : MessageListener {
 
     override fun onMessage(message: Message) {
         log.trace { "Received message from ${message.jmsDestination}" }
         channel.trySend(message).getOrThrow()
+        if (session.transacted) {
+            session.commit()
+        }
     }
 
     private companion object {
