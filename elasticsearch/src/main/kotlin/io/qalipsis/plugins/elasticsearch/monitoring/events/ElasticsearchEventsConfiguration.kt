@@ -38,7 +38,7 @@ import javax.validation.constraints.NotNull
  * @property minLevel minimal accepted level of events defaults to INFO.
  * @property indexPrefix prefix to use for the created indices containing the events defaults to qalipsis-events.
  * @property lingerPeriod maximal period between two publication of events to Elasticsearch defaults to 10 seconds.
- * @property batchSize maximal number of events buffered between two publications of events to Elasticsearch defaults to 2000.
+ * @property batchSize maximal number of events buffered between two publications of events to Elasticsearch, defaults to 2000.
  * @property maxPendingEvents maximal number of events waiting for their export, above which the execution of the steps is slowed down, defaults to 100000.
  *
  * @author Eric Jessé
@@ -72,7 +72,7 @@ internal class ElasticsearchEventsConfiguration : MonitoringConfiguration {
     var lingerPeriod: Duration = Duration.ofSeconds(10)
 
     @field:Min(1)
-    var batchSize: Int = 40000
+    var batchSize: Int = 2000
 
     @field:Min(1)
     var maxPendingEvents: Int = DEFAULT_MAX_PENDING_EVENTS
