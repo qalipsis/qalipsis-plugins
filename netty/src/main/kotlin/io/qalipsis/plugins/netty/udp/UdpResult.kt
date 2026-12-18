@@ -18,12 +18,14 @@
 
 package io.qalipsis.plugins.netty.udp
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.netty.RequestResult
 import java.time.Duration
 
 /**
  * Result of a UDP request.
  */
+@Introspected
 data class UdpResult<I, O>(
     val sendingFailure: Throwable?,
     val failure: Throwable?,
@@ -38,6 +40,7 @@ data class UdpResult<I, O>(
 
     val isSuccess = !isFailure
 
+    @Introspected
     internal data class MetersImpl(
         override var bytesCountToSend: Int = 0,
         override var sentBytes: Int = 0,

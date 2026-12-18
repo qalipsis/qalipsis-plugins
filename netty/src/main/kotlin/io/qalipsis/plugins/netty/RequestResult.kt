@@ -18,11 +18,13 @@
 
 package io.qalipsis.plugins.netty
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
  * Result of a query step.
  */
+@Introspected
 open class RequestResult<I, O, M : RequestResult.Meters>(
     val sendingFailure: Throwable?,
     val failure: Throwable?,

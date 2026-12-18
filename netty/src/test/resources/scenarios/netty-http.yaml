@@ -1,0 +1,65 @@
+# Declarative equivalents of the scenarios of Http1Scenario.
+qalipsis: 1
+scenario:
+  name: yaml-netty-simple-http1-world
+  minionsCount: 20
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 20 } }
+  configuration:
+    netty.http.port: { type: integer, default: 8080 }
+load:
+  - netty.http:
+      name: my-http
+      connect: { url: "http://localhost:{{ config('netty.http.port') }}/", noDelay: true, keepConnectionAlive: true }
+      request: /
+  - verify: input.meters.timeToSuccessfulConnect < duration('1s')
+  - netty.httpWith:
+      name: reuse-http
+      step: my-http
+      request: { method: POST, uri: /, body: This is my content }
+      iterate: { times: 50 }
+  - netty.closeHttp: my-http
+---
+qalipsis: 1
+scenario:
+  name: yaml-netty-pooled-http1-world
+  minionsCount: 200
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 200 } }
+  configuration:
+    netty.http.port: { type: integer, default: 8080 }
+load:
+  - netty.http:
+      name: my-http
+      connect:
+        url: "http://localhost:{{ config('netty.http.port') }}/"
+        noDelay: true
+        pool: { size: 50 }
+      request: /
+  - verify: input.meters.timeToFirstByte < duration('1s')
+  - netty.httpWith:
+      name: reuse-http
+      step: my-http
+      request: { method: POST, uri: /, body: This is my content }
+      iterate: { times: 50 }
+---
+qalipsis: 1
+scenario:
+  name: yaml-netty-warmup-http1-world
+  minionsCount: 20
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 20 } }
+  configuration:
+    netty.http.port: { type: integer, default: 8080 }
+  defaults:
+    netty:
+      httpConnection: { url: "http://localhost:{{ config('netty.http.port') }}/" }
+load:
+  - netty.http:
+      name: my-http
+      connect:
+        connectionStrategy: { strategyType: WARMUP }
+      request: /
+  - verify: input.meters.timeToFirstByte < duration('1s')
+  - netty.httpWith:
+      name: reuse-http
+      step: my-http
+      request: { method: POST, uri: /, body: This is my content }
+      iterate: { times: 50 }

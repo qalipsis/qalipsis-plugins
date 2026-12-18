@@ -18,12 +18,14 @@
 
 package io.qalipsis.plugins.netty.tcp
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.netty.RequestResult
 import java.time.Duration
 
 /**
  * Result of a TCP step with connection.
  */
+@Introspected
 class ConnectionAndRequestResult<I, O>(
     val connected: Boolean,
     val connectionFailure: Throwable?,
@@ -50,6 +52,7 @@ class ConnectionAndRequestResult<I, O>(
         val timeToFailedTlsConnect: Duration?
     }
 
+    @Introspected
     internal data class MetersImpl(
         override var timeToSuccessfulConnect: Duration? = null,
         override var timeToFailedConnect: Duration? = null,
