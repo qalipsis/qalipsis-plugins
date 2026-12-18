@@ -24,7 +24,7 @@ import io.qalipsis.api.annotations.Spec
 interface GraphiteHttpConnectionSpecification {
 
     /**
-     * Configures the servers settings.
+     * Configures the URL of the render API of Graphite-web, defaults to `http://127.0.0.1:8080/render`.
      */
     fun server(url: String)
 
