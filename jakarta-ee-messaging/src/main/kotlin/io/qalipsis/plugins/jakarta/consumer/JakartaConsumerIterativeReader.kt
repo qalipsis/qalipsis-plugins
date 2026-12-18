@@ -91,7 +91,6 @@ internal class JakartaConsumerIterativeReader(
             name = "jakarta-ee-consumer-${stepId}-consumers"
         ) {
 
-            val messageListener = JakartaChannelForwarder(channel!!)
             val connections = mutableListOf<Connection>()
             try {
                 if (topics.isNotEmpty()) {
@@ -99,6 +98,7 @@ internal class JakartaConsumerIterativeReader(
                     connections += connection
                     connection.clientID = "qalipsis-jakarta-ee-messaging-topic-consumer-$stepId"
                     val session = sessionFactory(connection)
+                    val messageListener = JakartaChannelForwarder(channel!!, session)
                     topics.forEach { topicName ->
                         log.debug { "Creating a consumer for the topic $topicName" }
                         session.createConsumer(session.createTopic(topicName)).also {
@@ -113,6 +113,7 @@ internal class JakartaConsumerIterativeReader(
                     connections += connection
                     connection.clientID = "qalipsis-jakarta-ee-messaging-queue-consumer-$stepId"
                     val session = sessionFactory(connection)
+                    val messageListener = JakartaChannelForwarder(channel!!, session)
                     queues.forEach { queueName ->
                         log.debug { "Creating a consumer for the queue $queueName" }
                         session.createConsumer(session.createQueue(queueName)).also {
