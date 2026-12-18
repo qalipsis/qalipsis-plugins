@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Entity to save in Elasticsearch.
  *
@@ -28,6 +30,7 @@ package io.qalipsis.plugins.elasticsearch
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class Document(
     val index: String,
     val type: String,

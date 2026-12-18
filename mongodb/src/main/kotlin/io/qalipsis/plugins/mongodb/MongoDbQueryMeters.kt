@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.mongodb
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -29,6 +30,7 @@ import java.time.Duration
  *
  * @author Eric Jessé
  */
+@Introspected
 data class MongoDbQueryMeters(
     val fetchedRecords: Int,
     val timeToResult: Duration

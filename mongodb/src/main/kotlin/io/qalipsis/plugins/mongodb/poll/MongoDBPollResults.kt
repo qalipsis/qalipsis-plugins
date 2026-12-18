@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.mongodb.poll
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.mongodb.MongoDbQueryMeters
 import io.qalipsis.plugins.mongodb.MongoDbRecord
 
@@ -30,6 +31,7 @@ import io.qalipsis.plugins.mongodb.MongoDbRecord
  *
  * @author Carlos Vieira
  */
+@Introspected
 class MongoDBPollResults(
     val records: List<MongoDbRecord>,
     val meters: MongoDbQueryMeters

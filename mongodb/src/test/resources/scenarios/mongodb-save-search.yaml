@@ -1,0 +1,47 @@
+# Declarative equivalent of MongoDbSaveStepIntegrationTest and MongoDbSearchStepIntegrationTest: the events of devices
+# are saved, then the ones at a given time are searched, sorted by device in descending order.
+qalipsis: 1
+scenario:
+  name: yaml-mongodb-save-search
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    mongodb.url: { default: "mongodb://localhost:27017" }
+    mongodb.search.count: { type: integer, default: 3 }
+  defaults:
+    mongodb:
+      connect: { connectionString: "{{ config('mongodb.url') }}" }
+load:
+  - returns:
+      value:
+        since: "2020-10-20T12:34:21Z"
+        events:
+          - { time: "2020-10-20T12:34:21Z", device: "Car #1", event: Ignition on }
+          - { time: "2020-10-20T12:34:21Z", device: "Car #2", event: Ignition on }
+          - { time: "2020-10-20T12:34:21Z", device: "Truck #1", event: Ignition on }
+          - { time: "2020-10-20T12:35:08Z", device: "Car #1", event: Engine on }
+  - mongodb.save:
+      name: save
+      database: db
+      collection: col
+      forEach: input.events
+      as: event
+      record:
+        document: { time: "{{ toInstant(event.time) }}", device: "{{ event.device }}", event: "{{ event.event }}" }
+  - logErrors:
+  - verify:
+      - input.meters.savedRecords == 4
+      - input.meters.failedRecords == 0
+  - mongodb.search:
+      name: search
+      database: db
+      collection: col
+      query: { time: "{{ toInstant(input.input.since) }}" }
+      sort: { device: DESC }
+  - logErrors:
+  - verify:
+      - input.meters.fetchedRecords == config('mongodb.search.count')
+      - input.documents.size() == config('mongodb.search.count')
+      - "input.documents[0].device == 'Truck #1' && input.documents[0].event == 'Ignition on'"
+      - "input.documents[2].device == 'Car #1'"
+      - toMillis(toInstant(input.documents[1].time)) == toMillis(toInstant(input.input.input.since))

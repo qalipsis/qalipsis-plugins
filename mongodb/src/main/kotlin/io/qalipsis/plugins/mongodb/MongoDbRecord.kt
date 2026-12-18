@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.mongodb
 
+import io.micronaut.core.annotation.Introspected
 import org.bson.Document
 
 /**
@@ -31,6 +32,7 @@ import org.bson.Document
  * @property offset record offset as provided by MongoDb
  * @property receivingInstant received timestamp as provided by MongoDb
  */
+@Introspected
 data class MongoDbRecord(
     val value: Map<String, Any?>,
     val id: Any,

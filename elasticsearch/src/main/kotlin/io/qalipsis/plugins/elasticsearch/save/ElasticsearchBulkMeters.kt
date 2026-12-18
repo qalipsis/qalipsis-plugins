@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.save
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -31,6 +32,7 @@ import java.time.Duration
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class ElasticsearchBulkMeters(
     val documentsToSave: Int,
     val sentBytes: Long,

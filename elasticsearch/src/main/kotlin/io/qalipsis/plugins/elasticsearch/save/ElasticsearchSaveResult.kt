@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.save
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.elasticsearch.Document
 import io.qalipsis.plugins.elasticsearch.ElasticsearchBulkResponse
 
@@ -31,6 +32,7 @@ import io.qalipsis.plugins.elasticsearch.ElasticsearchBulkResponse
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class ElasticsearchSaveResult<I>(
     val input: I,
     val documentsToSave: List<Document>,
