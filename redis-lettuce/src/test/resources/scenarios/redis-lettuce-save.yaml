@@ -1,0 +1,31 @@
+# Declarative equivalent of the scenario lettuce-save-record of SaveScenario, also adding members to a set and a sorted set.
+qalipsis: 1
+scenario:
+  name: yaml-redis-save
+  minionsCount: 30
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 30 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+    redis.save.failures: { default: "0" }
+load:
+  - redisLettuce.streamsConsume:
+      name: consumer
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      concurrency: 1
+      group: consumer-test
+      streamKey: test
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - redisLettuce.save:
+      name: save
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+      records:
+        - { key: value, value: test }
+        - { type: HSET, key: hash, value: { test: test1 } }
+        - { type: SADD, key: members, value: "{{ input.value['foo'] }}" }
+        - { type: ZADD, key: ranking, score: "{{ input.offset }}", value: "{{ input.value['foo'] }}" }
+      monitoring: { events: true, meters: true }
+  - logErrors:
+  - verify: >-
+      string(input.sendingFailures.size()) == config('redis.save.failures') && input.meters.sentBytes > 0

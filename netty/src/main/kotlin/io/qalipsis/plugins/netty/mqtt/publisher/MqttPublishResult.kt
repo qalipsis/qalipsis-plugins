@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.netty.mqtt.publisher
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the JMS consumer.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.netty.mqtt.publisher
  *
  * @author Alex Averyanov
  */
+@Introspected
 class MqttPublishResult<I> (
     val input: I,
     val meters: MqttPublishMeters,

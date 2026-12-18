@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.netty.mqtt.publisher
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the NETTY MQTT publisher.
  *
@@ -26,6 +28,7 @@ package io.qalipsis.plugins.netty.mqtt.publisher
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class MqttPublishMeters (
     val recordsCount: Int = 0,
     val sentBytes: Int = 0,

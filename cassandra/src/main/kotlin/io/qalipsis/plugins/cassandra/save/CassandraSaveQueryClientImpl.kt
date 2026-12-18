@@ -31,6 +31,7 @@ import io.qalipsis.api.meters.Counter
 import io.qalipsis.api.meters.Timer
 import io.qalipsis.api.report.ReportMessageSeverity
 import io.qalipsis.api.sync.asSuspended
+import io.qalipsis.plugins.cassandra.bindConverted
 import io.qalipsis.plugins.cassandra.save.CassandraSaveQueryClientImpl.Companion.MAX_BATCH_SIZE
 import java.time.Duration
 
@@ -132,7 +133,7 @@ internal class CassandraSaveQueryClientImpl(
         val boundStatements = mutableListOf<BoundStatement>()
         rows.forEach { row ->
             if (columns.size == row.args.size) {
-                boundStatements += preparedStatement.bind(*row.args.toTypedArray())
+                boundStatements += preparedStatement.bindConverted(row.args)
             } else {
                 log.warn { "Skipping row with ${row.args.size} arguments (expected ${columns.size} columns)" }
                 failedDocumentsCount++

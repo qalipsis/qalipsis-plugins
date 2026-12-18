@@ -20,6 +20,8 @@
 package io.qalipsis.plugins.rabbitmq.descriptor
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -40,7 +42,8 @@ import org.testcontainers.utility.DockerImageName
 import kotlin.math.pow
 
 /**
- * Runs the declarative scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios of the plugin.
+ * Runs the declarative scenarios of the folder `scenarios`, equivalent to the Kotlin scenarios of the plugin, and to
+ * the integration test of the producer.
  */
 @Testcontainers
 internal class RabbitMqDeclarativeScenarioIntegrationTest {
@@ -105,6 +108,35 @@ internal class RabbitMqDeclarativeScenarioIntegrationTest {
         assertThat(run("yaml-consumer-rabbitmq-with-defaults")).isEqualTo(0)
     }
 
+    @Test
+    @Timeout(30)
+    fun `should run the declarative producer scenario with a literal record`() {
+        bind("dest-2", "key-2")
+
+        assertThat(run("yaml-producer-rabbitmq")).isEqualTo(0)
+        assertThat(consume("dest-2").map { it.body.decodeToString() }).containsExactly("text-2")
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should run the declarative producer scenario creating a record for each item`() {
+        bind("dest-each", "key-each")
+
+        assertThat(run("yaml-producer-rabbitmq-for-each")).isEqualTo(0)
+        val messages = consume("dest-each")
+        assertThat(messages.map { it.body.decodeToString() }).containsOnly("text-1", "text-2", "text-3")
+        assertThat(messages.map { it.props.contentType }.distinct()).containsExactly("text/plain")
+        assertThat(messages.map { it.props.headers.keys }.distinct()).containsExactly(setOf("minion"))
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should fail when the verification of the produced records fails`() {
+        bind("dest-each", "key-each")
+
+        assertThat(run("yaml-producer-rabbitmq-for-each", "rabbitmq.expected.count=4")).isNotEqualTo(0)
+    }
+
     /**
      * Publishes the [messages] to a direct exchange routing them to the queue having its name.
      */
@@ -115,8 +147,23 @@ internal class RabbitMqDeclarativeScenarioIntegrationTest {
         messages.forEach { channel.basicPublish(queue, queue, MessageProperties.PERSISTENT_TEXT_PLAIN, it.toByteArray()) }
     }
 
-    private fun run(scenario: String) = QalipsisTestRunner.withScenarios(scenario)
-        .withConfiguration("rabbitmq.host=${container.host}", "rabbitmq.port=${container.amqpPort}")
+    /**
+     * Creates the direct exchange [exchange] and a queue having the same name, receiving the messages of [routingKey].
+     */
+    private fun bind(exchange: String, routingKey: String) {
+        channel.exchangeDeclare(exchange, "direct", true)
+        channel.queueDeclare(exchange, true, false, true, emptyMap())
+        channel.queuePurge(exchange)
+        channel.queueBind(exchange, exchange, routingKey)
+    }
+
+    /**
+     * Consumes all the messages available in the [queue].
+     */
+    private fun consume(queue: String) = generateSequence { channel.basicGet(queue, true) }.toList()
+
+    private fun run(scenario: String, vararg configuration: String) = QalipsisTestRunner.withScenarios(scenario)
+        .withConfiguration("rabbitmq.host=${container.host}", "rabbitmq.port=${container.amqpPort}", *configuration)
         .execute()
 
     companion object {

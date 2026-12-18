@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce.streams.producer
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.redis.lettuce.Meters
 
 /**
@@ -29,6 +30,7 @@ import io.qalipsis.plugins.redis.lettuce.Meters
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class LettuceStreamsProducerResult<I>(
     val input: I,
     val sendingFailures: List<Throwable>?,

@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.netty.mqtt.publisher
 
+import io.micronaut.core.annotation.Introspected
 import io.netty.handler.codec.mqtt.MqttProperties
 import io.qalipsis.plugins.netty.mqtt.spec.MqttQoS
 import javax.validation.constraints.NotBlank
@@ -33,6 +34,7 @@ import javax.validation.constraints.NotBlank
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class MqttPublishRecord(
     @field:NotBlank val value: String,
     @field:NotBlank val topicName: String,

@@ -19,29 +19,38 @@
 package io.qalipsis.plugins.graphite.descriptor
 
 import io.qalipsis.api.annotations.PluginComponent
+import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.BindingContext
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.Placement
 import io.qalipsis.api.scenario.descriptor.PropertiesBuilder
 import io.qalipsis.api.scenario.descriptor.PropertiesBuilder.Companion.MONITORING
+import io.qalipsis.api.scenario.descriptor.RecordsDeclaration
 import io.qalipsis.api.scenario.descriptor.ScenarioDefaultsBinder
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
 import io.qalipsis.api.scenario.descriptor.atLeast
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.expression.StepContextView
 import io.qalipsis.api.scenario.descriptor.positiveDuration
 import io.qalipsis.api.scenario.descriptor.properties
+import io.qalipsis.api.scenario.descriptor.records
 import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.plugins.graphite.GraphiteConnectionSpecification
 import io.qalipsis.plugins.graphite.GraphiteConnectionSpecificationImpl
 import io.qalipsis.plugins.graphite.GraphiteProtocol
+import io.qalipsis.plugins.graphite.client.GraphiteRecord
 import io.qalipsis.plugins.graphite.configuration.defaults
 import io.qalipsis.plugins.graphite.graphite
 import io.qalipsis.plugins.graphite.poll.poll
+import io.qalipsis.plugins.graphite.save.save
 import io.qalipsis.plugins.graphite.search.GraphiteHttpConnectionSpecification
 import io.qalipsis.plugins.graphite.search.GraphiteQuery
 import java.time.Duration
+import java.time.Instant
+import java.time.temporal.TemporalAccessor
 
 private const val NAMESPACE = "graphite"
 private const val CONNECT = "connect"
@@ -62,6 +71,26 @@ private const val FROM = "from"
 private const val UNTIL = "until"
 private const val NO_NULL_POINTS = "noNullPoints"
 private const val POLL_DELAY = "pollDelay"
+private const val TRANSPORT = "transport"
+private const val PATH = "path"
+private const val VALUE = "value"
+private const val TIMESTAMP = "timestamp"
+private const val TAGS = "tags"
+
+/**
+ * Variables that the templates of the saved records can use.
+ */
+private val VARIABLES = setOf(EvaluationScope.INPUT, EvaluationScope.CONTEXT)
+
+/**
+ * Format of a record saved by `graphite.save`.
+ */
+private val RECORD = RecordsDeclaration {
+    template(PATH, "Path of the series", required = true)
+    template(VALUE, "Numeric value of the data point", required = true)
+    template(TIMESTAMP, "Time of the data point: an instant, epoch milliseconds or an ISO-8601 text, defaults to now")
+    template(TAGS, "Tags of the series, as a map of texts by name")
+}
 
 /**
  * Binder of the step `graphite.poll`, which periodically fetches data points with the render API of Graphite,
@@ -137,6 +166,63 @@ internal class GraphitePollBinder : StepBinder {
 }
 
 /**
+ * Binder of the step `graphite.save`, which sends data points to Graphite for each received input, see [save].
+ *
+ * ```yaml
+ * - graphite.save:
+ *     connect: { host: localhost, port: 2004, protocol: pickle, transport: epoll }
+ *     forEach: input.measures
+ *     as: measure
+ *     record:
+ *       path: "app.{{ measure.name }}"
+ *       value: "{{ measure.value }}"
+ *       timestamp: "{{ measure.timestamp }}"
+ *       tags: { host: "{{ context.minionId }}" }
+ * ```
+ *
+ * The records are either listed under `records`, or created for each item of `forEach`. The output contains the
+ * `input` and the `meters` (`savedMessages` and `timeToResult`).
+ */
+@PluginComponent
+internal class GraphiteSaveBinder : StepBinder {
+
+    override val type = "$NAMESPACE.save"
+
+    override val placement = Placement.NEXT
+
+    override val properties = properties {
+        saveConnectionProperty(CONNECT)
+        records(RECORD, "Data points to save")
+        monitoring()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> {
+        val connection = node[CONNECT]?.asObject()?.let { context.saveConnection(it) }
+        val templates = context.records(node, RECORD, VARIABLES)!!
+        return ((anchor as StepAnchor.Next).previous as StepSpecification<*, Any?, *>).graphite().save {
+            connection?.let { connect(it) }
+            records { ctx, input -> templates.evaluate(ctx.scope(input)).map { it.toRecord() } }
+            node[MONITORING]?.let { monitoring -> monitoring { context.bindMonitoring(this, monitoring) } }
+        }
+    }
+
+    private fun Map<String, Any?>.toRecord() = GraphiteRecord(
+        path = "${this[PATH]}",
+        timestamp = this[TIMESTAMP]?.toInstant() ?: Instant.now(),
+        value = this[VALUE].let { it as? Number ?: "$it".toDouble() },
+        tags = (this[TAGS] as Map<*, *>?)?.entries?.filter { it.value != null }?.associate { "${it.key}" to "${it.value}" }
+            .orEmpty()
+    )
+
+    private fun Any.toInstant(): Instant = when (this) {
+        is TemporalAccessor -> Instant.from(this)
+        is Number -> Instant.ofEpochMilli(toLong())
+        else -> Instant.parse("$this")
+    }
+}
+
+/**
  * Binder of the default configuration of the Graphite steps, see [defaults].
  *
  * ```yaml
@@ -144,7 +230,7 @@ internal class GraphitePollBinder : StepBinder {
  *   defaults:
  *     graphite:
  *       pollConnection: { url: http://localhost:8080/render }
- *       saveConnection: { host: localhost, port: 2003, protocol: PICKLE }
+ *       saveConnection: { host: localhost, port: 2003, protocol: pickle, transport: nio }
  *       monitoring: { meters: true }
  * ```
  */
@@ -155,11 +241,7 @@ internal class GraphiteDefaultsBinder : ScenarioDefaultsBinder {
 
     override val properties = properties {
         httpConnectionProperty(POLL_CONNECTION)
-        obj(SAVE_CONNECTION, "Default connection of the steps saving data, with the plaintext or pickle protocol") {
-            value(HOST, String::class, "Host of the server, defaults to localhost")
-            value(PORT, Int::class, "Port of the server, defaults to 2003")
-            value(PROTOCOL, GraphiteProtocol::class, "Protocol to send the data, defaults to PLAINTEXT")
-        }
+        saveConnectionProperty(SAVE_CONNECTION)
         monitoring()
     }
 
@@ -173,16 +255,30 @@ internal class GraphiteDefaultsBinder : ScenarioDefaultsBinder {
             node[MONITORING]?.let { monitoring -> monitoring { context.bindMonitoring(this, monitoring) } }
         }
     }
+}
 
-    private fun BindingContext.saveConnection(node: ObjectNode): GraphiteConnectionSpecification.() -> Unit {
-        val host = value<String>(node, HOST)
-        val port = atLeast(node, PORT, 1)
-        val protocol = value<GraphiteProtocol>(node, PROTOCOL)
-        return {
-            val current = this as GraphiteConnectionSpecificationImpl
-            server(host ?: current.host, port ?: current.port)
-            protocol?.let { protocol(it) }
-        }
+private fun PropertiesBuilder.saveConnectionProperty(name: String) =
+    obj(name, "Connection of the steps saving data, with the plaintext or pickle protocol") {
+        value(HOST, String::class, "Host of the server, defaults to localhost")
+        value(PORT, Int::class, "Port of the server, defaults to 2003")
+        value(PROTOCOL, GraphiteProtocol::class, "Protocol to send the data: plaintext or pickle, defaults to plaintext")
+        value(TRANSPORT, GraphiteTransport::class, "Netty transport of the connection: nio, epoll or kqueue, defaults to nio")
+    }
+
+/**
+ * Reads the options of the connection of the steps saving data, keeping the values already set, for example by the
+ * defaults, for the missing ones.
+ */
+private fun BindingContext.saveConnection(node: ObjectNode): GraphiteConnectionSpecification.() -> Unit {
+    val host = value<String>(node, HOST)
+    val port = atLeast(node, PORT, 1)
+    val protocol = value<GraphiteProtocol>(node, PROTOCOL)
+    val transport = value<GraphiteTransport>(node, TRANSPORT)
+    return {
+        val current = this as GraphiteConnectionSpecificationImpl
+        server(host ?: current.host, port ?: current.port)
+        protocol?.let { protocol(it) }
+        transport?.let { netty(it.channelClass, it.workerGroup) }
     }
 }
 
@@ -210,3 +306,9 @@ private fun BindingContext.httpConnection(node: ObjectNode): GraphiteHttpConnect
         username?.let { basicAuthentication(it, password!!) }
     }
 }
+
+/**
+ * Creates the values of the variables `input` and `context` of the templates.
+ */
+private fun StepContext<*, *>.scope(input: Any?) =
+    EvaluationScope(input, mapOf(EvaluationScope.CONTEXT to StepContextView(this)))

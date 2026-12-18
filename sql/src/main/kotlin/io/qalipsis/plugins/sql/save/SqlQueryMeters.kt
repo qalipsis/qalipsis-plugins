@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.sql.save
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -29,6 +30,7 @@ import java.time.Duration
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class SqlQueryMeters(
     val totalDocuments: Int = 0,
     val timeToResponse: Duration,

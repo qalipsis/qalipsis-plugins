@@ -1,0 +1,36 @@
+# Declarative equivalent of GraphiteSaveStepIntegrationTest: each minion saves a series of values, one record for each
+# value, then a summary record with the count of saved values, and verifies the meters of the saves. The test then
+# verifies the series in Graphite.
+qalipsis: 1
+scenario:
+  name: yaml-graphite-save
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+  configuration:
+    graphite.host: { type: string, default: localhost }
+    graphite.port: { type: integer, default: 2003 }
+    graphite.expectedValues: { type: integer, default: 3 }
+  defaults:
+    graphite:
+      saveConnection: { host: "{{ config('graphite.host') }}", port: "{{ config('graphite.port') }}", protocol: plaintext }
+load:
+  - returns:
+      value: { minion: "{{ context.minionId }}", values: [ 1, 2, 3 ] }
+  - graphite.save:
+      name: save.values
+      connect: { transport: nio }
+      forEach: input.values
+      as: value
+      record:
+        path: "qalipsis.declarative.save.{{ input.minion }}"
+        value: "{{ value }}"
+        timestamp: "{{ toMillis(now()) - value * 1000 }}"
+  - graphite.save:
+      name: save.summary
+      records:
+        - path: "qalipsis.declarative.summary.{{ input.input.minion }}"
+          value: "{{ input.meters.savedMessages }}"
+          tags: { kind: summary }
+  - verify: >-
+      input.input.meters.savedMessages == config('graphite.expectedValues')
+      && input.meters.savedMessages == 1

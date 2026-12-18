@@ -1,0 +1,30 @@
+# Declarative equivalent of the scenario lettuce-producer of ProducerScenario.
+qalipsis: 1
+scenario:
+  name: yaml-redis-streams-produce
+  minionsCount: 30
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 30 } }
+  configuration:
+    redis.nodes: { default: "localhost:6379" }
+    redis.password: { default: "" }
+    redis.produce.failures: { default: "0" }
+  defaults:
+    redisLettuce:
+      connection: { nodes: [ "{{ config('redis.nodes') }}" ], authPassword: "{{ config('redis.password') }}" }
+load:
+  - redisLettuce.streamsConsume:
+      name: consumer
+      concurrency: 5
+      group: consumer-test
+      streamKey: test
+      monitoring: { events: false, meters: false }
+      flatten: true
+  - redisLettuce.streamsProduce:
+      name: producer
+      forEach: "[input.value]"
+      as: entry
+      record: { key: producer.test, value: { test: "{{ entry['foo'] }}" } }
+      monitoring: { events: true, meters: true }
+  - logErrors:
+  - verify: >-
+      string(input.sendingFailures.size()) == config('redis.produce.failures') && input.meters.sentBytes > 0

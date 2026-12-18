@@ -122,7 +122,7 @@ internal class KafkaProducerStep<I, K, V>(
 
         val records = recordsFactory(context, input)
 
-        val metersForCall = KafkaProducerMeters()
+        val metersForCall = KafkaProducerMeters(recordsCount = records.size)
 
         records.forEach {
             val record = it.toProducerRecord()

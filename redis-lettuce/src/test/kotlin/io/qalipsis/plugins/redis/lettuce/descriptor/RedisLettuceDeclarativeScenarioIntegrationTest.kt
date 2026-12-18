@@ -20,9 +20,11 @@
 package io.qalipsis.plugins.redis.lettuce.descriptor
 
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import io.lettuce.core.ScoredValue
+import io.lettuce.core.XReadArgs
 import io.qalipsis.plugins.redis.lettuce.AbstractRedisIntegrationTest
 import io.qalipsis.plugins.redis.lettuce.Constants.REDIS_7_DOCKER_IMAGE
 import io.qalipsis.runtime.test.QalipsisTestRunner
@@ -112,6 +114,41 @@ internal class RedisLettuceDeclarativeScenarioIntegrationTest : AbstractRedisInt
         insertValues("test")
 
         assertThat(run("yaml-redis-streams-consume")).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(60)
+    fun `should run the declarative save scenario`() {
+        val values = insertValues("test")
+
+        assertThat(run("yaml-redis-save")).isEqualTo(0)
+
+        val commands = connection.sync()
+        assertThat(commands.get("value".toByteArray()).decodeToString()).isEqualTo("test")
+        assertThat(commands.hget("hash".toByteArray(), "test".toByteArray()).decodeToString()).isEqualTo("test1")
+        assertThat(commands.smembers("members".toByteArray()).map { it.decodeToString() })
+            .containsExactlyInAnyOrder(*values.toTypedArray())
+        assertThat(commands.zcard("ranking".toByteArray())).isEqualTo(values.size.toLong())
+    }
+
+    @Test
+    @Timeout(60)
+    fun `should fail the declarative save scenario when the verification fails`() {
+        insertValues("test")
+
+        assertThat(run("yaml-redis-save", "redis.save.failures=1")).isNotEqualTo(0)
+    }
+
+    @Test
+    @Timeout(60)
+    fun `should run the declarative streams producer scenario`() {
+        val values = insertValues("test")
+
+        assertThat(run("yaml-redis-streams-produce")).isEqualTo(0)
+
+        val produced = connection.sync().xread(XReadArgs.StreamOffset.from("producer.test".toByteArray(), "0"))
+            .map { it.body.entries.single().let { (field, value) -> field.decodeToString() to value.decodeToString() } }
+        assertThat(produced).containsExactlyInAnyOrder(*values.map { "test" to it }.toTypedArray())
     }
 
     private fun run(scenario: String, vararg configuration: String, withPassword: Boolean = true): Int {

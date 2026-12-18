@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.cassandra.search
 
 import com.datastax.oss.driver.api.core.CqlIdentifier
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.cassandra.CassandraQueryMeters
 import io.qalipsis.plugins.cassandra.CassandraRecord
 
@@ -32,6 +33,7 @@ import io.qalipsis.plugins.cassandra.CassandraRecord
  * @property meters meters of the search step.
  *
  */
+@Introspected
 class CassandraSearchResult<I>(
     val input: I,
     val records: List<CassandraRecord<Map<CqlIdentifier, Any?>>>,

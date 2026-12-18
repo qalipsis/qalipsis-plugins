@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.rabbitmq.producer
 
 import com.rabbitmq.client.AMQP
+import io.micronaut.core.annotation.Introspected
 
 
 /**
@@ -31,6 +32,7 @@ import com.rabbitmq.client.AMQP
  * @property props of the message.
  * @property value the payload of the RabbitMQ message.
  */
+@Introspected
 data class RabbitMqProducerRecord(
     val exchange: String,
     val routingKey: String,

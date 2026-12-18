@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.influxdb.save
 
 import com.influxdb.client.write.Point
+import io.micronaut.core.annotation.Introspected
 
 /**
  * Wrapper for the result of save points procedure in InfluxDB.
@@ -29,6 +30,7 @@ import com.influxdb.client.write.Point
  *
  * @author Palina Bril
  */
+@Introspected
 class InfluxDBSaveResult<I>(
     val input: I,
     val points: List<Point>,

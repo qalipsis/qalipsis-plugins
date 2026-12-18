@@ -18,6 +18,9 @@
 
 package io.qalipsis.plugins.sql.search
 
+import io.micronaut.core.annotation.Introspected
+
+@Introspected
 data class SqlSearchRecord<O: Any?> (
     val ordinal: Long,
     val value: O

@@ -1,0 +1,68 @@
+# Declarative equivalents of the scenario of KafkaProducerScenario.
+qalipsis: 1
+scenario:
+  name: yaml-producer-kafka
+  minionsCount: 20
+  profile: { immediate: {} }
+  configuration:
+    kafka.bootstrap: { type: string, default: "localhost:9092" }
+    kafka.group: { type: string, default: yaml-kafka }
+    kafka.source.prefix: { type: string, default: "Source #" }
+load:
+  - kafka.consume:
+      name: kafka-consumer
+      bootstrap: "{{ config('kafka.bootstrap') }}"
+      topics: [ yaml-producer-source ]
+      groupId: "{{ config('kafka.group') }}-producer"
+      pollTimeout: 100ms
+      offsetReset: EARLIEST
+      keyDeserializer: int
+      valueDeserializer: string
+      flatten: true
+  - kafka.produce:
+      name: kafka-producer
+      bootstrap: "{{ config('kafka.bootstrap') }}"
+      clientName: producer
+      keySerializer: int
+      valueSerializer: string
+      records:
+        - topic: yaml-produced
+          key: "{{ input.record.key }}"
+          value: "Produced {{ input.record.value }}"
+          headers: { minion: "{{ context.minionId }}" }
+  - verify: >-
+      input.metrics.recordsCount == 1
+      && input.metrics.keysBytesSent == 4
+      && input.input.record.value == config('kafka.source.prefix') + string(input.input.record.key)
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-kafka-for-each
+  minionsCount: 20
+  profile: { immediate: {} }
+  configuration:
+    kafka.bootstrap: { type: string, default: "localhost:9092" }
+    kafka.group: { type: string, default: yaml-kafka }
+  defaults:
+    kafka: { bootstrap: "{{ config('kafka.bootstrap') }}" }
+load:
+  - kafka.consume:
+      name: kafka-consumer-for-each
+      topics: [ yaml-producer-source ]
+      groupId: "{{ config('kafka.group') }}-producer-for-each"
+      pollTimeout: 100ms
+      offsetReset: EARLIEST
+      keyDeserializer: int
+      valueDeserializer: string
+      flatten: true
+  - kafka.produce:
+      name: kafka-producer-for-each
+      keySerializer: string
+      valueSerializer: json
+      forEach: "[1, 2]"
+      as: copy
+      record:
+        topic: yaml-produced-copies
+        key: "{{ input.record.key }}-{{ copy }}"
+        value: { copy: "{{ copy }}", source: "{{ input.record.value }}" }
+  - verify: input.metrics.recordsCount == 2 && input.metrics.valuesBytesSent > 0

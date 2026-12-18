@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.sql.search
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -28,6 +29,7 @@ import java.time.Duration
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class SqlSearchMeters (
     val recordsCounter: Int = 0,
     val timeToResponse: Duration

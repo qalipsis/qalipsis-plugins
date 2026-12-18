@@ -1,0 +1,48 @@
+# Declarative equivalent of InfluxDbSaveStepIntegrationTest and InfluxDbSearchStepIntegrationTest: each minion saves its
+# moves in the building, one point for each move, then a summary point, searches its moves and verifies them.
+qalipsis: 1
+scenario:
+  name: yaml-influxdb-save-search
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+  configuration:
+    influxdb.url: { type: string, default: "http://localhost:8086" }
+    influxdb.expectedMoves: { type: integer, default: 3 }
+  defaults:
+    influxdb:
+      connect: { url: "{{ config('influxdb.url') }}", bucket: thebucket, org: theorganization, user: user, password: passpasspass }
+load:
+  - returns:
+      value:
+        user: "user-{{ context.minionId }}"
+        moves:
+          - { action: IN, ago: 3s }
+          - { action: OUT, ago: 2s }
+          - { action: IN, ago: 1s }
+  - influxdb.save:
+      name: save.moves
+      precision: ms
+      forEach: input.moves
+      as: move
+      record:
+        measurement: declarative-moves
+        tags: { action: "{{ move.action }}", user: "{{ input.user }}" }
+        fields: { count: 1 }
+        time: "{{ minus(now(), move.ago) }}"
+  - influxdb.save:
+      name: save.summary
+      records:
+        - measurement: declarative-summary
+          tags: { user: "{{ input.input.user }}" }
+          fields: { moves: "{{ input.meters.savedPoints }}" }
+  - influxdb.search:
+      name: search.moves
+      query: >-
+        from(bucket: "thebucket") |> range(start: -1h)
+        |> filter(fn: (r) => r._measurement == "declarative-moves" and r.user == "{{ input.input.input.user }}")
+  - verify: >-
+      input.input.meters.savedPoints == 1
+      && input.meters.fetchedRecords == config('influxdb.expectedMoves')
+      && size(input.results) == config('influxdb.expectedMoves')
+      && input.results[0].values['user'] == input.input.input.input.user
+      && input.results[0].values['_value'] == 1

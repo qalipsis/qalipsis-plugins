@@ -23,7 +23,6 @@ import io.qalipsis.api.scenario.descriptor.AliasCategory
 import io.qalipsis.api.scenario.descriptor.AliasProvider
 import io.qalipsis.api.scenario.descriptor.BindingContext
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
-import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.plugins.kafka.serdes.jsonSerde
 import org.apache.kafka.common.serialization.Deserializer
 import org.apache.kafka.common.serialization.Serdes
@@ -75,18 +74,5 @@ internal class KafkaDeserializerAliasProvider : AliasProvider<KafkaDeserializerF
  * Creates the deserializer written in [node]: an alias of [KafkaDeserializerFactory.CATEGORY], or the fully-qualified
  * name of a class implementing [Deserializer] and having a constructor without argument.
  */
-internal fun BindingContext.deserializer(node: DescriptorNode): Deserializer<*> {
-    val name = value<String>(node)
-    return if (QUALIFIED_NAME_SEPARATOR in name) {
-        val type = runCatching { Class.forName(name) }.getOrElse { throw node.error("The class '$name' is not found", it) }
-        if (!Deserializer::class.java.isAssignableFrom(type)) {
-            throw node.error("The class '$name' does not implement ${Deserializer::class.java.name}")
-        }
-        runCatching { type.getDeclaredConstructor().newInstance() as Deserializer<*> }
-            .getOrElse { throw node.error("The class '$name' cannot be created without argument", it) }
-    } else {
-        alias(KafkaDeserializerFactory.CATEGORY, node).create()
-    }
-}
-
-private const val QUALIFIED_NAME_SEPARATOR = '.'
+internal fun BindingContext.deserializer(node: DescriptorNode): Deserializer<*> =
+    serde(node, Deserializer::class.java) { alias(KafkaDeserializerFactory.CATEGORY, it).create() }

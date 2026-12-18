@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.sql.save
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Wrapper for the result of save operation into a SQL database.
  *
@@ -27,6 +29,7 @@ package io.qalipsis.plugins.sql.save
  *
  * @author Carlos Vieira
  */
+@Introspected
 data class SqlSaveResult<I> (
     val input: I,
     val resultIds: List<Long> = emptyList(),

@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.influxdb.search
 
 import com.influxdb.query.FluxRecord
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.influxdb.poll.InfluxDbQueryMeters
 
 /**
@@ -30,6 +31,7 @@ import io.qalipsis.plugins.influxdb.poll.InfluxDbQueryMeters
  *
  * @author Eric Jessé
  */
+@Introspected
 class InfluxDbSearchResult<I>(
     val input: I,
     val results: List<FluxRecord>,

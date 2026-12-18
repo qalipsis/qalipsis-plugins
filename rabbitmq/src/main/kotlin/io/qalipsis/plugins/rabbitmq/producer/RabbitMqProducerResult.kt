@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.rabbitmq.producer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * @author rklymenko
  *
@@ -28,6 +30,7 @@ package io.qalipsis.plugins.rabbitmq.producer
  * @property monitoring to collect statistics.
  *
  */
+@Introspected
 data class RabbitMqProducerResult<I>(
     val input: I,
     var records: List<Any>? = null

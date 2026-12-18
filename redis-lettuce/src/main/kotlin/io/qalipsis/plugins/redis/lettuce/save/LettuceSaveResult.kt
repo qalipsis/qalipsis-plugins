@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce.save
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.redis.lettuce.Meters
 
 /**
@@ -29,6 +30,7 @@ import io.qalipsis.plugins.redis.lettuce.Meters
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class LettuceSaveResult<I>(
     val input: I,
     val sendingFailures: List<Throwable>?,

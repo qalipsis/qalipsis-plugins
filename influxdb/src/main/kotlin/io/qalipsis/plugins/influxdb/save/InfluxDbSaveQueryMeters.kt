@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.influxdb.save
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Duration
 
 /**
@@ -28,6 +29,7 @@ import java.time.Duration
  *
  * @author Palina Bril
  */
+@Introspected
 data class InfluxDbSaveQueryMeters(
     val savedPoints: Int,
     val timeToResult: Duration

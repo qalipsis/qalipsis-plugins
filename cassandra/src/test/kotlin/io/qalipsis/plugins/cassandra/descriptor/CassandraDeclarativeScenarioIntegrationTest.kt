@@ -30,8 +30,10 @@ import org.junit.jupiter.api.Timeout
 import org.testcontainers.containers.CassandraContainer
 
 /**
- * Runs the declarative scenarios of the folder `scenarios`, which poll the same data as the Kotlin poll step in
- * [io.qalipsis.plugins.cassandra.poll.CassandraIterativeReaderIntegrationTest].
+ * Runs the declarative scenarios of the folder `scenarios`, which poll, save and search the same data as the Kotlin
+ * steps in [io.qalipsis.plugins.cassandra.poll.CassandraIterativeReaderIntegrationTest],
+ * [io.qalipsis.plugins.cassandra.save.CassandraSaveQueryClientIntegrationTest] and
+ * [io.qalipsis.plugins.cassandra.search.CassandraQueryClientIntegrationTest].
  */
 internal class CassandraDeclarativeScenarioIntegrationTest : AbstractCassandraIntegrationTest() {
 
@@ -68,6 +70,23 @@ internal class CassandraDeclarativeScenarioIntegrationTest : AbstractCassandraIn
     fun `should fail when the verification of the polled records fails`() {
         // The table only contains 11 records.
         val exitCode = run("yaml-cassandra-poll-batch", "cassandra.records.count=12")
+
+        assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    @Test
+    @Timeout(40)
+    fun `should save the rows and search them`() {
+        val exitCode = run("yaml-cassandra-save-search")
+
+        assertThat(exitCode).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(40)
+    fun `should fail when the verification of the searched rows fails`() {
+        // Only 3 rows are saved for the searched node.
+        val exitCode = run("yaml-cassandra-save-search", "cassandra.search.count=4")
 
         assertThat(exitCode).isNotEqualTo(0)
     }
