@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jms.producer
 
+import io.micronaut.core.annotation.Introspected
+
 
 /**
  * Qalispsis representation of a Jms Producer result.
@@ -26,6 +28,7 @@ package io.qalipsis.plugins.jms.producer
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class JmsProducerResult<I>(
     val input: I,
     val metrics: JmsProducerMeters

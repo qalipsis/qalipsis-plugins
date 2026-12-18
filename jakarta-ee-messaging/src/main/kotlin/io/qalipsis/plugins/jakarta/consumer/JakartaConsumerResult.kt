@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jakarta.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Records the metrics for the Jakarta consumer.
  *
@@ -26,7 +28,7 @@ package io.qalipsis.plugins.jakarta.consumer
  *
  * @author Krawist Ngoben
  */
-
+@Introspected
 class JakartaConsumerResult<T>(
     val record: JakartaConsumerRecord<T>,
     val meters: JakartaConsumerMeters

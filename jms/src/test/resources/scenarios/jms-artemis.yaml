@@ -1,0 +1,42 @@
+# Declarative equivalents of the scenarios of JmsScenario and of JmsProducerIntegrationTest, with ActiveMQ Artemis.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jms-artemis
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    artemis.url: { type: string, default: "tcp://localhost:61616" }
+    artemis.password: { secret: true }
+  defaults:
+    jms:
+      connection:
+        provider: artemis
+        url: "{{ config('artemis.url') }}"
+        username: the-user
+        password: "{{ secret('artemis.password') }}"
+load:
+  # The connection is inherited from the defaults.
+  - jms.consume:
+      queues: [ artemis-queue ]
+      deserialize: json
+  - verify: input.record.value.name in ['alex', 'bob'] && input.record.messageId != null
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jms-artemis
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    artemis.url: { type: string, default: "tcp://localhost:61616" }
+    artemis.password: { secret: true }
+load:
+  - returns: { value: { ids: [ 1, 2 ] } }
+  - jms.produce:
+      connection:
+        provider: artemis
+        url: "{{ config('artemis.url') }}"
+        username: the-user
+        password: "{{ secret('artemis.password') }}"
+      forEach: input.ids
+      record: { topic: artemis-topic, value: "text-{{ item }}" }
+  - verify: input.metrics.producedRecords == 2

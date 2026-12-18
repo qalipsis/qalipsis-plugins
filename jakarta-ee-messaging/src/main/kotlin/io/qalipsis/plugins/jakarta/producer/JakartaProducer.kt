@@ -33,6 +33,7 @@ import io.qalipsis.plugins.jakarta.destination.Topic
 import io.qalipsis.plugins.jakarta.exception.BulkProducerException
 import jakarta.jms.CompletionListener
 import jakarta.jms.Connection
+import jakarta.jms.JMSException
 import jakarta.jms.Message
 import jakarta.jms.MessageProducer
 import jakarta.jms.Session
@@ -81,6 +82,13 @@ internal open class JakartaProducer(
     private lateinit var recordsToSend: BlockingQueue<SendingContext>
 
     /**
+     * Whether the client library supports the asynchronous sending with a [CompletionListener]. It is disabled at the
+     * first refusal by the client, such as the ones of ActiveMQ Classic and Amazon SQS.
+     */
+    @Volatile
+    private var asynchronousSending = true
+
+    /**
      * Prepares producer inside before execute.
      */
     fun start(context: StepStartStopContext) {
@@ -123,6 +131,7 @@ internal open class JakartaProducer(
         connection = connectionFactory()
         connection.start()
         running = true
+        asynchronousSending = true
 
         recordsToSend = LinkedBlockingQueue()
 
@@ -144,6 +153,7 @@ internal open class JakartaProducer(
      * the [Session] should be kept and used in a single thread.
      *
      * Therefore, the producers threads are kept as single-threaded operations with an internal [Session].
+     * Since these threads are not the ones of the coroutines, they can block on a synchronous sending.
      */
     private fun createProducer(producerIndex: Int) = thread(
         start = true,
@@ -154,31 +164,7 @@ internal open class JakartaProducer(
         val messageProducers = mutableMapOf<Destination, MessageProducer>()
         try {
             while (running) {
-                recordsToSend.take()
-                    .let { (pendingMessage, meters, contextEventTags, resultSlot, countDownLatch) ->
-                        val messageProducer = messageProducers.computeIfAbsent(pendingMessage.destination) {
-                            when (pendingMessage.destination) {
-                                is Queue -> session.createProducer(session.createQueue(pendingMessage.destination.name))
-                                is Topic -> session.createProducer(session.createTopic(pendingMessage.destination.name))
-                                else -> throw IllegalArgumentException()
-                            }
-                        }
-                        val message = converter.convert(pendingMessage, session)
-                        val listener = buildListener(meters, pendingMessage, countDownLatch, contextEventTags, resultSlot)
-                        try {
-                            if (session.transacted) {
-                                // A message sent in a transacted session is only delivered once the transaction
-                                // is committed, the sending is therefore only complete after the commit.
-                                messageProducer.send(message)
-                                session.commit()
-                                listener.onCompletion(message)
-                            } else {
-                                messageProducer.send(message, listener)
-                            }
-                        } catch (e: Exception) {
-                            listener.onException(message, e)
-                        }
-                    }
+                send(session, messageProducers, recordsToSend.take())
             }
         } catch (e: InterruptedException) {
             // Do nothing.
@@ -189,36 +175,104 @@ internal open class JakartaProducer(
         }
     }
 
+    /**
+     * Sends the record of [sendingContext], reporting any failure as a failed sending rather than stopping the
+     * producer thread.
+     */
+    private fun send(session: Session, messageProducers: MutableMap<Destination, MessageProducer>, sendingContext: SendingContext) {
+        val completion = SendingCompletion(sendingContext)
+        try {
+            val destination = sendingContext.record.destination
+            val messageProducer = messageProducers.computeIfAbsent(destination) { createMessageProducer(session, it) }
+            val message = converter.convert(sendingContext.record, session)
+            when {
+                session.transacted -> sendInTransaction(session, messageProducer, message, completion)
+                asynchronousSending -> sendAsynchronously(messageProducer, message, completion)
+                else -> sendSynchronously(messageProducer, message, completion)
+            }
+        } catch (e: Exception) {
+            completion.fail(e)
+        }
+    }
 
-    private fun buildListener(
-        meters: JakartaProducerMeters,
-        pendingMessage: JakartaProducerRecord,
-        countDownLatch: SuspendedCountLatch,
-        contextEventTags: Map<String, String>,
-        resultSlot: Slot<Result<Unit>>
-    ) = object : CompletionListener {
+    private fun createMessageProducer(session: Session, destination: Destination): MessageProducer = when (destination) {
+        is Queue -> session.createProducer(session.createQueue(destination.name))
+        is Topic -> session.createProducer(session.createTopic(destination.name))
+        else -> throw IllegalArgumentException("Unsupported destination $destination")
+    }
+
+    /**
+     * Sends the [message] with a [CompletionListener], or synchronously when the client library refuses it, in which
+     * case all the later messages are directly sent synchronously.
+     */
+    private fun sendAsynchronously(messageProducer: MessageProducer, message: Message, completion: SendingCompletion) {
+        try {
+            messageProducer.send(message, completion)
+        } catch (e: Exception) {
+            if (!e.isUnsupportedAsynchronousSending()) throw e
+            if (asynchronousSending) {
+                asynchronousSending = false
+                log.info { "The client library does not support the asynchronous sending, the messages are sent synchronously" }
+            }
+            sendSynchronously(messageProducer, message, completion)
+        }
+    }
+
+    private fun sendSynchronously(messageProducer: MessageProducer, message: Message, completion: SendingCompletion) {
+        messageProducer.send(message)
+        completion.onCompletion(message)
+    }
+
+    /**
+     * A message sent in a transacted session is only delivered once the transaction is committed, the sending is
+     * therefore only complete after the commit.
+     */
+    private fun sendInTransaction(session: Session, messageProducer: MessageProducer, message: Message, completion: SendingCompletion) {
+        messageProducer.send(message)
+        session.commit()
+        completion.onCompletion(message)
+    }
+
+    /**
+     * Whether the exception is the refusal of the asynchronous sending by the client library: ActiveMQ Classic throws
+     * an [UnsupportedOperationException], Amazon SQS a [JMSException].
+     */
+    private fun Exception.isUnsupportedAsynchronousSending() =
+        this is UnsupportedOperationException || (this is JMSException && message == UNSUPPORTED_METHOD_MESSAGE)
+
+    /**
+     * Completion of the sending of a record, either asynchronous or synchronous, that updates the meters, logs the
+     * failures and releases the record.
+     */
+    private inner class SendingCompletion(private val sendingContext: SendingContext) : CompletionListener {
 
         override fun onCompletion(message: Message) {
-            meters.producedRecords++
-            meters.producedBytes += when (pendingMessage.messageType) {
-                JakartaMessageType.TEXT -> "${pendingMessage.value}".toByteArray().size
-                JakartaMessageType.BYTES -> (pendingMessage.value as? ByteArray)?.size ?: 0
+            val record = sendingContext.record
+            val bytes = when (record.messageType) {
+                JakartaMessageType.TEXT -> "${record.value}".toByteArray().size
+                JakartaMessageType.BYTES -> (record.value as? ByteArray)?.size ?: 0
                 else -> 0
             }
-            resultSlot.offer(Result.success(Unit))
-            countDownLatch.blockingDecrement()
+            // The records of a single execution might be completed concurrently by several producers.
+            synchronized(sendingContext.meters) {
+                sendingContext.meters.producedRecords++
+                sendingContext.meters.producedBytes += bytes
+            }
+            release(Result.success(Unit))
         }
 
-        override fun onException(message: Message, exception: Exception) {
-            eventsLogger?.error(
-                "${eventPrefix}.produced.error",
-                exception,
-                tags = contextEventTags
-            )
+        override fun onException(message: Message, exception: Exception) = fail(exception)
+
+        fun fail(exception: Exception) {
+            eventsLogger?.error("${eventPrefix}.produced.error", exception, tags = sendingContext.contextEventTags)
             errorsCounter?.increment()
             log.debug(exception) { exception.message }
-            resultSlot.offer(Result.failure(exception))
-            countDownLatch.blockingDecrement()
+            release(Result.failure(exception))
+        }
+
+        private fun release(result: Result<Unit>) {
+            sendingContext.result.offer(result)
+            sendingContext.countDown.blockingDecrement()
         }
     }
 
@@ -297,6 +351,11 @@ internal open class JakartaProducer(
     )
 
     companion object {
+
+        /**
+         * Message of the [JMSException] thrown by the client of Amazon SQS on the methods it does not support.
+         */
+        private const val UNSUPPORTED_METHOD_MESSAGE = "Unsupported Method"
 
         val log = logger()
     }

@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.jms.consumer
 
+import io.micronaut.core.annotation.Introspected
 import javax.jms.Destination
 import javax.jms.Message
 
@@ -36,6 +37,7 @@ import javax.jms.Message
  * @property timestamp the time a message was handed off to a provider to be sent
  * @property value of the record deserialized
  */
+@Introspected
 data class JmsConsumerRecord<T>(
     val destination: Destination,
     val offset: Long,

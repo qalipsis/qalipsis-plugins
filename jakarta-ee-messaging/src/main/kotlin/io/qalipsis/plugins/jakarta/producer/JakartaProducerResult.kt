@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.jakarta.producer
 
+import io.micronaut.core.annotation.Introspected
+
 
 /**
  * Qalispsis representation of a Jakarta Producer result.
@@ -26,6 +28,7 @@ package io.qalipsis.plugins.jakarta.producer
  *
  * @author Krawist Ngoben
  */
+@Introspected
 data class JakartaProducerResult<I>(
     val input: I,
     val metrics: JakartaProducerMeters

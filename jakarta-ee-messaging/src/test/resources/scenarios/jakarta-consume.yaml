@@ -1,0 +1,80 @@
+# Declarative equivalents of the scenarios of JakartaScenario.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jakarta
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.password: { type: string }
+load:
+  - jakarta.consume:
+      connection:
+        provider: artemis
+        url: "{{ config('jakarta.url') }}"
+        username: qalipsis_user
+        password: "{{ config('jakarta.password') }}"
+      queues: [ queue-1 ]
+      deserialize: json
+  - innerJoin:
+      using: record.value.record.value.id
+      on:
+        steps:
+          - jakarta.consume:
+              connection:
+                provider: artemis
+                url: "{{ config('jakarta.url') }}"
+                username: qalipsis_user
+                password: "{{ config('jakarta.password') }}"
+              queues: [ queue-2 ]
+              deserialize: json
+      having: record.value.record.value.id
+  - filterNotNull:
+  - verify:
+      - input.first.record.value.id == input.second.record.value.id
+      - input.second.record.value.id in ['10', '20']
+---
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jakarta-string-deserializer
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.password: { type: string }
+  defaults:
+    jakarta:
+      connection:
+        provider: artemis
+        url: "{{ config('jakarta.url') }}"
+        username: qalipsis_user
+        password: "{{ config('jakarta.password') }}"
+load:
+  # The connection is inherited from the defaults.
+  - jakarta.consume:
+      queues: [ queue-3 ]
+      deserialize: string
+  - verify: input.record.value in ['jakarta', 'jakarta2']
+---
+# Consumer of a queue with a provider set in the configuration, to verify all the providers having a test container.
+qalipsis: 1
+scenario:
+  name: yaml-consumer-jakarta-provider
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    jakarta.provider: { type: string, default: artemis }
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.username: { type: string }
+    jakarta.password: { type: string }
+    jakarta.queue: { type: string }
+load:
+  - jakarta.consume:
+      connection:
+        provider: "{{ config('jakarta.provider') }}"
+        url: "{{ config('jakarta.url') }}"
+        username: "{{ config('jakarta.username') }}"
+        password: "{{ config('jakarta.password') }}"
+      queues: [ "{{ config('jakarta.queue') }}" ]
+      session: { acknowledgeMode: DUPS_OK_ACKNOWLEDGE }
+  - verify: input.record.value in ['message-1', 'message-2'] && input.meters.consumedBytes > 0

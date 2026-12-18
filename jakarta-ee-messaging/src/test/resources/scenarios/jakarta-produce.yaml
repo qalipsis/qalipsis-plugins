@@ -1,0 +1,79 @@
+# Declarative equivalents of JakartaProducerIntegrationTest.
+qalipsis: 1
+scenario:
+  name: yaml-producer-jakarta
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.password: { type: string }
+load:
+  - returns: { value: { greeting: hello } }
+  - jakarta.produce:
+      connection:
+        provider: artemis
+        url: "{{ config('jakarta.url') }}"
+        username: qalipsis_user
+        password: "{{ config('jakarta.password') }}"
+      records:
+        - { queue: produced-queue, type: TEXT, value: "{{ input.greeting }}-queue" }
+        - { queue: produced-queue, type: BYTES, value: another message }
+  - verify:
+      - input.metrics.producedRecords == 2
+      - input.input.greeting == 'hello'
+---
+qalipsis: 1
+scenario:
+  name: yaml-producer-jakarta-for-each
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.password: { type: string }
+    jakarta.expected.count: { type: integer, default: 3 }
+  defaults:
+    jakarta:
+      connection:
+        provider: artemis
+        url: "{{ config('jakarta.url') }}"
+        username: qalipsis_user
+        password: "{{ config('jakarta.password') }}"
+load:
+  - returns: { value: { ids: [ 1, 2, 3 ] } }
+  # The connection is inherited from the defaults.
+  - jakarta.produce:
+      forEach: input.ids
+      as: id
+      record:
+        queue: produced-each
+        value: "text-{{ id }}"
+      producers: 2
+  - verify: input.metrics.producedRecords == config('jakarta.expected.count')
+---
+# Producer with a provider set in the configuration, to verify all the providers having a test container.
+qalipsis: 1
+scenario:
+  name: yaml-producer-jakarta-provider
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    jakarta.provider: { type: string, default: artemis }
+    jakarta.url: { type: string, default: "tcp://localhost:61616" }
+    jakarta.username: { type: string }
+    jakarta.password: { type: string }
+    jakarta.queue: { type: string }
+load:
+  - returns: { value: { ids: [ 1, 2 ] } }
+  - jakarta.produce:
+      connection:
+        provider: "{{ config('jakarta.provider') }}"
+        url: "{{ config('jakarta.url') }}"
+        username: "{{ config('jakarta.username') }}"
+        password: "{{ config('jakarta.password') }}"
+        clientId: "qalipsis-{{ config('jakarta.provider') }}"
+      forEach: input.ids
+      record:
+        queue: "{{ config('jakarta.queue') }}"
+        value: { id: "{{ item }}" }
+  # The JSON of each record has 8 bytes.
+  - verify: input.metrics.producedRecords == 2 && input.metrics.producedBytes == 16
