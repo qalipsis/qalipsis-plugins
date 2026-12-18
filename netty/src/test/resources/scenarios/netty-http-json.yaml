@@ -1,0 +1,32 @@
+# Requests built from templates, whose responses are read as JSON by the verifications.
+qalipsis: 1
+scenario:
+  name: yaml-netty-http-json
+  minionsCount: 2
+  configuration:
+    netty.http.json.port: { type: integer, default: 8080 }
+    netty.http.json.quantity: { type: integer, default: 2 }
+load:
+  - netty.http:
+      name: json-http
+      connect: { url: "http://localhost:{{ config('netty.http.json.port') }}/api" }
+      request:
+        method: POST
+        uri: /orders
+        headers: { X-Minion: "{{ context.minionId }}" }
+        parameters: { page: 1, tags: [ a, b ] }
+        body: { product: shoe, quantity: "{{ config('netty.http.json.quantity') }}", minion: "{{ context.minionId }}" }
+      deserialize: json
+  - verify: >-
+      input.response.statusCode == 200
+      && input.response.body.method == 'POST'
+      && input.response.body.path == '/api/orders'
+      && input.response.body.parameters['tags'] == ['a', 'b']
+      && input.response.body.data.contains('"quantity":2')
+      && input.response.body.data.matches('"minion":"[^"]+"')
+  - netty.httpWith:
+      step: json-http
+      request: { kind: form, method: POST, uri: /form, fields: { color: blue } }
+      deserialize: json
+  - verify: input.response.body.form['color'] == ['blue']
+  - netty.closeHttp: json-http

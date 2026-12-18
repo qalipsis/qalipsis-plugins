@@ -34,6 +34,12 @@ interface HttpResponse<B> {
     val status: HttpResponseStatus
 
     /**
+     * Code of the [status], such as 200.
+     */
+    val statusCode: Int
+        get() = status.code()
+
+    /**
      * Type of the content, if set.
      */
     val contentType: MediaType?

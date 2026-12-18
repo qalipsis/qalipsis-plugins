@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.netty.http.response
 
+import io.micronaut.core.annotation.Introspected
 import io.netty.handler.codec.http.HttpResponseStatus
 import io.netty.handler.codec.http.cookie.Cookie
 
@@ -26,6 +27,7 @@ import io.netty.handler.codec.http.cookie.Cookie
  *
  * @author Eric Jessé
  */
+@Introspected
 internal class DefaultHttpResponse<B>(
     override val status: HttpResponseStatus,
     override val contentType: MediaType?,
