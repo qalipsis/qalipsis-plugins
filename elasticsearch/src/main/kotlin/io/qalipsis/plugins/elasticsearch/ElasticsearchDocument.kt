@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch
 
+import io.micronaut.core.annotation.Introspected
 import java.time.Instant
 
 /**
@@ -25,6 +26,7 @@ import java.time.Instant
  *
  * @author Eric Jessé
  */
+@Introspected
 data class ElasticsearchDocument<O>(
         val index: String,
         val id: String,
