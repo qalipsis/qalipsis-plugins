@@ -44,3 +44,5 @@ load:
       - input.meters.recordsCount == config('cassandra.search.count')
       - input.records.size() == config('cassandra.search.count')
       - input.records[0].value.size() == 4
+      - 'all([ "Truck #1", "Car #1", "Car #2" ], d, d in map(input.records, r, r.value.device_name))'
+      - input.records[0].value.event_name == "Leaving office geofence"
