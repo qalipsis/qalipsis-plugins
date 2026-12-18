@@ -1,0 +1,14 @@
+# Declarative equivalent of the JSON read of EndToEndJsonStepTest: the resource is read once and each
+# minion receives one of its items.
+qalipsis: 1
+scenario:
+  name: yaml-jackson-json-to-map
+  minionsCount: 2
+  configuration:
+    jackson.json.names: { type: string, default: test-%d }
+load:
+  - jackson.jsonToMap: { classpath: test.json, singleton: { type: UNICAST } }
+  - verify:
+      - input.value.name == format(config('jackson.json.names'), input.ordinal + 1)
+      - input.value.age == [33, 35][input.ordinal]
+      - input.value.position[0] == 'Founder'

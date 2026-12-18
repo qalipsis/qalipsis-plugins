@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.influxdb.poll
 
 import com.influxdb.query.FluxRecord
+import io.micronaut.core.annotation.Introspected
 
 /**
  * Wrapper for the result of poll in InfluxDb.
@@ -28,6 +29,7 @@ import com.influxdb.query.FluxRecord
  *
  * @author Alex Averyanov
  */
+@Introspected
 class InfluxDbPollResults(
     val results: List<FluxRecord>,
     val meters: InfluxDbQueryMeters

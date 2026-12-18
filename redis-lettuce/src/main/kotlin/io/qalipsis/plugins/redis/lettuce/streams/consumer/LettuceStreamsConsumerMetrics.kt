@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.redis.lettuce.streams.consumer
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.meters.Counter
 
 /**
@@ -28,6 +29,7 @@ import io.qalipsis.api.meters.Counter
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class LettuceStreamsConsumerMetrics(
     var recordsCount: Counter? = null,
     var valuesBytesReceived: Counter? = null,

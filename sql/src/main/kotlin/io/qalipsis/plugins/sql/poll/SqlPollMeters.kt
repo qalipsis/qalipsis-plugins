@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.sql.poll
 
+import io.micronaut.core.annotation.Introspected
 /**
  * Records the metrics for the SQL poll operation.
  *
@@ -25,6 +26,7 @@ package io.qalipsis.plugins.sql.poll
  *
  * @author Alex Averyanov
  */
+@Introspected
 data class SqlPollMeters (
     val recordsCount: Int = 0
 )

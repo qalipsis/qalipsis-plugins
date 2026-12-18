@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.sql.poll
 
+import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.steps.datasource.DatasourceRecord
 
 /**
@@ -29,6 +30,7 @@ import io.qalipsis.api.steps.datasource.DatasourceRecord
  * @author Alex Averyanov
  */
 
+@Introspected
 class SqlPollResults <O> (
     val records: List<DatasourceRecord<O>>,
     val meters: SqlPollMeters

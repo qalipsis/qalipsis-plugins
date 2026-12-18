@@ -1,0 +1,10 @@
+logging:
+  level:
+    root: INFO
+    "io.qalipsis": INFO
+    "io.qalipsis.api": INFO
+    "io.qalipsis.core": INFO
+    "io.qalipsis.core.runtime": INFO
+scenario:
+  # The first conversion of the declarative scenarios in the JVM can be slower than the default timeout.
+  conversion.timeout: 30s

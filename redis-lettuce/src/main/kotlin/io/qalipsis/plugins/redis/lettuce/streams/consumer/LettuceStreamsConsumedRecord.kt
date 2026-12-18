@@ -18,6 +18,8 @@
 
 package io.qalipsis.plugins.redis.lettuce.streams.consumer
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Qalipsis representation of a consumed Redis Streams record.
  *
@@ -29,6 +31,7 @@ package io.qalipsis.plugins.redis.lettuce.streams.consumer
  *
  * @author Gabriel Moraes
  */
+@Introspected
 data class LettuceStreamsConsumedRecord(
     val offset: Long,
     val consumedTimestamp: Long,
