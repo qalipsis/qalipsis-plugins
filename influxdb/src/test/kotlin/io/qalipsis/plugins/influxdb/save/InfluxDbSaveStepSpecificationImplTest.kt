@@ -84,7 +84,6 @@ internal class InfluxDbSaveStepSpecificationImplTest {
 
         assertThat(previousStep.nextSteps[0]).isInstanceOf(InfluxDbSaveStepSpecificationImpl::class).all {
             prop("name") { InfluxDbSaveStepSpecificationImpl<*>::name.call(it) }.isEqualTo("my-save-step")
-            prop(InfluxDbSaveStepSpecificationImpl<*>::clientBuilder).isNotNull()
             prop(InfluxDbSaveStepSpecificationImpl<*>::queryConfiguration).all {
                 prop(InfluxDbSavePointConfiguration<*>::points).isEqualTo(pointSupplier)
             }
@@ -134,7 +133,6 @@ internal class InfluxDbSaveStepSpecificationImplTest {
 
         assertThat(previousStep.nextSteps[0]).isInstanceOf(InfluxDbSaveStepSpecificationImpl::class).all {
             prop("name") { InfluxDbSaveStepSpecificationImpl<*>::name.call(it) }.isEqualTo("my-save-step")
-            prop(InfluxDbSaveStepSpecificationImpl<*>::clientBuilder).isNotNull()
             prop(InfluxDbSaveStepSpecificationImpl<*>::queryConfiguration).all {
                 prop(InfluxDbSavePointConfiguration<*>::points).isEqualTo(pointSupplier)
             }

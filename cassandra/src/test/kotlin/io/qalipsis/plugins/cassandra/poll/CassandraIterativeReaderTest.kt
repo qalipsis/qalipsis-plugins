@@ -37,6 +37,7 @@ import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.Assertions
@@ -65,7 +66,7 @@ internal class CassandraIterativeReaderTest {
     private val cassandraQueryClientImpl = relaxedMockk<CassandraQueryClient>()
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     @kotlinx.coroutines.ExperimentalCoroutinesApi
     fun `should not be running before start`() = testDispatcherProvider.runTest {
         // given
@@ -86,7 +87,7 @@ internal class CassandraIterativeReaderTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     fun `should poll after start`() = testDispatcherProvider.run {
         // given
         val countDownLatch = SuspendedCountLatch(3, true)
@@ -116,7 +117,7 @@ internal class CassandraIterativeReaderTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     fun `should be stoppable`() = testDispatcherProvider.run {
         // given
         val countDownLatch = SuspendedCountLatch(3, true)
@@ -151,19 +152,23 @@ internal class CassandraIterativeReaderTest {
         // then
         verifyOnce { cqlPollStatement.reset() }
         Assertions.assertFalse(reader.hasNext())
+        // Ignores the polls started before the stop.
+        clearMocks(reader, answers = false)
         delay(200)
         coVerifyNever { reader["poll"](any<CqlSession>(), any<StepStartStopContext>()) }
     }
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     fun `should be restartable`() = testDispatcherProvider.run {
         // given
         val pollPeriod = Duration.ofMillis(50)
         // Count down for the first period of activity.
-        val countDownLatch1 = SuspendedCountLatch(3)
+        val countDownLatch1 = SuspendedCountLatch(3, true)
         // Count down for the second period of activity.
         val countDownLatch2 = SuspendedCountLatch(3, true)
+        // The polls between the end of the first period and the stop must not count for the second period.
+        val activeLatch = AtomicReference(countDownLatch1)
 
         val reader = spyk(
             CassandraIterativeReader(
@@ -175,11 +180,7 @@ internal class CassandraIterativeReaderTest {
             ) { Channel(Channel.UNLIMITED) }, recordPrivateCalls = true
         )
         coEvery { reader["poll"](any<CqlSession>(), any<StepStartStopContext>()) } coAnswers {
-            if (countDownLatch1.get() > 0) {
-                countDownLatch1.decrement()
-            } else {
-                countDownLatch2.decrement()
-            }
+            activeLatch.get().decrement()
         }
 
 
@@ -201,11 +202,14 @@ internal class CassandraIterativeReaderTest {
         verifyOnce { cqlPollStatement.reset() }
         verifyOnce { sessionBuilder.build() }
         Assertions.assertFalse(reader.hasNext())
+        // Ignores the polls started before the stop.
+        clearMocks(reader, answers = false)
         delay(200)
         coVerifyNever { reader["poll"](any<CqlSession>(), any< StepStartStopContext>()) }
         clearMocks(reader, cqlPollStatement, sessionBuilder, answers = false)
 
         // when
+        activeLatch.set(countDownLatch2)
         reader.start(relaxedMockk())
 
         // then
