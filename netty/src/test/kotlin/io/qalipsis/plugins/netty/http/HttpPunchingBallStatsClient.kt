@@ -28,6 +28,18 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
 /**
+ * Docker image aerisconsulting/http-punching-ball:1.0.1, pinned to its linux/amd64 variant: the binary of its arm64
+ * variant cannot run on arm64, so the amd64 variant is emulated on ARM hosts (Apple Silicon).
+ */
+internal object HttpPunchingBallImage {
+
+    const val NAME =
+        "aerisconsulting/http-punching-ball@sha256:1c840942c4ee049fc5c378cf65f45d958b529468901d3c5473aaaf2c5babfd0c"
+
+    const val PLATFORM = "linux/amd64"
+}
+
+/**
  * Client to work with stats of the Docker image aerisconsulting/http-punching-ball.
  */
 class HttpPunchingBallStatsClient(scheme: String = "http", host: String = "localhost", port: Int) {

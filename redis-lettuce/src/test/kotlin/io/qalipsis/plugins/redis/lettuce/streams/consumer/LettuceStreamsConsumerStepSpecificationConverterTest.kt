@@ -178,7 +178,7 @@ internal class LettuceStreamsConsumerStepSpecificationConverterTest :
                     prop("groupName").isEqualTo("group1")
                     prop("concurrency").isEqualTo(2)
                     prop("streamKey").isEqualTo("name2")
-                    prop("offset").isEqualTo(">")
+                    prop("offset").isEqualTo("$")
                     prop("connectionFactory").isNotNull()
                 }
                 prop("processor").isNotNull().isInstanceOf(NoopDatasourceObjectProcessor::class)
