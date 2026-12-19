@@ -24,6 +24,7 @@ import assertk.assertions.hasSize
 import assertk.assertions.index
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.prop
 import io.qalipsis.plugins.jakarta.Constants
 import io.qalipsis.test.coroutines.TestDispatcherProvider
@@ -291,6 +292,36 @@ internal class JakartaConsumerIterativeReaderIntegrationTest {
                 prop(TextMessage::getText).isEqualTo("test-startstop-message-3")
             }
         }
+    }
+
+    @Test
+    @Timeout(20)
+    internal fun `should commit the received messages with a transacted session`() = testDispatcherProvider.run {
+        // given
+        val producer = prepareQueueProducer("queue-transacted")
+        reader = JakartaConsumerIterativeReader(
+            "any",
+            queues = listOf("queue-transacted"),
+            queueConnectionFactory = { connectionFactory.createQueueConnection() },
+            topics = listOf(),
+            topicConnectionFactory = null,
+            sessionFactory = { it.createSession(true, Session.SESSION_TRANSACTED) }
+        )
+        reader.start(relaxedMockk())
+        sendMessage("test-transacted-message-1", producer)
+        sendMessage("test-transacted-message-2", producer)
+
+        // when
+        val received = listOf(reader.next(), reader.next())
+        reader.stop(relaxedMockk())
+
+        // then
+        assertThat(received.map { (it as TextMessage).text }.sorted())
+            .isEqualTo(listOf("test-transacted-message-1", "test-transacted-message-2"))
+        // The messages were committed and are not delivered again.
+        val consumer = producerSession.createConsumer(producerSession.createQueue("queue-transacted"))
+        assertThat(consumer.receive(1000)).isNull()
+        consumer.close()
     }
 
     companion object {

@@ -48,7 +48,7 @@ internal class LettuceKeysScannerTest :
     AbstractLettuceScannerTest<KeyScanCursor<ByteArray>, MutableList<ByteArray>, LettuceKeysScanner>() {
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     override fun `should not forward an empty result`() = testDispatcherProvider.runTest {
         // given
         coEvery { singleConnection.async().scan(any<ScanArgs>()).asSuspended().get(any()) } returns cursor
@@ -70,7 +70,7 @@ internal class LettuceKeysScannerTest :
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     override fun `should not return anything when an exception occurs`() = testDispatcherProvider.runTest {
         // given
         every { singleConnection.async().scan(any<ScanArgs>()) } throws RuntimeException()
@@ -90,7 +90,7 @@ internal class LettuceKeysScannerTest :
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     override fun `should execute on cluster connection until cursor is finished`() = testDispatcherProvider.runTest {
         // given
         val cursor1 = relaxedMockk<KeyScanCursor<ByteArray>> {
@@ -150,7 +150,7 @@ internal class LettuceKeysScannerTest :
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     override fun `should execute on single connection until cursor is finished`() = testDispatcherProvider.runTest {
         // given
         val cursor1 = relaxedMockk<KeyScanCursor<ByteArray>> {

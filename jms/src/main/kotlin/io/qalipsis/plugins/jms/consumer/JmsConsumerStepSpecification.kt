@@ -63,8 +63,10 @@ interface JmsConsumerSpecification<O> : UnicastSpecification,
     fun queues(vararg queues: String)
 
     /**
-     * Configuration of the metrics to apply, default to none.
+     * Has no effect: the meters of the step are enabled with [monitoring].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated("The metrics configuration is not used, use monitoring { meters = true }", ReplaceWith("monitoring { meters = true }"))
     fun metrics(metricsConfiguration: JmsConsumerMetricsConfiguration.() -> Unit)
 
     /**
@@ -105,6 +107,7 @@ internal class JmsConsumerStepSpecification<O : Any> internal constructor(
 
     internal val configuration = JmsConsumerConfiguration()
 
+    @Suppress("DEPRECATION")
     internal val metrics = JmsConsumerMetricsConfiguration()
 
     internal var monitoringConfig = StepMonitoringConfiguration().all()
@@ -137,6 +140,8 @@ internal class JmsConsumerStepSpecification<O : Any> internal constructor(
         this.monitoringConfig.monitoringConfig()
     }
 
+    @Suppress("DEPRECATION")
+    @Deprecated("The metrics configuration is not used, use monitoring { meters = true }")
     override fun metrics(
         metricsConfiguration: JmsConsumerMetricsConfiguration.() -> Unit
     ) {
@@ -193,6 +198,7 @@ internal data class JmsConsumerConfiguration(
  *
  * @author Alexander Sosnovsky
  */
+@Deprecated("The metrics configuration is not used, use the monitoring configuration")
 @Spec
 data class JmsConsumerMetricsConfiguration(
     var bytesCount: Boolean = false,

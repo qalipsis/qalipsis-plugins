@@ -271,4 +271,40 @@ internal abstract class AbstractMqttClientIntegrationTest(private val container:
             containsAll("1")
         }
     }
+
+    @Test
+    @Timeout(20)
+    internal fun `should retain a message published with qos level 2`() = testDispatcherProvider.run {
+        // given
+        val publisher = MqttClient(
+            MqttClientOptions(
+                connectionConfiguration = connectionConfiguration,
+                authentication = MqttAuthentication(),
+                clientId = "qos2-publisher",
+                protocolVersion = MqttVersion.MQTT_3_1_1
+            ), NativeTransportUtils.getEventLoopGroup()
+        )
+
+        // when
+        publisher.publish("topic/qos/2/retained", "retained".toByteArray(), true, MqttQoS.EXACTLY_ONCE.mqttNativeQoS)
+        publisher.close()
+
+        // then
+        client = MqttClient(
+            MqttClientOptions(
+                connectionConfiguration = connectionConfiguration,
+                authentication = MqttAuthentication(),
+                clientId = "qos2-retained-subscriber",
+                protocolVersion = MqttVersion.MQTT_3_1_1
+            ), NativeTransportUtils.getEventLoopGroup()
+        )
+        val consumedMessages = concurrentList<String>()
+        val latch = CountDownLatch(1)
+        client.subscribe(MqttSubscriber("topic/qos/2/retained", qoS = MqttQoS.AT_LEAST_ONCE.mqttNativeQoS) { message ->
+            consumedMessages.add(ByteBufUtil.getBytes(message.payload()).decodeToString())
+            latch.countDown()
+        })
+        latch.await()
+        assertThat(consumedMessages).containsAll("retained")
+    }
 }

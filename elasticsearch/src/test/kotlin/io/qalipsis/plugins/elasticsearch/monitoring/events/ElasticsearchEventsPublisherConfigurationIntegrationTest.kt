@@ -95,4 +95,21 @@ class ElasticsearchEventsPublisherConfigurationIntegrationTest {
         }
     }
 
+    @Nested
+    @MicronautTest(propertySources = ["classpath:application-elasticsearch.yml"])
+    inner class DefaultBatchSize {
+
+        @Inject
+        private lateinit var applicationContext: ApplicationContext
+
+        @Test
+        @Timeout(10)
+        internal fun `should have the same default batch size in the class and the configuration file`() {
+            val configuredBatchSize =
+                applicationContext.getProperty("events.export.elasticsearch.batch-size", Int::class.java).get()
+
+            assertThat(configuredBatchSize).isEqualTo(2000)
+            assertThat(ElasticsearchEventsConfiguration().batchSize).isEqualTo(configuredBatchSize)
+        }
+    }
 }

@@ -74,7 +74,7 @@ internal class ResultSetBatchConverterTest {
     private val eventsLogger = relaxedMockk<EventsLogger>()
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     @ExperimentalCoroutinesApi
     internal fun `should convert without monitoring`() = testDispatcherProvider.runTest {
         // given

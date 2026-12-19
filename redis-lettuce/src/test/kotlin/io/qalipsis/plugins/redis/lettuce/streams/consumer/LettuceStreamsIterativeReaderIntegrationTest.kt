@@ -123,6 +123,36 @@ internal class LettuceStreamsIterativeReaderIntegrationTest : AbstractRedisInteg
         }
     }
 
+    @Test
+    @Timeout(10)
+    internal fun `should create a missing group with the offset last consumed and consume the new messages`() =
+        testDispatcherProvider.run {
+            // given
+            val streamName = "test-last-consumed"
+            val reader = LettuceStreamsIterativeReader(
+                this,
+                testDispatcherProvider.io(),
+                connectionFactory,
+                "group-last-consumed",
+                2,
+                streamName,
+                LettuceStreamsConsumerOffset.LAST_CONSUMED.value,
+                relaxedMockk()
+            )
+
+            // when
+            reader.start(relaxedMockk())
+            val valuesInserted = insertValues(streamName, 5)
+            val received = mutableListOf<String>()
+            while (received.size < 5) {
+                received += reader.next().flatMap { it.body.values }.map { it.decodeToString() }
+            }
+            reader.stop(relaxedMockk())
+
+            // then
+            assertThat(received).containsExactlyInAnyOrder(*valuesInserted.toTypedArray())
+        }
+
     companion object {
 
         @JvmStatic
