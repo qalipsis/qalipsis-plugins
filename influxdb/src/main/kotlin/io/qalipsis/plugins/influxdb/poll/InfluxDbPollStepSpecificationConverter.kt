@@ -18,8 +18,6 @@
 
 package io.qalipsis.plugins.influxdb.poll
 
-import com.influxdb.client.InfluxDBClientOptions
-import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
 import io.qalipsis.api.Executors
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.events.EventsLogger
@@ -57,18 +55,7 @@ internal class InfluxDbPollStepSpecificationConverter(
         val stepId = spec.name
 
         val reader = InfluxDbIterativeReader(
-            clientFactory = {
-                InfluxDBClientKotlinFactory.create(
-                    InfluxDBClientOptions.builder()
-                        .url(spec.connectionConfiguration.url)
-                        .authenticate(
-                            spec.connectionConfiguration.user,
-                            spec.connectionConfiguration.password.toCharArray()
-                        )
-                        .org(spec.connectionConfiguration.org)
-                        .build()
-                )
-            },
+            clientFactory = spec.connectionConfiguration::createClient,
             coroutineScope = coroutineScope,
             pollStatement = InfluxDbPollStatement(spec.query),
             pollDelay = spec.pollPeriod,

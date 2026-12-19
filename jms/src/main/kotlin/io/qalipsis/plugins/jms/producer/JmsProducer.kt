@@ -65,6 +65,8 @@ internal class JmsProducer(
 
     private var producedRecordsCounter: Counter? = null
 
+    private var errorsCounter: Counter? = null
+
     /**
      * Prepares producer inside before execute.
      */
@@ -102,6 +104,7 @@ internal class JmsProducer(
                     Counter::count
                 )
             }
+            errorsCounter = counter(scenarioName, stepName, "$meterPrefix-produced-errors", metersTags)
         }
         running = true
         connection = connectionFactory()
@@ -124,21 +127,23 @@ internal class JmsProducer(
         eventsLogger?.debug("${eventPrefix}.producing.records", messages.size, tags = contextEventTags)
 
         var sentRecords = 0
+        val errors = mutableListOf<Exception>()
         messages.forEach { m ->
-           kotlin.runCatching {
+            try {
                 producers.computeIfAbsent(m.destination) { destination ->
                     session.createProducer(destination)
-                }.run {
-                    val message = converter.convert(m, session)
-                    send(message)
+                }.send(converter.convert(m, session))
 
-                    sentRecords++
-                    metersForCall.producedBytes += when (m.messageType) {
-                        JmsMessageType.TEXT -> "${m.value}".toByteArray().size
-                        JmsMessageType.BYTES -> (m.value as? ByteArray)?.size ?: 0
-                        else -> 0
-                    }
+                sentRecords++
+                metersForCall.producedBytes += when (m.messageType) {
+                    JmsMessageType.TEXT -> "${m.value}".toByteArray().size
+                    JmsMessageType.BYTES -> (m.value as? ByteArray)?.size ?: 0
+                    else -> 0
                 }
+            } catch (e: Exception) {
+                eventsLogger?.error("${eventPrefix}.produced.error", e, tags = contextEventTags)
+                errorsCounter?.increment()
+                errors += e
             }
         }
         eventsLogger?.info("${eventPrefix}.produced.records", sentRecords, tags = contextEventTags)
@@ -148,6 +153,9 @@ internal class JmsProducer(
         producedBytesCounter?.increment(metersForCall.producedBytes.toDouble())
         producedRecordsCounter?.increment(sentRecords.toDouble())
 
+        if (errors.isNotEmpty()) {
+            throw errors.first().also { first -> errors.drop(1).forEach(first::addSuppressed) }
+        }
         return metersForCall
     }
 
@@ -159,11 +167,14 @@ internal class JmsProducer(
             recordsToProduce = null
             producedBytesCounter = null
             producedRecordsCounter = null
+            errorsCounter = null
         }
         running = false
-        producers.forEach { it.value.close() }
+        producers.forEach { runCatching { it.value.close() } }
         producers.clear()
+        runCatching { session.close() }
         connection.stop()
+        connection.close()
     }
 
 }

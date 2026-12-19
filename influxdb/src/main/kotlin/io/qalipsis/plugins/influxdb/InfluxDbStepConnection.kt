@@ -18,6 +18,9 @@
 
 package io.qalipsis.plugins.influxdb
 
+import com.influxdb.client.InfluxDBClientOptions
+import com.influxdb.client.kotlin.InfluxDBClientKotlin
+import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
 import javax.validation.constraints.NotBlank
 
 /**
@@ -35,7 +38,7 @@ interface InfluxDbStepConnection {
     fun basic(user: String, password: String)
 
     /**
-     * When it is called, it sets the variable gzipEnabled of the specification to true, which will call influxDb.enableGzip() when creating the connection.
+     * Enables the GZIP compression of the requests to InfluxDB.
      */
     fun enableGzip()
 }
@@ -71,4 +74,20 @@ class InfluxDbStepConnectionImpl : InfluxDbStepConnection {
     override fun enableGzip() {
         this.gzipEnabled = true
     }
+
+    /**
+     * Creates a new client to InfluxDB, with the GZIP compression when [gzipEnabled] is true.
+     */
+    internal fun createClient(): InfluxDBClientKotlin =
+        InfluxDBClientKotlinFactory.create(
+            InfluxDBClientOptions.builder()
+                .url(url)
+                .authenticate(user, password.toCharArray())
+                .org(org)
+                .build()
+        ).apply {
+            if (gzipEnabled) {
+                enableGzip()
+            }
+        }
 }

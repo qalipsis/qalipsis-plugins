@@ -37,7 +37,6 @@ import io.qalipsis.api.lang.tryAndLog
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.plugins.netty.mqtt.pendingmessage.MqttPendingMessage
 import io.qalipsis.plugins.netty.mqtt.pendingmessage.MqttPublishReceivedPendingMessage
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.function.BiConsumer
 
@@ -282,9 +281,12 @@ internal class MqttMessageHandler : BiConsumer<ChannelHandlerContext, MqttMessag
 
     /**
      * Builds MQTT messages by [MqttMessageType] and [messageId].
+     *
+     * The fixed header of a PUBREL has the QoS 1 bits set, the brokers reject the packet otherwise.
      */
     private fun buildMessageByTypeAndId(type: MqttMessageType, messageId: Int): MqttMessage {
-        val fixedHeader = MqttFixedHeader(type, false, MqttQoS.AT_MOST_ONCE, false, 0)
+        val qos = if (type == MqttMessageType.PUBREL) MqttQoS.AT_LEAST_ONCE else MqttQoS.AT_MOST_ONCE
+        val fixedHeader = MqttFixedHeader(type, false, qos, false, 0)
         val variableHeader = MqttMessageIdVariableHeader.from(messageId)
 
         return MqttMessage(fixedHeader, variableHeader)
@@ -315,10 +317,12 @@ internal class MqttMessageHandler : BiConsumer<ChannelHandlerContext, MqttMessag
      * Closes the current channel.
      */
     fun close() {
-
-        val latch = CountDownLatch(pendingMessages.size)
-
-        latch.await(CLOSE_TIMEOUT, TimeUnit.SECONDS)
+        // Waits for the pending messages to be acknowledged before closing the channel, the connection to the
+        // broker may still be in progress, when the channel is not known yet.
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CLOSE_TIMEOUT)
+        while (pendingMessages.isNotEmpty() && channel?.isActive != false && System.nanoTime() < deadline) {
+            Thread.sleep(CLOSE_POLLING_PERIOD_MS)
+        }
         tryAndLog(log) { channel?.close() }
     }
 
@@ -331,5 +335,10 @@ internal class MqttMessageHandler : BiConsumer<ChannelHandlerContext, MqttMessag
          * Default timeout used to await for pending messages to be sent before closing the channel.
          */
         private const val CLOSE_TIMEOUT = 5L
+
+        /**
+         * Period to check whether all the pending messages were acknowledged, when closing the channel.
+         */
+        private const val CLOSE_POLLING_PERIOD_MS = 10L
     }
 }

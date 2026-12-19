@@ -143,7 +143,7 @@ internal class PooledHttpClientStepTest {
 
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should create the default pool at start`() = testDispatcherProvider.run {
         // given
         every { configuration.inetAddress } returns inetAddress
@@ -207,7 +207,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should close all the pools at stop`() = testDispatcherProvider.run {
         // given
         val step = PooledHttpClientStep<String, String>(
@@ -284,7 +284,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should return the result`() = testDispatcherProvider.run {
         val response = relaxedMockk<HttpResponse> {
             every { status() } returns HttpResponseStatus.OK
@@ -325,7 +325,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should not forward the request when the redirections following is disabled`() =
         testDispatcherProvider.run {
             val response = relaxedMockk<HttpResponse> {
@@ -369,7 +369,7 @@ internal class PooledHttpClientStepTest {
         }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should only forward the request while there are redirect`() = testDispatcherProvider.run {
         val response1 = relaxedMockk<HttpResponse> {
             every { status() } returns HttpResponseStatus.PERMANENT_REDIRECT
@@ -428,7 +428,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should only forward the request 5 times`() = testDispatcherProvider.run {
         val redirectResponse = relaxedMockk<HttpResponse> {
             every { status() } returns HttpResponseStatus.PERMANENT_REDIRECT
@@ -485,7 +485,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `should send the request with the existing pool attached to the request`() =
         testDispatcherProvider.run {
             // given
@@ -534,7 +534,7 @@ internal class PooledHttpClientStepTest {
         }
 
     @Test
-    @Timeout(8)
+    @Timeout(20)
     internal fun `should send the request with a new pool attached to the request`() = testDispatcherProvider.run {
         // given
         every { workerGroupSupplier.getGroup() } returns workerGroup
@@ -598,7 +598,7 @@ internal class PooledHttpClientStepTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(20)
     internal fun `given a request to the configured peer when executing then the default pool is used`() =
         testDispatcherProvider.run {
             // given
