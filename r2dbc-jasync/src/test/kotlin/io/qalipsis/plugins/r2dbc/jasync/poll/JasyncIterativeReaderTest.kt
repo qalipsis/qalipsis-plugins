@@ -31,6 +31,7 @@ import io.qalipsis.test.mockk.CleanMockkRecordedCalls
 import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.relaxedMockk
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.Assertions
@@ -143,6 +144,8 @@ internal class JasyncIterativeReaderTest {
 
         // then
         Assertions.assertFalse(reader.hasNext())
+        // Ignores the polls started before the stop.
+        clearMocks(reader, answers = false)
         delay(200)
         coVerifyNever { reader["poll"](any<SuspendingConnection>()) }
     }
@@ -152,9 +155,11 @@ internal class JasyncIterativeReaderTest {
     internal fun `should be restartable`() = testDispatcherProvider.run {
         // given
         // Count down for the first period of activity.
-        val countDownLatch1 = SuspendedCountLatch(3)
+        val countDownLatch1 = SuspendedCountLatch(3, true)
         // Count down for the second period of activity.
         val countDownLatch2 = SuspendedCountLatch(3, true)
+        // The polls between the end of the first period and the stop must not count for the second period.
+        val activeLatch = AtomicReference(countDownLatch1)
         val reader = spyk(
             JasyncIterativeReader(
                 this,
@@ -165,11 +170,7 @@ internal class JasyncIterativeReaderTest {
             ), recordPrivateCalls = true
         )
         coEvery { reader["poll"](any<SuspendingConnection>()) } coAnswers {
-            if (countDownLatch1.get() > 0) {
-                countDownLatch1.decrement()
-            } else {
-                countDownLatch2.decrement()
-            }
+            activeLatch.get().decrement()
         }
 
 
@@ -188,10 +189,13 @@ internal class JasyncIterativeReaderTest {
 
         // then
         Assertions.assertFalse(reader.hasNext())
+        // Ignores the polls started before the stop.
+        clearMocks(reader, answers = false)
         delay(200)
         coVerifyNever { reader["poll"](any<SuspendingConnection>()) }
 
         // when
+        activeLatch.set(countDownLatch2)
         reader.start(relaxedMockk())
 
         // then

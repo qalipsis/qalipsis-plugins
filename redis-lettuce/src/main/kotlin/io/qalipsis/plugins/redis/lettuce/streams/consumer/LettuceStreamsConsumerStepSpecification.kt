@@ -164,11 +164,29 @@ internal class LettuceStreamsConsumerStepSpecificationImpl :
 /**
  * Supported redis streams offset for a consumer group.
  *
+ * The offset only applies when the consumer group does not exist yet and is created; an existing group always
+ * goes on after its last consumed message.
+ *
+ * @property value the ID given to `XGROUP CREATE`
+ *
  * @author Gabriel Moraes
  */
 @Spec
 enum class LettuceStreamsConsumerOffset(internal val value: String) {
-    FROM_BEGINNING("0-0"), LAST_CONSUMED(">"), LATEST("$")
+    /**
+     * A new group starts with the first message of the stream.
+     */
+    FROM_BEGINNING("0-0"),
+
+    /**
+     * A new group has consumed nothing yet and starts with the messages added after its creation, like [LATEST].
+     */
+    LAST_CONSUMED("$"),
+
+    /**
+     * A new group starts with the messages added after its creation.
+     */
+    LATEST("$")
 }
 
 /**

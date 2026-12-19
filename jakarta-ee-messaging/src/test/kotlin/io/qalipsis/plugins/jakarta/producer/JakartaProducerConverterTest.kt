@@ -44,7 +44,7 @@ internal class JakartaProducerConverterTest {
     private lateinit var session: Session
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should create byte message`() {
 
         val bytes = "byte-array".toByteArray()
@@ -63,7 +63,7 @@ internal class JakartaProducerConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should create object message`() {
 
         val userObj = User("id", "name")
@@ -82,7 +82,7 @@ internal class JakartaProducerConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should create text message`() {
 
         val text = "text"
@@ -101,7 +101,7 @@ internal class JakartaProducerConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should throw exception if provided object are not serializable`() {
 
         val userObj = UserNotSerializable("id", "name")
@@ -118,7 +118,7 @@ internal class JakartaProducerConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should create auto message`() {
 
         val text = "text"

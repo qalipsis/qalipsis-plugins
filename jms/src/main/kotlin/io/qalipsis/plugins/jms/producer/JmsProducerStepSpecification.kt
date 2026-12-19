@@ -51,8 +51,10 @@ interface JmsProducerStepSpecification<I> :
     fun records(recordsFactory: suspend (ctx: StepContext<*, *>, input: I) -> List<JmsProducerRecord>)
 
     /**
-     * Configures the metrics of the step.
+     * Has no effect: the meters of the step are enabled with [monitoring].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated("The metrics configuration is not used, use monitoring { meters = true }", ReplaceWith("monitoring { meters = true }"))
     fun metrics(metricsConfiguration: JmsProducerMetricsConfiguration.() -> Unit)
 
     /**
@@ -77,6 +79,7 @@ internal class JmsProducerStepSpecificationImpl<I> :
     internal var recordsFactory: suspend (ctx: StepContext<*, *>, input: I) -> List<JmsProducerRecord> =
         { _, _ -> listOf() }
 
+    @Suppress("DEPRECATION")
     internal val metrics = JmsProducerMetricsConfiguration()
     internal var monitoringConfig = StepMonitoringConfiguration().all()
 
@@ -88,6 +91,8 @@ internal class JmsProducerStepSpecificationImpl<I> :
         this.recordsFactory = recordsFactory
     }
 
+    @Suppress("DEPRECATION")
+    @Deprecated("The metrics configuration is not used, use monitoring { meters = true }")
     override fun metrics(metricsConfiguration: JmsProducerMetricsConfiguration.() -> Unit) {
         metrics.metricsConfiguration()
     }
@@ -106,6 +111,7 @@ internal class JmsProducerStepSpecificationImpl<I> :
  *
  * @author Alexander Sosnovsky
  */
+@Deprecated("The metrics configuration is not used, use the monitoring configuration")
 @Spec
 data class JmsProducerMetricsConfiguration(
     var bytesCount: Boolean = false,
