@@ -94,12 +94,12 @@ class Http2ScenarioIntegrationTest {
 
         @Container
         @JvmStatic
-        val container = GenericContainer<Nothing>("aerisconsulting/http-punching-ball:1.0.1").apply {
+        val container = GenericContainer<Nothing>(HttpPunchingBallImage.NAME).apply {
             withCommand("--https")
             withExposedPorts(8080, 8443)
             withCreateContainerCmdModifier { cmd ->
                 cmd
-                    //.withPlatform("linux/amd64")
+                    .withPlatform(HttpPunchingBallImage.PLATFORM)
                     .hostConfig!!
                     .withMemory(128 * 512.0.pow(2).toLong())
                     .withCpuCount(2)

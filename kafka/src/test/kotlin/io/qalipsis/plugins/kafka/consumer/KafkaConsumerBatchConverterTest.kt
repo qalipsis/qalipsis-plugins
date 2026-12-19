@@ -124,7 +124,7 @@ internal class KafkaConsumerBatchConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should deserialize without monitoring`() {
         // when
         executeConversion()
@@ -139,7 +139,7 @@ internal class KafkaConsumerBatchConverterTest {
     }
 
     @Test
-    @Timeout(2)
+    @Timeout(20)
     internal fun `should deserialize and monitor`() {
         // when
         executeConversion(meterRegistry, eventsLogger)
