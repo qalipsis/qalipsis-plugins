@@ -25,10 +25,12 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.gte
+import com.mongodb.client.model.Filters.lte
 import io.mockk.spyk
 import io.qalipsis.plugins.mongodb.Sorting
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.assertk.typedProp
+import org.bson.BsonInt32
 import org.bson.BsonString
 import org.bson.BsonValue
 import org.bson.Document
@@ -127,6 +129,46 @@ internal class MongoDbPollStatementTest {
 
         // then
         assertThat(filterForFirstRequest).isEqualTo(initialFindClause.toBsonDocument())
+    }
+
+    @Test
+    fun `given an ascending tie-breaker when polling again then the documents from the last value on are selected`() {
+        // given
+        val pollStatement = MongoDbPollStatement(
+            databaseName = "any",
+            collectionName = "any",
+            findClause = and(gte("field", "some value")),
+            sortClauseValues = linkedMapOf("one" to Sorting.ASC, "two" to Sorting.DESC),
+            tieBreakerName = "one"
+        )
+        pollStatement.saveTieBreakerValueForNextPoll(Document().append("one", 12))
+
+        // when
+        val filter = pollStatement.filter
+
+        // then
+        assertThat(filter.toBsonDocument()).isEqualTo(
+            and(and(gte("field", "some value")).toBsonDocument(), gte("one", BsonInt32(12))).toBsonDocument()
+        )
+    }
+
+    @Test
+    fun `given a descending tie-breaker and no find clause when polling again then the documents up to the last value are selected`() {
+        // given
+        val pollStatement = MongoDbPollStatement(
+            databaseName = "any",
+            collectionName = "any",
+            findClause = Document(),
+            sortClauseValues = linkedMapOf("one" to Sorting.DESC),
+            tieBreakerName = "one"
+        )
+        pollStatement.saveTieBreakerValueForNextPoll(Document().append("one", 12))
+
+        // when
+        val filter = pollStatement.filter
+
+        // then
+        assertThat(filter.toBsonDocument()).isEqualTo(lte("one", BsonInt32(12)).toBsonDocument())
     }
 
     @Test
