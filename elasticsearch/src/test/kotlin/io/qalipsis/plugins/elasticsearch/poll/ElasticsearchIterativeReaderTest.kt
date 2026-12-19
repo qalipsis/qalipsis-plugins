@@ -37,6 +37,7 @@ import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import org.elasticsearch.client.RestClient
@@ -256,9 +257,11 @@ internal class ElasticsearchIterativeReaderTest {
     internal fun `should be restartable`() = testDispatcherProvider.run {
         // given
         // Count down for the first period of activity.
-        val countDownLatch1 = SuspendedCountLatch(3)
+        val countDownLatch1 = SuspendedCountLatch(3, true)
         // Count down for the second period of activity.
         val countDownLatch2 = SuspendedCountLatch(3, true)
+        // The polls between the end of the first period and the stop must not count for the second period.
+        val activeLatch = AtomicReference(countDownLatch1)
         val tags = emptyMap<String, String>()
         every { stepStartStopContext.toMetersTags() } returns tags
         every { stepStartStopContext.scenarioName } returns "scenario-name"
@@ -287,11 +290,7 @@ internal class ElasticsearchIterativeReaderTest {
             )
         )
         coEvery { reader.coInvokeInvisible<Unit>("poll", any<RestClient>()) } coAnswers {
-            if (countDownLatch1.get() > 0) {
-                countDownLatch1.decrement()
-            } else {
-                countDownLatch2.decrement()
-            }
+            activeLatch.get().decrement()
         }
 
         // when
@@ -312,6 +311,7 @@ internal class ElasticsearchIterativeReaderTest {
         clearMocks(reader, elasticPollStatement, answers = false)
 
         // when
+        activeLatch.set(countDownLatch2)
         reader.start(stepStartStopContext)
 
         // then

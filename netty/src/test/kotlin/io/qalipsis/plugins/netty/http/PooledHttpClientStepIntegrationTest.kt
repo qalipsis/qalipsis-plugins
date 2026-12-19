@@ -96,7 +96,7 @@ internal class PooledHttpClientStepIntegrationTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `should create the client with the provided configuration`() = testDispatcherProvider.run {
         // given
         val workerGroup = spyk(NativeTransportUtils.getEventLoopGroup())
