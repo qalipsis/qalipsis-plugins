@@ -18,8 +18,6 @@
 
 package io.qalipsis.plugins.influxdb.search
 
-import com.influxdb.client.InfluxDBClientOptions
-import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.events.EventsLogger
@@ -54,18 +52,7 @@ internal class InfluxDbSearchStepSpecificationConverter(
             id = stepId,
             retryPolicy = spec.retryPolicy,
             influxDbQueryClient = InfluxDbQueryClientImpl(
-                clientFactory = {
-                    InfluxDBClientKotlinFactory.create(
-                        InfluxDBClientOptions.builder()
-                            .url(spec.connectionConfig.url)
-                            .authenticate(
-                                spec.connectionConfig.user,
-                                spec.connectionConfig.password.toCharArray()
-                            )
-                            .org(spec.connectionConfig.org)
-                            .build()
-                    )
-                },
+                clientFactory = spec.connectionConfig::createClient,
                 eventsLogger = supplyIf(spec.monitoringConfig.events) { eventsLogger },
                 meterRegistry = supplyIf(spec.monitoringConfig.meters) { meterRegistry }
             ),

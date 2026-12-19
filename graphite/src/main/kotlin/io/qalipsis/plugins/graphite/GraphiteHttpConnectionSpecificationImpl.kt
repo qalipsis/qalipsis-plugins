@@ -25,7 +25,7 @@ import io.qalipsis.plugins.graphite.search.GraphiteHttpConnectionSpecification
  */
 internal class GraphiteHttpConnectionSpecificationImpl : GraphiteHttpConnectionSpecification {
 
-    var url: String = "http://127.0.0.1:8086"
+    var url: String = "http://127.0.0.1:8080/render"
 
     var username: String = ""
 

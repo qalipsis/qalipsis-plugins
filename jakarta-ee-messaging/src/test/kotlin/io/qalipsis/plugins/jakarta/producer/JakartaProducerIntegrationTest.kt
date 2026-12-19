@@ -294,6 +294,46 @@ internal class JakartaProducerIntegrationTest {
     }
 
 
+    @Timeout(10)
+    @Test
+    internal fun `should produce the data with a transacted session`(): Unit = testDispatcherProvider.run {
+        // given
+        val connection = connectionFactory.createConnection()
+        val produceClient = JakartaProducer(
+            stepName = "step1",
+            connectionFactory = { connection },
+            sessionFactory = { connection.createSession(true, Session.SESSION_TRANSACTED) },
+            converter = JakartaProducerConverter(),
+            producersCount = 1,
+            null,
+            null,
+        )
+        produceClient.start(relaxedMockk {
+            every { stepName } returns "step-name"
+        })
+
+        // when
+        val result = produceClient.execute(
+            listOf(
+                JakartaProducerRecord(
+                    destination = Queue("queue-transacted"),
+                    messageType = JakartaMessageType.TEXT,
+                    value = "hello-transacted"
+                )
+            ),
+            emptyMap()
+        )
+        produceClient.stop()
+
+        // then
+        assertThat(result).prop(JakartaProducerMeters::producedRecords).isEqualTo(1)
+        val queueConsumer = consumerSession.createConsumer(consumerSession.createQueue("queue-transacted"))
+        val message = queueConsumer.receive(5000)
+        queueConsumer.close()
+        assertThat(message).isInstanceOf(TextMessage::class).transform("text") { it.text }
+            .isEqualTo("hello-transacted")
+    }
+
     companion object {
 
         @Container

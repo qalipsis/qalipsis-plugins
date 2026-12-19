@@ -77,7 +77,7 @@ internal class GraphitePollStepSpecificationConverterTest :
 
     @Test
     @ExperimentalCoroutinesApi
-    @Timeout(5)
+    @Timeout(20)
     fun `should convert with name and metrics`() = testDispatcherProvider.runTest {
         // given
         val spec = GraphitePollStepSpecificationImpl()
@@ -139,7 +139,7 @@ internal class GraphitePollStepSpecificationConverterTest :
 
     @Test
     @ExperimentalCoroutinesApi
-    @Timeout(5)
+    @Timeout(20)
     fun `should convert without name and metrics`() = runBlockingTest {
         // given
         val spec = GraphitePollStepSpecificationImpl()

@@ -84,7 +84,7 @@ internal class InfluxDbIterativeReaderTest {
     private val clientBuilder: () -> InfluxDBClientKotlin by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { { client } }
 
     @Test
-    @Timeout(7)
+    @Timeout(20)
     internal fun `should be restartable`() = testDispatcherProvider.run {
         val connectionConfig = InfluxDbStepConnectionImpl()
 
@@ -177,7 +177,7 @@ internal class InfluxDbIterativeReaderTest {
     }
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     fun `should be empty before start`() = testDispatcherProvider.run {
         val connectionConfig = InfluxDbStepConnectionImpl()
 

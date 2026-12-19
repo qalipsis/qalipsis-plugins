@@ -18,9 +18,6 @@
 
 package io.qalipsis.plugins.influxdb.save
 
-import com.influxdb.client.InfluxDBClientOptions
-import com.influxdb.client.kotlin.InfluxDBClientKotlin
-import com.influxdb.client.kotlin.InfluxDBClientKotlinFactory
 import com.influxdb.client.write.Point
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.context.StepContext
@@ -70,26 +67,12 @@ internal class InfluxDbSaveStepSpecificationImpl<I> :
 
     internal var connectionConfig = InfluxDbStepConnectionImpl()
 
-    internal lateinit var clientBuilder: (() -> InfluxDBClientKotlin)
-
     internal var queryConfiguration = InfluxDbSavePointConfiguration<I>()
 
     internal var monitoringConfig = StepMonitoringConfiguration().all()
 
     override fun connect(connectionConfiguration: InfluxDbStepConnectionImpl.() -> Unit) {
-        connectionConfig.connectionConfiguration();
-        clientBuilder = {
-            InfluxDBClientKotlinFactory.create(
-                InfluxDBClientOptions.builder()
-                    .url(connectionConfig.url)
-                    .authenticate(
-                        connectionConfig.user,
-                        connectionConfig.password.toCharArray()
-                    )
-                    .org(connectionConfig.org)
-                    .build()
-            )
-        }
+        connectionConfig.connectionConfiguration()
     }
 
     override fun query(queryConfiguration: InfluxDbSavePointConfiguration<I>.() -> Unit) {
