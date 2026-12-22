@@ -76,6 +76,7 @@ dependencies {
         // API modules.
         api("io.qalipsis:qalipsis-api-processors:$ossVersion")
         api("io.qalipsis:qalipsis-api-common:$ossVersion")
+        api("io.qalipsis:qalipsis-api-scenario-descriptor:$ossVersion")
         api("io.qalipsis:qalipsis-api-dev:$ossVersion")
         api("io.qalipsis:qalipsis-api-dsl:$ossVersion")
         api("io.qalipsis:qalipsis-test:$ossVersion")
