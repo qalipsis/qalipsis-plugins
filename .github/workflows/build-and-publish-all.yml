@@ -25,13 +25,6 @@ jobs:
       module-dir: graphite
     secrets: inherit
 
-  http:
-    uses: ./.github/workflows/_build-and-publish.yml
-    with:
-      module: qalipsis-plugin-http
-      module-dir: http
-    secrets: inherit
-
   influxdb:
     uses: ./.github/workflows/_build-and-publish.yml
     with:
@@ -86,13 +79,6 @@ jobs:
     with:
       module: qalipsis-plugin-netty
       module-dir: netty
-    secrets: inherit
-
-  r2dbc-jasync:
-    uses: ./.github/workflows/_build-and-publish.yml
-    with:
-      module: qalipsis-plugin-r2dbc-jasync
-      module-dir: r2dbc-jasync
     secrets: inherit
 
   rabbitmq:

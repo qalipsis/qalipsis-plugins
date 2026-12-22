@@ -17,7 +17,6 @@ jobs:
           - cassandra
           - elasticsearch
           - graphite
-          - http
           - influxdb
           - jackson
           - jakarta-ee-messaging
@@ -26,7 +25,6 @@ jobs:
           - mail
           - mongodb
           - netty
-          - r2dbc-jasync
           - rabbitmq
           - redis-lettuce
           - slack

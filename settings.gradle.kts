@@ -35,8 +35,6 @@ project(":qalipsis-plugin-elasticsearch").projectDir = file("elasticsearch")
 include("qalipsis-plugin-graphite")
 project(":qalipsis-plugin-graphite").projectDir = file("graphite")
 
-include("qalipsis-plugin-http")
-project(":qalipsis-plugin-http").projectDir = file("http")
 
 include("qalipsis-plugin-influxdb")
 project(":qalipsis-plugin-influxdb").projectDir = file("influxdb")
@@ -62,8 +60,6 @@ project(":qalipsis-plugin-mongodb").projectDir = file("mongodb")
 include("qalipsis-plugin-netty")
 project(":qalipsis-plugin-netty").projectDir = file("netty")
 
-include("qalipsis-plugin-r2dbc-jasync")
-project(":qalipsis-plugin-r2dbc-jasync").projectDir = file("r2dbc-jasync")
 
 include("qalipsis-plugin-rabbitmq")
 project(":qalipsis-plugin-rabbitmq").projectDir = file("rabbitmq")
