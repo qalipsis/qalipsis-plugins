@@ -561,6 +561,25 @@ internal abstract class AbstractEventQueryGeneratorIntegrationTest : TestPropert
             }
 
         @Test
+        internal fun `should not interpret the name of a tag as SQL`() =
+            testDispatcherProvider.run {
+                // given
+                val query = eventQueryGenerator.prepareQueries(
+                    "tenant-1", QueryDescription(
+                        QueryClause(
+                            "x' IS NULL OR events.tenant <> '' OR events.tags->>'x",
+                            QueryClauseOperator.IS,
+                            "a"
+                        )
+                    )
+                )
+                val result = executeSelect(this, query, Instant.EPOCH, start + Duration.ofHours(3))
+
+                // then
+                assertThat(result.elements).isEmpty()
+            }
+
+        @Test
         internal fun `should fetch the numbers with the equal numeric number`() =
             testDispatcherProvider.run {
                 // given
@@ -1350,6 +1369,20 @@ internal abstract class AbstractEventQueryGeneratorIntegrationTest : TestPropert
                 // given
                 val aggregationQuery = QueryDescription(
                     QueryClause("name", QueryClauseOperator.IS, "my-event-1")
+                )
+                val query = eventQueryGenerator.prepareQueries("other-tenant", aggregationQuery)
+                val result = executeAggregation(query, start, latestTimestamp - timeStep)
+
+                // then
+                assertThat(result).isEmpty()
+            }
+
+        @Test
+        internal fun `should not interpret the name of a tag as SQL when aggregating`() =
+            testDispatcherProvider.run {
+                // given
+                val aggregationQuery = QueryDescription(
+                    QueryClause("x' IS NULL OR events.tenant <> '' OR events.tags->>'x", QueryClauseOperator.IS, "a")
                 )
                 val query = eventQueryGenerator.prepareQueries("other-tenant", aggregationQuery)
                 val result = executeAggregation(query, start, latestTimestamp - timeStep)

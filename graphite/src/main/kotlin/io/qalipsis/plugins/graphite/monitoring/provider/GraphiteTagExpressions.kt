@@ -51,6 +51,8 @@ internal object GraphiteTagExpressions {
 
     private const val DOUBLE_QUOTE = '"'
 
+    private const val BACKSLASH = '\\'
+
     /**
      * Applies the same transformation to a value as the encoders of the write path.
      */
@@ -105,6 +107,17 @@ internal object GraphiteTagExpressions {
      * Quotes the expression as a string argument of a Graphite function.
      */
     fun quote(expression: String): String = when {
+        // In the grammar of Graphite, a backslash escapes the next character. Inside the quotes, it can only escape
+        // a character of the expression itself (the expression contains no quote of the kind wrapping it), except
+        // at the end: there, it would escape the closing quote, which no longer ends the string. The string then
+        // runs into the next arguments, the restriction to the tenant included, and a `)` in the filter can close
+        // the function before them.
+        // Backslashes pair from left to right: `\\` is a literal backslash and leaves the closing quote intact.
+        // Only an odd count of trailing backslashes leaves the last one unpaired, so that it escapes the quote:
+        // `value\\` (2) is safe, `value\` (1) and `value\\\` (3) are not.
+        expression.takeLastWhile { it == BACKSLASH }.length % 2 != 0 ->
+            throw IllegalArgumentException("An expression cannot end with a backslash: $expression")
+
         SINGLE_QUOTE !in expression -> "$SINGLE_QUOTE$expression$SINGLE_QUOTE"
         DOUBLE_QUOTE !in expression -> "$DOUBLE_QUOTE$expression$DOUBLE_QUOTE"
         else -> throw IllegalArgumentException("A value cannot contain both single and double quotes: $expression")

@@ -130,6 +130,14 @@ internal class GraphiteEventQueryGeneratorTest {
     }
 
     @Test
+    internal fun `given a value ending with a backslash when preparing the query then it fails instead of escaping the tenant`() {
+        // Before the fix, this filter closed seriesByTag before the expressions of the tenant and campaigns.
+        assertThrows<IllegalArgumentException> {
+            generator.prepareQuery("my-tenant", QueryDescription(QueryClause(")", QueryClauseOperator.IS_NOT, "a\\")))
+        }
+    }
+
+    @Test
     internal fun `given a non numeric value for the numeric field when preparing the query then it fails`() {
         assertThrows<IllegalArgumentException> {
             generator.prepareQuery(null, QueryDescription(QueryClause("number", QueryClauseOperator.IS, "abc")))
