@@ -342,6 +342,42 @@ internal abstract class AbstractMeterQueryGeneratorIntegrationTest : TestPropert
             }
 
         @Test
+        internal fun `should not interpret the names of a tag or percentile as SQL`() =
+            testDispatcherProvider.run {
+                listOf(
+                    "x' IS NULL OR meters.tenant <> '' OR meters.tags->>'x",
+                    "percentile_99' IS NULL OR meters.tenant <> '' OR meters.tags->>'x"
+                ).forEach { injectedName ->
+                    // given
+                    val query = meterQueryGenerator.prepareQueries(
+                        "tenant-1", QueryDescription(QueryClause(injectedName, QueryClauseOperator.IS, "a"))
+                    )
+                    val result = executeSelect(
+                        coroutineScope = this,
+                        query = query,
+                        start = Instant.EPOCH,
+                        end = start + Duration.ofHours(3)
+                    )
+
+                    // then
+                    assertThat(result.elements).isEmpty()
+                }
+            }
+
+        @Test
+        internal fun `should deny an invalid percentile field`() {
+            assertThrows<IllegalArgumentException> {
+                meterQueryGenerator.prepareQueries(
+                    "tenant-1",
+                    QueryDescription(
+                        filters = emptyList(),
+                        fieldName = "percentile_99')::decimal FROM pg_catalog.pg_user --"
+                    )
+                )
+            }
+        }
+
+        @Test
         internal fun `should fetch the values in the expected tenant`() =
             testDispatcherProvider.run {
                 // given
@@ -1454,6 +1490,23 @@ internal abstract class AbstractMeterQueryGeneratorIntegrationTest : TestPropert
 
                 // then
                 assertThat(result).isEmpty()
+            }
+
+        @Test
+        internal fun `should not interpret the names of a tag or percentile as SQL when aggregating`() =
+            testDispatcherProvider.run {
+                listOf(
+                    "x' IS NULL OR meters.tenant <> '' OR meters.tags->>'x",
+                    "percentile_99' IS NULL OR meters.tenant <> '' OR meters.tags->>'x"
+                ).forEach { injectedName ->
+                    // given
+                    val aggregationQuery = QueryDescription(QueryClause(injectedName, QueryClauseOperator.IS, "a"))
+                    val query = meterQueryGenerator.prepareQueries("other-tenant", aggregationQuery)
+                    val result = executeAggregation(query, start, latestTimestamp - timeStep, zones = setOf("zone-a"))
+
+                    // then
+                    assertThat(result).isEmpty()
+                }
             }
 
         @Test
