@@ -216,7 +216,11 @@ internal abstract class AbstractQueryGenerator(
                     clause.name.startsWith("tags.") -> clause.name.substringAfter("tags.")
                     else -> clause.name
                 }
-                sql.append(""" AND ${databaseTable}.tags->>'${clauseName}'""")
+                sql.append(
+                    """ AND ${databaseTable}.tags->>${
+                        bindTagKey(clauseName, boundParametersCollector, nextIdentifierIndexSupplier())
+                    }"""
+                )
                 sql.append(
                     """ ${
                         convertComparator(
@@ -230,6 +234,23 @@ internal abstract class AbstractQueryGenerator(
                 )
             }
         }
+    }
+
+    /**
+     * Binds the key of a tag as a parameter of the statement, so that it is never interpreted as SQL,
+     * and returns the right operand to use with the operator `->>`.
+     */
+    protected fun bindTagKey(
+        tagKey: String,
+        boundParametersCollector: (key: String, SerializableBoundParameter) -> Unit,
+        nextIdentifierIndex: Int,
+    ): String {
+        val bindingParam = "$${nextIdentifierIndex}"
+        boundParametersCollector(
+            bindingParam,
+            SerializableBoundParameter(tagKey, SerializableBoundParameter.Type.STRING, bindingParam)
+        )
+        return "$bindingParam::text"
     }
 
     protected fun convertComparator(

@@ -73,6 +73,21 @@ internal class GraphiteTagExpressionsTest {
     }
 
     @Test
+    internal fun `given an expression ending with an unpaired backslash when quoting then it fails`() {
+        assertThrows<IllegalArgumentException> {
+            GraphiteTagExpressions.quote(GraphiteTagExpressions.isEqualTo("key", "value\\"))
+        }
+        assertThrows<IllegalArgumentException> { GraphiteTagExpressions.quote("key=value\\\\\\") }
+    }
+
+    @Test
+    internal fun `given an expression with paired or regex-escaped backslashes when quoting then it is quoted`() {
+        assertThat(GraphiteTagExpressions.quote("key=value\\\\")).isEqualTo("'key=value\\\\'")
+        assertThat(GraphiteTagExpressions.quote(GraphiteTagExpressions.isIn("key", listOf("value\\"))))
+            .isEqualTo("'key=~^(value\\\\)\$'")
+    }
+
+    @Test
     internal fun `given no value when building a regex expression then it fails`() {
         assertThrows<IllegalArgumentException> { GraphiteTagExpressions.isIn("tag", emptyList()) }
     }

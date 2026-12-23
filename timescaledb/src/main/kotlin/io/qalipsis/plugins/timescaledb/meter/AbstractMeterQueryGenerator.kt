@@ -104,7 +104,11 @@ internal abstract class AbstractMeterQueryGenerator : AbstractQueryGenerator(
                         clause.name.startsWith("tags.") -> clause.name.substringAfter("tags.")
                         else -> clause.name
                     }
-                    sql.append(""" AND meters.tags->>'${tagKey}'""")
+                    sql.append(
+                        """ AND meters.tags->>${
+                            bindTagKey(tagKey, boundParametersCollector, nextIdentifierIndexSupplier())
+                        }"""
+                    )
                     sql.append(
                         """ ${
                             convertComparator(
@@ -142,7 +146,11 @@ internal abstract class AbstractMeterQueryGenerator : AbstractQueryGenerator(
         sql.append(" ORDER BY meters.campaign, meters.timestamp")
     }
 
-    private fun isOtherField(name: String): Boolean = name in OTHER_FIELDS || name.startsWith("percentile_")
+    /**
+     * The names of the fields of the `other` JSONB column are written into the SQL statements,
+     * they are therefore strictly validated.
+     */
+    private fun isOtherField(name: String): Boolean = name in OTHER_FIELDS || PERCENTILE_FIELD.matches(name)
 
     companion object {
         /**
@@ -155,6 +163,11 @@ internal abstract class AbstractMeterQueryGenerator : AbstractQueryGenerator(
          * Percentile fields (percentile_*) are also stored there but matched by prefix.
          */
         private val OTHER_FIELDS = setOf("active_tasks", "duration_nano")
+
+        /**
+         * Name of a percentile field stored in the `other` JSONB column, such as `percentile_99.0` or `percentile_99.9`.
+         */
+        private val PERCENTILE_FIELD = Regex("""percentile_\d{1,3}(\.\d{1,6})?""")
 
         /**
          * List of fields that can be used for aggregation and filters.
