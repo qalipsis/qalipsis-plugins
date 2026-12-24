@@ -34,6 +34,7 @@ import jakarta.inject.Singleton
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import reactor.core.publisher.Flux
+import java.time.Instant
 
 /**
  * Implementation of [AbstractDataProvider] for the meters in TimescaleDB.
@@ -73,8 +74,20 @@ internal class TimescaledbMeterDataProvider(
     ): Collection<String> {
         val cachedNames =
             if (campaignKey.isNullOrBlank()) statsRepository.findNames(tenant, filters, size) else emptyList()
-        return cachedNames.ifEmpty { super.searchNames(tenant, campaignKey, filters, size) }
+        return cachedNames.ifEmpty { super<AbstractDataProvider>.searchNames(tenant, campaignKey, filters, size) }
     }
+
+    /**
+     * Searches the names of the meters of the campaign in the database, the cache of the names not being by campaign.
+     */
+    override suspend fun searchNames(
+        tenant: String,
+        campaignKey: String,
+        start: Instant,
+        end: Instant,
+        filters: Collection<String>,
+        size: Int,
+    ): Collection<String> = searchNamesInPeriod(tenant, campaignKey, start, end, filters, size)
 
     /**
      * Returns the fields known to carry values for the given meter name, or for any meter of the tenant when

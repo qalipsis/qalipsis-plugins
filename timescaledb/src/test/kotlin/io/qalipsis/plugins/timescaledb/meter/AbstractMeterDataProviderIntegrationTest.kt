@@ -50,6 +50,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.testcontainers.junit.jupiter.Testcontainers
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import java.time.Duration
 
 @Testcontainers
 @MicronautTest(environments = ["timescaledb", "head"], startApplication = false, transactional = false)
@@ -350,6 +351,45 @@ internal abstract class AbstractMeterDataProviderIntegrationTest : TestPropertyP
         }
     }
 
+
+
+    @Test
+    @Timeout(10)
+    internal fun `should list the names of the campaign in its period only`() = testDispatcherProvider.run {
+        // given
+        val now = Instant.now()
+        val before = now - Duration.ofDays(3)
+        timescaledbMeasurementPublisher.doPublish(
+            listOf(
+                campaignMeter("in-period", "campaign-1", now),
+                campaignMeter("out-of-period", "campaign-1", before),
+                campaignMeter("other-campaign", "campaign-2", now),
+            )
+        )
+
+        // when
+        val namesInPeriod = meterDataProvider.searchNames(
+            "tenant-1", "campaign-1", now - Duration.ofHours(1), now + Duration.ofHours(1), emptySet(), 10
+        )
+
+        // then
+        assertThat(namesInPeriod.toList()).containsExactly("in-period")
+
+        // when
+        val allNames = meterDataProvider.searchNames("tenant-1", "campaign-1", emptySet(), 10)
+
+        // then
+        assertThat(allNames.toList()).containsExactly("in-period", "out-of-period")
+    }
+
+    private fun campaignMeter(name: String, campaign: String, timestamp: Instant) = TimescaledbMeter(
+        name,
+        timestamp = Timestamp.from(timestamp),
+        type = "gauge",
+        tenant = "tenant-1",
+        campaign = campaign,
+        tags = null
+    )
 
     @Test
     @Timeout(20)
