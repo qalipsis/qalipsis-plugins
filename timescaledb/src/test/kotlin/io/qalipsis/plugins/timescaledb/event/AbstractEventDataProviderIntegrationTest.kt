@@ -56,6 +56,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.testcontainers.junit.jupiter.Testcontainers
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import assertk.assertions.containsExactly
 
 @Testcontainers
 @MicronautTest(environments = ["timescaledb", "head"], startApplication = false, transactional = false)
@@ -249,6 +250,38 @@ internal abstract class AbstractEventDataProviderIntegrationTest : TestPropertyP
         }
     }
 
+
+
+    @Test
+    @Timeout(10)
+    internal fun `should list the names of the campaign in its period only`() = testDispatcherProvider.run {
+        // given
+        val now = Instant.now()
+        val before = now - Duration.ofDays(3)
+        publisher.doPerformPublish(
+            listOf(
+                Event("in-period", EventLevel.INFO, tags = campaignTags("campaign-1"), timestamp = now),
+                Event("out-of-period", EventLevel.INFO, tags = campaignTags("campaign-1"), timestamp = before),
+                Event("other-campaign", EventLevel.INFO, tags = campaignTags("campaign-2"), timestamp = now),
+            )
+        )
+
+        // when
+        val namesInPeriod = eventDataProvider.searchNames(
+            "tenant-1", "campaign-1", now - Duration.ofHours(1), now + Duration.ofHours(1), emptySet(), 10
+        )
+
+        // then
+        assertThat(namesInPeriod.toList()).containsExactly("in-period")
+
+        // when
+        val allNames = eventDataProvider.searchNames("tenant-1", "campaign-1", emptySet(), 10)
+
+        // then
+        assertThat(allNames.toList()).containsExactly("in-period", "out-of-period")
+    }
+
+    private fun campaignTags(campaign: String) = listOf(EventTag("tenant", "tenant-1"), EventTag("campaign", campaign))
 
     @Test
     @Timeout(10)
