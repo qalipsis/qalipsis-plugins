@@ -27,6 +27,7 @@ import io.qalipsis.plugins.timescaledb.dataprovider.AbstractDataProvider
 import io.r2dbc.pool.ConnectionPool
 import jakarta.inject.Named
 import jakarta.inject.Singleton
+import java.time.Instant
 
 /**
  * Implementation of [AbstractDataProvider] for the events in TimescaleDB.
@@ -51,4 +52,13 @@ internal class TimescaledbEventDataProvider(
     queryGenerator = eventQueryGenerator,
     objectMapper = objectMapper,
     excludedTags = setOf("minion", "isexhausted", "istail", "iteration", "previous-step")
-), EventMetadataProvider
+), EventMetadataProvider {
+    override suspend fun searchNames(
+        tenant: String,
+        campaignKey: String,
+        start: Instant,
+        end: Instant,
+        filters: Collection<String>,
+        size: Int,
+    ): Collection<String> = searchNamesInPeriod(tenant, campaignKey, start, end, filters, size)
+}

@@ -27,6 +27,7 @@ import io.r2dbc.pool.ConnectionPool
 import io.r2dbc.spi.Connection
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import reactor.core.publisher.Flux
+import java.time.Instant
 
 @Validated
 internal abstract class AbstractDataProvider(
@@ -53,6 +54,27 @@ internal abstract class AbstractDataProvider(
         campaignKey: String?,
         filters: Collection<String>,
         size: Int,
+    ): Collection<String> = searchNames(tenant, campaignKey, null, filters, size)
+
+    /**
+     * Searches the names of the data recorded by the campaign between [start] and [end]. Bounding the time lets
+     * TimescaleDB read only the chunks of the period of the campaign, instead of the chunks of all the history.
+     */
+    protected suspend fun searchNamesInPeriod(
+        tenant: String,
+        campaignKey: String,
+        start: Instant,
+        end: Instant,
+        filters: Collection<String>,
+        size: Int,
+    ): Collection<String> = searchNames(tenant, campaignKey, start..end, filters, size)
+
+    private suspend fun searchNames(
+        tenant: String,
+        campaignKey: String?,
+        period: ClosedRange<Instant>?,
+        filters: Collection<String>,
+        size: Int,
     ): Collection<String> {
         val params = mutableMapOf<String, Any>()
         params["$1"] = tenant
@@ -62,6 +84,13 @@ internal abstract class AbstractDataProvider(
             val binding = "\$${nextBindingIndex++}"
             params[binding] = campaignKey
             scope.append(""" AND "campaign" = $binding""")
+        }
+        if (period != null) {
+            val startBinding = "\$${nextBindingIndex++}"
+            val endBinding = "\$${nextBindingIndex++}"
+            params[startBinding] = period.start
+            params[endBinding] = period.endInclusive
+            scope.append(""" AND "timestamp" BETWEEN $startBinding AND $endBinding""")
         }
         val nameFilter = if (filters.isNotEmpty()) {
             val binding = "\$${nextBindingIndex++}"
