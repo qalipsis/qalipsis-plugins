@@ -29,17 +29,17 @@ val pluginPlatformVersion: String by project
  * Client libraries of the brokers supported by the connection providers of the declarative scenarios. They are optional:
  * the users add the one of their broker to the classpath of their scenarios.
  */
-val activeMqClassicVersion = "5.19.2"
-val artemisVersion = "2.38.0"
-val qpidJmsVersion = "1.17.0"
-val amazonSqsJmsVersion = "2.0.3"
-val ibmMqVersion = "9.4.5.1"
+val activeMqClientVersion: String by project
+val artemisClientVersion: String by project
+val qpidJmsClientVersion: String by project
+val amazonSqsMessagingVersion: String by project
+val ibmMqClientVersion: String by project
 val jmsProviderLibraries = listOf(
-    "org.apache.activemq:activemq-client:$activeMqClassicVersion",
-    "org.apache.activemq:artemis-jms-client:$artemisVersion",
-    "org.apache.qpid:qpid-jms-client:$qpidJmsVersion",
-    "com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsJmsVersion",
-    "com.ibm.mq:com.ibm.mq.allclient:$ibmMqVersion"
+    "org.apache.activemq:activemq-client:$activeMqClientVersion",
+    "org.apache.activemq:artemis-jms-client:$artemisClientVersion",
+    "org.apache.qpid:qpid-jms-client:$qpidJmsClientVersion",
+    "com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingVersion",
+    "com.ibm.mq:com.ibm.mq.allclient:$ibmMqClientVersion"
 )
 
 dependencies {
