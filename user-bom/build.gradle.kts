@@ -62,6 +62,11 @@ publishing {
 }
 
 val ossVersion: String? by project
+val activeMqClientVersion: String by project
+val activeMqJakartaClientVersion: String by project
+val artemisClientVersion: String by project
+val qpidJmsJakartaClientVersion: String by project
+val amazonSqsMessagingJakartaVersion: String by project
 
 javaPlatform {
     allowDependencies()
@@ -104,5 +109,16 @@ dependencies {
         api(project(":qalipsis-plugin-slack"))
         api(project(":qalipsis-plugin-sql"))
         api(project(":qalipsis-plugin-timescaledb"))
+
+        // Tested clients of the brokers of the JMS and Jakarta messaging plugins, added by the users to their scenarios.
+        // Qpid JMS and Amazon SQS messaging have the same coordinates in both flavours: the Jakarta versions are managed,
+        // the JMS (javax) plugin requires Qpid JMS 1.x and Amazon SQS messaging 2.0.x.
+        // The IBM MQ clients are proprietary and not managed.
+        api("org.apache.activemq:activemq-client:$activeMqClientVersion")
+        api("org.apache.activemq:activemq-client-jakarta:$activeMqJakartaClientVersion")
+        api("org.apache.activemq:artemis-jms-client:$artemisClientVersion")
+        api("org.apache.activemq:artemis-jakarta-client:$artemisClientVersion")
+        api("org.apache.qpid:qpid-jms-client:$qpidJmsJakartaClientVersion")
+        api("com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingJakartaVersion")
     }
 }
