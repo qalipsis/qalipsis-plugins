@@ -26,17 +26,17 @@ description = "QALIPSIS plugin for Jakarta"
 val pluginPlatformVersion: String by project
 
 // Clients of the brokers supported by the declarative scenarios: optional, the users add the one they need.
-val activeMqClientVersion = "5.19.12"
-val artemisClientVersion = "2.38.0"
-val ibmMqClientVersion = "9.4.5.1"
-val qpidJmsClientVersion = "2.11.0"
-val sqsMessagingVersion = "2.1.5"
+val activeMqJakartaClientVersion: String by project
+val artemisClientVersion: String by project
+val ibmMqClientVersion: String by project
+val qpidJmsJakartaClientVersion: String by project
+val amazonSqsMessagingJakartaVersion: String by project
 val brokerClients = listOf(
-    "org.apache.activemq:activemq-client-jakarta:$activeMqClientVersion",
+    "org.apache.activemq:activemq-client-jakarta:$activeMqJakartaClientVersion",
     "org.apache.activemq:artemis-jakarta-client:$artemisClientVersion",
     "com.ibm.mq:com.ibm.mq.jakarta.client:$ibmMqClientVersion",
-    "org.apache.qpid:qpid-jms-client:$qpidJmsClientVersion",
-    "com.amazonaws:amazon-sqs-java-messaging-lib:$sqsMessagingVersion"
+    "org.apache.qpid:qpid-jms-client:$qpidJmsJakartaClientVersion",
+    "com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingJakartaVersion"
 )
 
 dependencies {
