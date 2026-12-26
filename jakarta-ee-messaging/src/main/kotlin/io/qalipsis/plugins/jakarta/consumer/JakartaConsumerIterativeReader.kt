@@ -28,6 +28,7 @@ import jakarta.jms.Message
 import jakarta.jms.QueueConnection
 import jakarta.jms.Session
 import jakarta.jms.TopicConnection
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -150,9 +151,10 @@ internal class JakartaConsumerIterativeReader(
         log.debug { "Stopping the Jakarta consumer for step $stepId" }
         running = false
         consumerLatch.countDown()
-        kotlin.runCatching {
-            // Normally the thread should have been stopped by the consumerLatch already.
-            // This is just for double-security.
+        // Waits for the connections to be closed, so that their client IDs can be reused by a restart.
+        consumersOwningThread.join(CONNECTIONS_CLOSING_TIMEOUT.toMillis())
+        if (consumersOwningThread.isAlive) {
+            log.warn { "The connections of the Jakarta consumer for step $stepId were not closed in time, interrupting" }
             consumersOwningThread.interrupt()
         }
 
@@ -172,6 +174,8 @@ internal class JakartaConsumerIterativeReader(
 
 
     companion object {
+
+        private val CONNECTIONS_CLOSING_TIMEOUT: Duration = Duration.ofSeconds(10)
 
         @JvmStatic
         private val log = logger()
