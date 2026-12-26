@@ -18,13 +18,17 @@
 
 package io.qalipsis.plugins.jakarta.consumer
 
+import assertk.assertThat
+import assertk.assertions.isTrue
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
+import io.mockk.verify
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.relaxedMockk
 import jakarta.jms.QueueConnection
 import jakarta.jms.TopicConnection
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -71,6 +75,33 @@ internal class JakartaConsumerIterativeReaderTest {
             reader.start(relaxedMockk())
         }
     }
+
+    @Test
+    internal fun `should close the connections before stop returns, so that a restart can reuse the client IDs`() =
+        testDispatcherProvider.runTest {
+            val topicConnectionClosed = AtomicBoolean(false)
+            every { topicConnection.close() } answers {
+                // Slower than the thread scheduling, but much shorter than the closing timeout.
+                Thread.sleep(SLOW_CLOSING_DURATION_MS)
+                topicConnectionClosed.set(true)
+            }
+            reader = JakartaConsumerIterativeReader(
+                "any",
+                queues = listOf("queue-1"),
+                queueConnectionFactory = queueConnectionFactory,
+                topics = listOf("topic-1"),
+                topicConnectionFactory = topicConnectionFactory
+            )
+            reader.start(relaxedMockk())
+
+            reader.stop(relaxedMockk())
+
+            assertThat(topicConnectionClosed.get()).isTrue()
+            verify {
+                topicConnection.close()
+                queueConnection.close()
+            }
+        }
 
     @Test
     internal fun `should throw no exception if both connections are not provided and both topics and queues are emtpy`() = testDispatcherProvider.runTest {
@@ -134,6 +165,8 @@ internal class JakartaConsumerIterativeReaderTest {
     }
 
     companion object {
+        private const val SLOW_CLOSING_DURATION_MS = 200L
+
         @JvmField
         @RegisterExtension
         val testDispatcherProvider = TestDispatcherProvider()
