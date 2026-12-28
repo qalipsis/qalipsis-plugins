@@ -19,17 +19,36 @@
 package io.qalipsis.plugins.netty.http.spec
 
 import assertk.all
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import java.net.InetAddress
+import java.net.UnknownHostException
 import org.junit.jupiter.api.Test
 
 internal class HttpClientConfigurationTest {
 
     private val hostname = InetAddress.getLocalHost().hostName
+
+    @Test
+    internal fun `should configure the URL of a host that cannot be resolved, which is only resolved when connecting`() {
+        // given
+        val config = HttpClientConfiguration()
+
+        // when
+        config.url("http://does-not-exist.invalid:8080")
+
+        // then
+        assertThat(config).all {
+            prop(HttpClientConfiguration::host).isEqualTo("does-not-exist.invalid")
+            prop(HttpClientConfiguration::port).isEqualTo(8080)
+        }
+        assertFailure { config.inetAddress }.isInstanceOf(UnknownHostException::class)
+    }
 
     @Test
     internal fun `should configure the URL with default HTTP port`() {

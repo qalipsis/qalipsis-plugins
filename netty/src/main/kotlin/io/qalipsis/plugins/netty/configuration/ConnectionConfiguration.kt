@@ -44,7 +44,15 @@ class ConnectionConfiguration internal constructor(
     internal var nettyChannelOptions: MutableMap<ChannelOption<*>, Any> = mutableMapOf()
 ) {
 
-    internal var inetAddress = InetAddress.getLocalHost()
+    // Address given explicitly, otherwise the host name is resolved when the step connects.
+    private var explicitAddress: InetAddress? = null
+
+    /**
+     * Address of the remote host. Its name is only resolved when the step connects, so that a scenario can be built and
+     * validated where the host is unknown.
+     */
+    internal val inetAddress: InetAddress
+        get() = explicitAddress ?: InetAddress.getByName(host)
 
     @field:NotBlank
     internal var host: String = "localhost"
@@ -57,7 +65,7 @@ class ConnectionConfiguration internal constructor(
      * Configures the remote host and port to send the requests.
      */
     fun address(host: String, port: Int) {
-        this.inetAddress = InetAddress.getByName(host)
+        this.explicitAddress = null
         this.host = host
         this.port = port
     }
@@ -66,7 +74,7 @@ class ConnectionConfiguration internal constructor(
      * Configures the remote address and port to send the requests.
      */
     fun address(address: InetAddress, port: Int) {
-        this.inetAddress = address
+        this.explicitAddress = address
         this.host = address.hostAddress
         this.port = port
     }

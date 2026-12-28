@@ -71,7 +71,7 @@ internal class XmlReaderStepSpecificationConverter : StepSpecificationConverter<
     private fun <O : Any> createReader(spec: XmlReaderStepSpecification<O>): DatasourceIterativeReader<O> {
         val sourceUrl = spec.sourceConfiguration.url ?: throw InvalidSpecificationException("No source specified")
         return JacksonDatasourceIterativeReader(
-            InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding),
+            { InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding) },
             createMapper(spec).readerFor(spec.targetClass.java)
         )
     }

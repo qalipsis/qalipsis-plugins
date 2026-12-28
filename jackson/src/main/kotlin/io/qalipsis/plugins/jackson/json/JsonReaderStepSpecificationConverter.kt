@@ -71,7 +71,7 @@ internal class JsonReaderStepSpecificationConverter : StepSpecificationConverter
     private fun <O : Any> createReader(spec: JsonReaderStepSpecification<O>): DatasourceIterativeReader<O> {
         val sourceUrl = spec.sourceConfiguration.url ?: throw InvalidSpecificationException("No source specified")
         return JacksonDatasourceIterativeReader(
-            InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding),
+            { InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding) },
             createMapper(spec).readerFor(spec.targetClass.java)
         )
     }

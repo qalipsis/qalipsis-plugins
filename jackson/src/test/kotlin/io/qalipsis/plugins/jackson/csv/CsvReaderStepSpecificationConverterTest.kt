@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.jackson.csv
 
 import assertk.all
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsAll
 import assertk.assertions.hasSize
@@ -53,6 +54,7 @@ import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyNever
 import io.qalipsis.test.mockk.verifyOnce
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
+import java.io.FileNotFoundException
 import java.io.InputStreamReader
 import java.util.stream.Stream
 import kotlin.io.path.ExperimentalPathApi
@@ -387,7 +389,7 @@ internal class CsvReaderStepSpecificationConverterTest :
         // then
         assertThat(reader).all {
             isInstanceOf(JacksonDatasourceIterativeReader::class)
-            typedProp<InputStreamReader>("inputStreamReader").all {
+            typedProp<() -> InputStreamReader>("open").transform { it() }.all {
                 transform { it.ready() }.isEqualTo(true)
             }
             prop("objectReader").isSameInstanceAs(objectReader)
@@ -397,6 +399,26 @@ internal class CsvReaderStepSpecificationConverterTest :
             mapper.readerFor(refEq(LinkedHashMap::class.java))
             objectReader.with(refEq(schema))
         }
+    }
+
+    @Test
+    internal fun `should create reader of a file that does not exist, which is only opened when the step starts`() {
+        // given
+        val spec = CsvReaderStepSpecification(List::class)
+        spec.apply {
+            file("/does/not/exist.csv")
+        }
+        val mapper: CsvMapper = relaxedMockk { }
+        every { spiedConverter["createMapper"]() } returns mapper
+        val objectReader: ObjectReader = relaxedMockk { }
+        every { mapper.readerFor(any<Class<*>>()) } returns objectReader
+        every { objectReader.with(any<CsvSchema>()) } returns objectReader
+
+        // when
+        val reader = spiedConverter.invokeInvisible<DatasourceIterativeReader<*>>("createReader", spec)
+
+        // then
+        assertFailure { reader.start(relaxedMockk()) }.isInstanceOf(FileNotFoundException::class)
     }
 
     private data class TestPojo(val field1: Int)

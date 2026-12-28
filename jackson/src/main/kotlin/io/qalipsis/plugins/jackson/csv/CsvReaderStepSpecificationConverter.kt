@@ -75,7 +75,7 @@ internal class CsvReaderStepSpecificationConverter : StepSpecificationConverter<
         val sourceUrl = spec.sourceConfiguration.url ?: throw InvalidSpecificationException("No source specified")
         val targetClass = if (List::class.isSuperclassOf(spec.targetClass)) LinkedHashMap::class else spec.targetClass
         return JacksonDatasourceIterativeReader(
-            InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding),
+            { InputStreamReader(sourceUrl.openStream(), spec.sourceConfiguration.encoding) },
             createMapper().readerFor(targetClass.java).with(createSchema(spec))
         )
     }
