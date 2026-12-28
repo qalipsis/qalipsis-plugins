@@ -143,6 +143,24 @@ Add `<plugin-name>` to the matrix of the `verify` job. The releases are publishe
 plugins are verified, then a single bundle is uploaded to Maven Central with the modules having a version higher than
 the latest one on Maven Central. The other modules are skipped.
 
+## Rules for the steps
+
+### Building a step never reaches the outside world
+
+The step specification converters, the step builders and the configuration classes run when a scenario is built,
+which also happens with `--validate`, on a machine that might not reach the systems under test. They must neither
+resolve host names, nor open connections, files, URLs or other data sources, nor create clients that connect
+eagerly.
+
+- Keep host names as names (for example `InetSocketAddress.createUnresolved(host, port)`), and resolve them when the
+  step connects.
+- Create the clients, connections and sessions in `start(context)` of the step, and close them in `stop(context)`.
+- Open the data sources (files, URLs, streams) when the step or the reader starts, and close them when it stops.
+- Creating a connection factory is allowed when binding, as long as it does not connect.
+
+A test of the converter or of the configuration should build the step with a host that cannot be resolved, or a file
+that does not exist, and expect the failure only when the step starts.
+
 ## Summary checklist
 
 | Action | File                                                        |
@@ -156,3 +174,4 @@ the latest one on Maven Central. The other modules are skipped.
 | Update | `user-bom/build.gradle.kts`                                 |
 | Update | `.github/workflows/build-and-publish-all.yml`               |
 | Update | `.github/workflows/build-and-publish-main.yml`              |
+| Check  | The steps do not resolve hosts nor open sources when built  |
