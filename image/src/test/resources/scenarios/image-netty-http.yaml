@@ -1,0 +1,13 @@
+# Smoke test of the image: HTTP requests with the Netty plugin.
+qalipsis: 1
+scenario:
+  name: image-netty-http
+  minionsCount: 2
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 2 } }
+  configuration:
+    sut.url: { type: string }
+load:
+  - netty.http:
+      connect: { url: "{{ config('sut.url') }}" }
+      request: /
+  - verify: input.response.statusCode == 200
