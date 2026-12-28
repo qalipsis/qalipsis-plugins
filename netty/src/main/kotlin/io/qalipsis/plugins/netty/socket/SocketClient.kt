@@ -102,12 +102,13 @@ internal abstract class SocketClient<CONN : SocketClientConfiguration, REQ : Any
     ) {
         readTimeout = config.readTimeout
         shutdownTimeout = config.shutdownTimeout
-        remotePeerIdentifier = RemotePeerIdentifier(config.inetAddress, config.port)
+        val address = config.inetAddress
+        remotePeerIdentifier = RemotePeerIdentifier(address, config.port)
 
         val bootstrap = Bootstrap().channel(NativeTransportUtils.socketChannelClass).handler(initializer)
         with(bootstrap) {
             group(workerGroup)
-            remoteAddress(InetSocketAddress(config.inetAddress, config.port))
+            remoteAddress(InetSocketAddress(address, config.port))
             option(ChannelOption.TCP_NODELAY, config.noDelay)
             option(ChannelOption.CONNECT_TIMEOUT_MILLIS, config.connectTimeout.toMillis().toInt())
             config.receiveBufferSize?.let { option(ChannelOption.SO_RCVBUF, it) }

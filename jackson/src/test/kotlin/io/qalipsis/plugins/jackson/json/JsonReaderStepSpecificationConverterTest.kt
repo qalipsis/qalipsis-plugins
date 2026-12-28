@@ -208,7 +208,7 @@ internal class JsonReaderStepSpecificationConverterTest :
         // then
         assertThat(reader).all {
             isInstanceOf(JacksonDatasourceIterativeReader::class)
-            typedProp<InputStreamReader>("inputStreamReader").all {
+            typedProp<() -> InputStreamReader>("open").transform { it() }.all {
                 transform { it.ready() }.isEqualTo(true)
             }
             prop("objectReader").isSameInstanceAs(objectReader)

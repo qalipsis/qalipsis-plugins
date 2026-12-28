@@ -47,9 +47,11 @@ class CqlSessionBuilderFactory(
         }
     }
 
+    // Unresolved: the driver resolves the contact points when the session connects, so that a scenario can be built
+    // and validated where the servers are unknown.
     private val String.toInetAddress: InetSocketAddress
         get() {
             val uri = URI("http://$this")
-            return InetSocketAddress(uri.host, uri.port)
+            return InetSocketAddress.createUnresolved(uri.host, uri.port)
         }
 }

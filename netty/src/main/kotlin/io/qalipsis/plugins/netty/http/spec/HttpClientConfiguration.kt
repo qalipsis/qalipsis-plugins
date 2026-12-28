@@ -21,7 +21,6 @@ package io.qalipsis.plugins.netty.http.spec
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.plugins.netty.configuration.TlsConfiguration
 import io.qalipsis.plugins.netty.socket.SocketClientConfiguration
-import java.net.InetAddress
 import java.net.URI
 import java.nio.charset.Charset
 import java.time.Duration
@@ -72,7 +71,6 @@ data class HttpClientConfiguration internal constructor(
         val uri = URI(url)
         scheme = uri.scheme
         host = uri.host
-        inetAddress = InetAddress.getByName(host)
         port = uri.port.takeIf { it > 0 } ?: (if (isSecure) 443 else 80)
         contextPath = if (uri.rawPath.endsWith("/")) {
             uri.rawPath.substringBeforeLast("/")

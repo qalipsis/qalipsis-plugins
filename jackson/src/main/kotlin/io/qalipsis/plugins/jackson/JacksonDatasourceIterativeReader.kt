@@ -26,17 +26,29 @@ import java.io.InputStreamReader
 /**
  * Implementation of a [DatasourceIterativeReader] for Jackson.
  *
+ * The source is only opened when the step starts, so that a scenario can be built and validated where the source is
+ * not available.
+ *
+ * @property open opens the source to read
+ *
  * @author Eric Jessé
  */
 internal class JacksonDatasourceIterativeReader<R>(
-        private val inputStreamReader: InputStreamReader,
+        private val open: () -> InputStreamReader,
         private val objectReader: ObjectReader
 ) : DatasourceIterativeReader<R> {
 
     lateinit var iterator: Iterator<R>
 
+    private var inputStreamReader: InputStreamReader? = null
+
     override fun start(context: StepStartStopContext) {
-        iterator = objectReader.readValues(inputStreamReader)
+        iterator = objectReader.readValues(open().also { inputStreamReader = it })
+    }
+
+    override fun stop(context: StepStartStopContext) {
+        inputStreamReader?.close()
+        inputStreamReader = null
     }
 
     override suspend fun hasNext() = iterator.hasNext()
