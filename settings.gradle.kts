@@ -78,3 +78,6 @@ project(":qalipsis-plugin-timescaledb").projectDir = file("timescaledb")
 
 include("qalipsis-platform")
 project(":qalipsis-platform").projectDir = file("user-bom")
+
+include("qalipsis-image")
+project(":qalipsis-image").projectDir = file("image")

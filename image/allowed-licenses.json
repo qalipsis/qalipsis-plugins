@@ -1,0 +1,11 @@
+{
+  "allowedLicenses": [
+    {"moduleLicense": "Bouncy Castle Licence", "moduleName": "org.bouncycastle:.*"},
+    {"moduleLicense": "GNU LESSER GENERAL PUBLIC LICENSE, Version 3", "moduleName": "org.jfree:.*"},
+    {"moduleLicense": "GNU General Public License (GPL)", "moduleName": "org.jfree:org.jfree.svg"},
+    {"moduleLicense": "Mozilla Public License", "moduleName": "com.lowagie:itext"},
+    {"moduleLicense": "Go License", "moduleName": "com.google.re2j:re2j"},
+    {"moduleLicense": ".*", "moduleName": "com.h2database:h2"},
+    {"moduleLicense": ".*", "moduleName": "net.jcip:jcip-annotations"}
+  ]
+}

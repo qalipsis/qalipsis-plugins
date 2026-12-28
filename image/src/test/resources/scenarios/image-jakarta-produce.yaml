@@ -1,0 +1,21 @@
+# Smoke test of the image: messages sent to Artemis with the Jakarta messaging plugin and the bundled client.
+qalipsis: 1
+scenario:
+  name: image-jakarta-produce
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    jakarta.url: { type: string }
+    jakarta.username: { type: string }
+    jakarta.password: { type: string }
+load:
+  - returns: { value: { greeting: hello } }
+  - jakarta.produce:
+      connection:
+        provider: artemis
+        url: "{{ config('jakarta.url') }}"
+        username: "{{ config('jakarta.username') }}"
+        password: "{{ config('jakarta.password') }}"
+      records:
+        - { queue: image-queue, type: TEXT, value: "{{ input.greeting }}" }
+  - verify: input.metrics.producedRecords == 1
