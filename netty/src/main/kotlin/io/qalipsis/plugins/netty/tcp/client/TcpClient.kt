@@ -19,7 +19,7 @@
 package io.qalipsis.plugins.netty.tcp.client
 
 import io.netty.channel.EventLoopGroup
-import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.MonitoringTags
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.sync.ImmutableSlot
 import io.qalipsis.api.sync.SuspendedCountLatch
@@ -60,8 +60,8 @@ internal class TcpClient(
         log.trace { "TCP client is now open" }
     }
 
-    override suspend fun <I> execute(
-        stepContext: StepContext<I, *>,
+    override suspend fun execute(
+        monitoringTags: MonitoringTags,
         request: ByteArray,
         monitoringCollector: StepContextBasedSocketMonitoringCollector
     ): ByteArray {
@@ -70,7 +70,7 @@ internal class TcpClient(
             channel.pipeline()
                 .addLast(CHANNEL_MONITORING_HANDLER, ChannelMonitoringHandler(monitoringCollector))
             channel.pipeline().addLast(INBOUND_HANDLER, ByteArrayInboundHandler(responseSlot))
-            internalExecute(stepContext, request, monitoringCollector, responseSlot)
+            internalExecute(monitoringTags, request, monitoringCollector, responseSlot)
         } finally {
             removeHandler(channel.pipeline(), CHANNEL_MONITORING_HANDLER)
             removeHandler(channel.pipeline(), INBOUND_HANDLER)

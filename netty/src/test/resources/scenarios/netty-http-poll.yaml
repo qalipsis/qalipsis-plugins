@@ -1,0 +1,20 @@
+# Declarative equivalent of the scenario of HttpPollScenario: the test server describes the received requests, and
+# each request carries the value received by the former poll plus one.
+qalipsis: 1
+scenario:
+  name: yaml-netty-http-poll
+  minionsCount: 3
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 3 } }
+  configuration:
+    netty.http.poll.port: { type: integer, default: 8080 }
+load:
+  - netty.httpPoll:
+      name: poll
+      connect: { url: "http://localhost:{{ config('netty.http.poll.port') }}" }
+      request:
+        uri: /poll
+        parameters: { after: "{{ last == null ? 0 : int(last.value.parameters['after'][0]) + 1 }}" }
+      pollDelay: 100ms
+      deserialize: json
+      flatten: true
+  - verify: input.status == 200 && input.index == 0 && input.value.path == '/poll'

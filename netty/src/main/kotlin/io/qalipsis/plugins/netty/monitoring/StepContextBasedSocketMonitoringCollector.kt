@@ -18,7 +18,10 @@
 
 package io.qalipsis.plugins.netty.monitoring
 
+import io.qalipsis.api.context.MonitoringTags
+import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.StepName
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.api.lang.concurrentList
 import io.qalipsis.api.meters.CampaignMeterRegistry
@@ -39,12 +42,24 @@ import java.util.concurrent.atomic.AtomicLong
 private const val NOT_SENT = 0L
 
 internal open class StepContextBasedSocketMonitoringCollector(
-    private val stepContext: StepContext<*, *>,
+    monitoringTags: MonitoringTags,
+    private val scenarioName: ScenarioName,
+    private val stepName: StepName,
     protected val eventsLogger: EventsLogger?,
     protected val meterRegistry: CampaignMeterRegistry?,
     stepQualifier: String,
     private val metersCache: StepMetersCache? = null,
 ) : SocketMonitoringCollector {
+
+    constructor(
+        stepContext: StepContext<*, *>,
+        eventsLogger: EventsLogger?,
+        meterRegistry: CampaignMeterRegistry?,
+        stepQualifier: String,
+        metersCache: StepMetersCache? = null,
+    ) : this(
+        stepContext, stepContext.scenarioName, stepContext.stepName, eventsLogger, meterRegistry, stepQualifier, metersCache
+    )
 
     var connected = false
 
@@ -70,17 +85,13 @@ internal open class StepContextBasedSocketMonitoringCollector(
     /**
      * The tags of the events are only built when the events are enabled, since this is done for each request.
      */
-    private val baseEventTags: Map<String, String> = if (eventsLogger != null) stepContext.toEventTags() else emptyMap()
+    private val baseEventTags: Map<String, String> = if (eventsLogger != null) monitoringTags.toEventTags() else emptyMap()
 
-    private val baseMetersTags: Map<String, String> = stepContext.toMetersTags()
+    private val baseMetersTags: Map<String, String> = monitoringTags.toMetersTags()
 
     protected val eventTags = baseEventTags.toMutableMap()
 
     protected val metersTags = baseMetersTags.toMutableMap()
-
-    private val scenarioName = stepContext.scenarioName
-
-    private val stepName = stepContext.stepName
 
     private val connectingCounter by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         cachedMeter("${meterPrefix}-connecting") {

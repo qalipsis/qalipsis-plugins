@@ -168,21 +168,21 @@ internal class DeclaredHttpRequest(
         fun PropertiesBuilder.requestProperty(required: Boolean) =
             obj(REQUEST, "HTTP request, or its URI for a GET", required, REQUEST_PROPERTIES)
 
-        fun BindingContext.request(declaration: DescriptorNode): DeclaredHttpRequest {
+        fun BindingContext.request(declaration: DescriptorNode, variables: Set<String> = VARIABLES): DeclaredHttpRequest {
             val node = REQUEST_DECLARATION.normalize(declaration)
             val kind = value<HttpRequestKind>(node, KIND) ?: HttpRequestKind.SIMPLE
             verifyKind(node, kind)
             return DeclaredHttpRequest(
                 kind = kind,
                 method = method(node),
-                uri = template(node.required(URI), VARIABLES),
-                headers = node[HEADERS]?.let { template(it, VARIABLES) },
-                parameters = node[PARAMETERS]?.let { template(it, VARIABLES) },
-                body = node[BODY]?.let { template(it, VARIABLES) },
-                base64Body = node[BASE64_BODY]?.let { template(it, VARIABLES) },
-                contentType = node[CONTENT_TYPE]?.let { template(it, VARIABLES) },
-                fields = node[FIELDS]?.let { template(it, VARIABLES) },
-                parts = node[PARTS]?.let { PARTS_DECLARATION.itemsOf(it) }.orEmpty().map { part(it) }
+                uri = template(node.required(URI), variables),
+                headers = node[HEADERS]?.let { template(it, variables) },
+                parameters = node[PARAMETERS]?.let { template(it, variables) },
+                body = node[BODY]?.let { template(it, variables) },
+                base64Body = node[BASE64_BODY]?.let { template(it, variables) },
+                contentType = node[CONTENT_TYPE]?.let { template(it, variables) },
+                fields = node[FIELDS]?.let { template(it, variables) },
+                parts = node[PARTS]?.let { PARTS_DECLARATION.itemsOf(it) }.orEmpty().map { part(it, variables) }
             )
         }
 
@@ -208,15 +208,15 @@ internal class DeclaredHttpRequest(
                 ?: throw node.required(METHOD).error("The HTTP method '$text' is unknown, expected: ${METHODS.joinToString()}")
         } ?: HttpMethod.GET
 
-        private fun BindingContext.part(node: ObjectNode): DeclaredPart {
+        private fun BindingContext.part(node: ObjectNode, variables: Set<String>): DeclaredPart {
             if ("content" in node.fields && "base64" in node.fields) {
                 throw node.errorOn("base64", "The properties 'content' and 'base64' cannot be used together")
             }
             return DeclaredPart(
                 name = value(node.required("name")),
                 filename = value(node.required("filename")),
-                content = node["content"]?.let { template(it, VARIABLES) },
-                base64 = node["base64"]?.let { template(it, VARIABLES) },
+                content = node["content"]?.let { template(it, variables) },
+                base64 = node["base64"]?.let { template(it, variables) },
                 contentType = value<String>(node, CONTENT_TYPE)
             )
         }

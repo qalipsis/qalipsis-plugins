@@ -141,7 +141,7 @@ internal class QueryTcpClientStepTest {
             simpleTcpClientStep.execute(any(), refEq(ctx), eq("This is a test"), refEq(request))
         }
         assertThat(monitoringCollector.captured).all {
-            prop("stepContext").isSameInstanceAs(ctx)
+            prop("stepName").isEqualTo(ctx.stepName)
             prop("eventsLogger").isSameInstanceAs(eventsLogger)
             prop("meterRegistry").isSameInstanceAs(meterRegistry)
         }
@@ -204,7 +204,7 @@ internal class QueryTcpClientStepTest {
                 simpleTcpClientStep.execute(any(), refEq(ctx), eq("This is a test"), refEq(request))
             }
             assertThat(monitoringCollector.captured).all {
-                prop("stepContext").isSameInstanceAs(ctx)
+                prop("stepName").isEqualTo(ctx.stepName)
                 prop("eventsLogger").isNull()
                 prop("meterRegistry").isNull()
             }

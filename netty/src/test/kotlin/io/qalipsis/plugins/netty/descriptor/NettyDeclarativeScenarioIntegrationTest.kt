@@ -20,6 +20,7 @@ package io.qalipsis.plugins.netty.descriptor
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isNotEqualTo
 import io.qalipsis.plugins.netty.ServerUtils
 import io.qalipsis.plugins.netty.http.server.HttpServer
@@ -98,6 +99,17 @@ internal class NettyDeclarativeScenarioIntegrationTest {
         )
 
         assertThat(exitCode).isNotEqualTo(0)
+    }
+
+    @Test
+    @Timeout(30)
+    fun `should poll the HTTP server with requests built from the last record`() {
+        val requestsBefore = httpServer.requestCount
+
+        val exitCode = run("yaml-netty-http-poll", "netty.http.poll.port=${httpServer.port}")
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(httpServer.requestCount - requestsBefore).isGreaterThanOrEqualTo(3)
     }
 
     @Test

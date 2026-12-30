@@ -23,12 +23,15 @@ import assertk.assertThat
 import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import io.mockk.every
 import io.mockk.mockk
 import io.netty.handler.codec.http.FullHttpRequest
 import io.netty.handler.codec.http.HttpMethod
+import io.netty.handler.codec.http.HttpResponseStatus
 import io.netty.handler.codec.http.multipart.FileUpload
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.descriptor.DescriptorException
@@ -36,8 +39,12 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.core.scenario.descriptor.TestAssembler
 import io.qalipsis.plugins.netty.ByteArrayRequestBuilderImpl
 import io.qalipsis.plugins.netty.http.HttpRequestBuilderImpl
+import io.qalipsis.plugins.netty.http.poll.HttpPollRecord
+import io.qalipsis.plugins.netty.http.poll.HttpPollStepSpecificationImpl
 import io.qalipsis.plugins.netty.http.request.FormOrMultipartHttpRequest
 import io.qalipsis.plugins.netty.http.request.SimpleHttpRequest
+import io.qalipsis.plugins.netty.http.response.DefaultHttpResponse
+import io.qalipsis.plugins.netty.http.response.HttpResponse
 import io.qalipsis.plugins.netty.http.spec.CloseHttpClientStepSpecification
 import io.qalipsis.plugins.netty.http.spec.HttpClientStepSpecificationImpl
 import io.qalipsis.plugins.netty.http.spec.HttpProxyType
@@ -60,6 +67,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.charset.StandardCharsets
 import java.time.Duration
+import java.time.Instant
 
 /**
  * Verifies the binding of the netty steps written in declarative scenarios.
@@ -214,6 +222,69 @@ internal class NettyBindersTest {
     }
 
     @Test
+    fun `should bind an HTTP poll step whose requests use the last record`() = runTest {
+        val step = bind<HttpPollStepSpecificationImpl<*>>(
+            """
+            - netty.httpPoll:
+                connect: { url: http://localhost:8080/api }
+                request:
+                  uri: /orders
+                  headers: { X-Status: "{{ last == null ? 'none' : string(last.status) }}" }
+                  parameters: { after: "{{ last == null ? 0 : last.value.id }}" }
+                pollDelay: 2s
+                deserialize: json
+                records: response.body.orders
+                acceptedStatuses: [ 200, 304 ]
+                flatten: true
+                monitoring: { events: false }
+            """
+        )
+
+        assertThat(step).all {
+            transform { it.connectionConfiguration.contextPath }.isEqualTo("/api")
+            transform { it.pollPeriod }.isEqualTo(Duration.ofSeconds(2))
+            transform { it.bodyType }.isEqualTo(Any::class)
+            transform { it.flattenOutput }.isTrue()
+            transform { it.monitoringConfiguration.events }.isFalse()
+            transform { it.acceptedStatus(HttpResponseStatus.NOT_MODIFIED) }.isTrue()
+            transform { it.acceptedStatus(HttpResponseStatus.CREATED) }.isFalse()
+            transform { it.recordsExtractor(responseWith(mapOf("orders" to listOf(1, 2)))) }.isEqualTo(listOf(1L, 2L))
+        }
+        val request = step.requestFactory!!(HttpRequestBuilderImpl, null) as SimpleHttpRequest
+        assertThat(request.toNettyRequest(step.connectionConfiguration).uri())
+            .isEqualTo("http://localhost:8080/api/orders?after=0")
+        assertThat(request.headers["X-Status"]).isEqualTo("none")
+        val lastRecord = HttpPollRecord(mapOf("id" to 12), 3, Instant.now(), 200, emptyMap())
+        val nextRequest = step.requestFactory!!(HttpRequestBuilderImpl, lastRecord) as SimpleHttpRequest
+        assertThat(nextRequest.toNettyRequest(step.connectionConfiguration).uri())
+            .isEqualTo("http://localhost:8080/api/orders?after=12")
+        assertThat(nextRequest.headers["X-Status"]).isEqualTo("200")
+    }
+
+    @Test
+    fun `should extract the records of an HTTP poll step from the body by default`() {
+        val json = bind<HttpPollStepSpecificationImpl<*>>(
+            "- netty.httpPoll:\n    connect: { url: http://localhost }\n    request: /events\n    deserialize: json"
+        )
+        val text = bind<HttpPollStepSpecificationImpl<*>>(
+            "- netty.httpPoll:\n    connect: { url: http://localhost }\n    request: /events"
+        )
+
+        assertThat(json).all {
+            transform { it.recordsExtractor(responseWith(listOf(1, 2))) }.isEqualTo(listOf(1, 2))
+            transform { it.recordsExtractor(responseWith(mapOf("a" to 1))) }.isEqualTo(listOf(mapOf("a" to 1)))
+            transform { it.recordsExtractor(responseWith(null)) }.isNull()
+            transform { it.flattenOutput }.isFalse()
+            transform { it.pollPeriod }.isEqualTo(Duration.ofSeconds(10))
+        }
+        assertThat(text).all {
+            transform { it.bodyType }.isEqualTo(String::class)
+            transform { it.recordsExtractor(responseWith("text")) }.isEqualTo(listOf("text"))
+            transform { it.acceptedStatus(HttpResponseStatus.NO_CONTENT) }.isTrue()
+        }
+    }
+
+    @Test
     fun `should bind TCP steps sending text, base64 and hexadecimal bytes`() = runTest {
         val steps = assembler.assemble(
             load = """
@@ -337,6 +408,9 @@ internal class NettyBindersTest {
         assertThat(exception.message).isEqualTo("test.yaml:$message")
     }
 
+    private fun responseWith(body: Any?): HttpResponse<*> =
+        DefaultHttpResponse(HttpResponseStatus.OK, null, emptyMap(), emptyMap(), null, body)
+
     @Suppress("UNCHECKED_CAST")
     private fun <S : StepSpecification<*, *, *>> bind(load: String): S =
         assembler.assemble(load = load.trimIndent()).rootSteps.single() as S
@@ -380,6 +454,14 @@ internal class NettyBindersTest {
             Arguments.of(
                 "$HTTP    request: { uri: / }\n    deserialize: xml",
                 "8:18: The type 'xml' is unknown, expected: string, json, bytes"
+            ),
+            Arguments.of(
+                "- netty.httpPoll:\n    connect: { url: http://localhost }\n    request: /\n    pollDelay: 0s",
+                "8:16: The duration 'pollDelay' should be positive"
+            ),
+            Arguments.of(
+                "- netty.httpPoll:\n    connect: { url: http://localhost }\n    request: \"/{{ input.id }}\"",
+                "7:14: undeclared reference to 'input' (in container '') (line 1, column 1 of the expression)"
             ),
             Arguments.of(
                 "- netty.tcp:\n    connect: { host: localhost, port: 9000 }\n    request: { text: a, hex: 0a }",

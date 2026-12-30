@@ -21,7 +21,7 @@ package io.qalipsis.plugins.netty.http.client
 import io.netty.channel.EventLoopGroup
 import io.netty.handler.codec.http.HttpResponse
 import io.netty.handler.codec.http.HttpScheme
-import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.MonitoringTags
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.sync.ImmutableSlot
 import io.qalipsis.api.sync.SuspendedCountLatch
@@ -90,8 +90,8 @@ internal class HttpClient(
         log.trace { "HTTP client is now open" }
     }
 
-    override suspend fun <I> execute(
-        stepContext: StepContext<I, *>,
+    override suspend fun execute(
+        monitoringTags: MonitoringTags,
         request: io.qalipsis.plugins.netty.http.request.HttpRequest<*>,
         monitoringCollector: StepContextBasedSocketMonitoringCollector
     ): HttpResponse {
@@ -107,7 +107,7 @@ internal class HttpClient(
                 .configure(request, monitoringCollector, responseSlot)
 
             val response = internalExecute(
-                stepContext,
+                monitoringTags,
                 requestWriter,
                 monitoringCollector,
                 responseSlot

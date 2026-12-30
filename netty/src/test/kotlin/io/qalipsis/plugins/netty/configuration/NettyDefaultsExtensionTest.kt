@@ -26,6 +26,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import io.qalipsis.api.steps.StepMonitoringConfiguration
+import io.qalipsis.plugins.netty.http.poll.HttpPollStepSpecificationImpl
 import io.qalipsis.plugins.netty.http.spec.HttpClientConfiguration
 import io.qalipsis.plugins.netty.http.spec.HttpClientStepSpecificationImpl
 import io.qalipsis.plugins.netty.mqtt.publisher.spec.MqttPublishStepSpecificationImpl
@@ -110,6 +111,27 @@ internal class NettyDefaultsExtensionTest {
             prop(HttpClientStepSpecificationImpl<*, *>::monitoringConfiguration).all {
                 prop(StepMonitoringConfiguration::events).isTrue()
                 prop(StepMonitoringConfiguration::meters).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `should apply defaults to HTTP poll step`() {
+        val defaults = NettyDefaultsExtensionImpl()
+        defaults.httpConnection { url("http://default-host:8080") }
+        defaults.monitoring { meters = false }
+        val spec = HttpPollStepSpecificationImpl<String>()
+
+        defaults.applyTo(spec)
+
+        assertThat(spec).all {
+            prop(HttpPollStepSpecificationImpl<*>::connectionConfiguration).all {
+                prop(HttpClientConfiguration::host).isEqualTo("default-host")
+                prop(HttpClientConfiguration::port).isEqualTo(8080)
+            }
+            prop(HttpPollStepSpecificationImpl<*>::monitoringConfiguration).all {
+                prop(StepMonitoringConfiguration::events).isTrue()
+                prop(StepMonitoringConfiguration::meters).isFalse()
             }
         }
     }

@@ -233,7 +233,7 @@ internal class PooledTcpClientStepTest {
         assertThat(monitoringCollectorCaptor.captured).all {
             prop("eventsLogger").isSameInstanceAs(eventsLogger)
             prop("meterRegistry").isSameInstanceAs(meterRegistry)
-            prop("stepContext").isSameInstanceAs(ctx)
+            prop("stepName").isEqualTo(ctx.stepName)
             prop("eventPrefix").isEqualTo("netty.tcp")
             prop("meterPrefix").isEqualTo("netty-tcp")
         }
@@ -265,7 +265,7 @@ internal class PooledTcpClientStepTest {
 
         val response = ByteArray(0)
         val client = relaxedMockk<TcpClient> {
-            coEvery { execute<String>(any(), any(), any()) } returns response
+            coEvery { execute(any(), any(), any()) } returns response
         }
         relaxedMockk<Pool<TcpClient>> {
             coEvery { withPoolItem<ByteArray>(any()) } coAnswers {

@@ -19,7 +19,10 @@
 package io.qalipsis.plugins.netty.http.client.monitoring
 
 import io.netty.handler.codec.http.HttpResponseStatus
+import io.qalipsis.api.context.MonitoringTags
+import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.StepName
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.api.meters.Counter
@@ -31,17 +34,22 @@ import io.qalipsis.plugins.netty.monitoring.StepMetersCache
  * Implementation of [StepContextBasedSocketMonitoringCollector] for HTTP.
  */
 internal class HttpStepContextBasedSocketMonitoringCollector(
-    stepContext: StepContext<*, *>,
+    monitoringTags: MonitoringTags,
+    private val scenarioName: ScenarioName,
+    private val stepName: StepName,
     eventsLogger: EventsLogger?,
     meterRegistry: CampaignMeterRegistry?,
     metersCache: StepMetersCache? = null,
 ) : StepContextBasedSocketMonitoringCollector(
-    stepContext, eventsLogger, meterRegistry, "http", metersCache
+    monitoringTags, scenarioName, stepName, eventsLogger, meterRegistry, "http", metersCache
 ) {
 
-    private val scenarioName = stepContext.scenarioName
-
-    private val stepName = stepContext.stepName
+    constructor(
+        stepContext: StepContext<*, *>,
+        eventsLogger: EventsLogger?,
+        meterRegistry: CampaignMeterRegistry?,
+        metersCache: StepMetersCache? = null,
+    ) : this(stepContext, stepContext.scenarioName, stepContext.stepName, eventsLogger, meterRegistry, metersCache)
 
     /**
      * Records the status of the HTTP response.
