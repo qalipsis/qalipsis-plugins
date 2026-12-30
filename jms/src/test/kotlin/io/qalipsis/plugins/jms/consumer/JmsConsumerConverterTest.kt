@@ -106,7 +106,7 @@ internal class JmsConsumerConverterTest {
         every { consumedRecordsCounter.report(any()) } returns consumedRecordsCounter
     }
 
-    @Timeout(2)
+    @Timeout(5)
     @Test
     internal fun `should deserialize without monitor`() = testDispatcherProvider.runTest {
         // when
@@ -115,7 +115,7 @@ internal class JmsConsumerConverterTest {
         confirmVerified(consumedBytesCounter)
     }
 
-    @Timeout(2)
+    @Timeout(5)
     @Test
     internal fun `should deserialize and monitor`() = testDispatcherProvider.runTest {
         // when

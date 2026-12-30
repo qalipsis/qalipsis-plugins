@@ -50,7 +50,7 @@ import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -140,7 +140,7 @@ internal class GraphitePollStepSpecificationConverterTest :
     @Test
     @ExperimentalCoroutinesApi
     @Timeout(20)
-    fun `should convert without name and metrics`() = runBlockingTest {
+    fun `should convert without name and metrics`() = runTest {
         // given
         val spec = GraphitePollStepSpecificationImpl()
         spec.apply {

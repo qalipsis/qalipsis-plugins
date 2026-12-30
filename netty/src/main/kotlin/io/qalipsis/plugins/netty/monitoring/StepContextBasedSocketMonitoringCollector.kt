@@ -402,9 +402,9 @@ internal open class StepContextBasedSocketMonitoringCollector(
     override fun recordSentDataSuccess(bytesCount: Int) {
         val timeToSent = sendingInstants.removeFirstOrNull()?.let { Duration.ofNanos(System.nanoTime() - it) }
         if (bytesCount > 0) {
-            eventsLogger?.debug("${eventPrefix}.sent-bytes", arrayOf(timeToSent, bytesCount), tags = eventTags)
+            eventsLogger?.debug("${eventPrefix}.sent-bytes", arrayOf<Any?>(timeToSent, bytesCount), tags = eventTags)
         } else {
-            eventsLogger?.trace("${eventPrefix}.sent-bytes", arrayOf(timeToSent, bytesCount), tags = eventTags)
+            eventsLogger?.trace("${eventPrefix}.sent-bytes", arrayOf<Any?>(timeToSent, bytesCount), tags = eventTags)
         }
         sentBytesCounter?.increment(bytesCount.toDouble())
         meters.sentBytes += bytesCount
@@ -438,7 +438,7 @@ internal open class StepContextBasedSocketMonitoringCollector(
         meters.timeToLastByte = sinceFirstSentByte()
         eventsLogger?.info(
             "${eventPrefix}.received-response",
-            arrayOf(meters.timeToLastByte, meters.receivedBytes),
+            arrayOf<Any?>(meters.timeToLastByte, meters.receivedBytes),
             tags = eventTags
         )
         responseThroughput?.record()

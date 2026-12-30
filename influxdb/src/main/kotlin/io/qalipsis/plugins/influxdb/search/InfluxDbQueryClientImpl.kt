@@ -129,7 +129,7 @@ internal class InfluxDbQueryClientImpl(
             timeToResponse?.record(duration.toNanos(), TimeUnit.NANOSECONDS)
             eventsLogger?.info(
                 "$eventPrefix.success",
-                arrayOf(duration, records.size), tags = contextEventTags
+                arrayOf<Any?>(duration, records.size), tags = contextEventTags
             )
             successCounter?.increment(records.size.toDouble())
         } catch (e: InterruptedException) {

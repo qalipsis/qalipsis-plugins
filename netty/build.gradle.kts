@@ -26,8 +26,8 @@ plugins {
 description = "QALIPSIS plugin for HTTP, TCP, UDP and MQTT using Netty"
 
 tasks.withType<KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn"
+    compilerOptions {
+        freeCompilerArgs.add("-opt-in=kotlin.RequiresOptIn")
     }
 }
 

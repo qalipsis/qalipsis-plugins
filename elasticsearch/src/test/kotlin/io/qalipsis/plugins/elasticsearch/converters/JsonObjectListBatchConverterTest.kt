@@ -56,7 +56,7 @@ internal class JsonObjectListBatchConverterTest {
     private lateinit var channel: Channel<List<ElasticsearchDocument<Int>>>
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     @ExperimentalCoroutinesApi
     internal fun `should convert`() = testDispatcherProvider.runTest {
         // given

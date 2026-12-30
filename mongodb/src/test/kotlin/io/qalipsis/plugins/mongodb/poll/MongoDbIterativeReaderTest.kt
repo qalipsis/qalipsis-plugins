@@ -31,7 +31,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.impl.annotations.SpyK
 import io.mockk.spyk
 import io.mockk.verify
 import io.qalipsis.api.context.StepStartStopContext
@@ -66,8 +65,7 @@ internal class MongoDbIterativeReaderTest {
     @RelaxedMockK
     private lateinit var resultsChannel: Channel<MongoDBQueryResult>
 
-    @SpyK
-    private var resultsChannelFactory: () -> Channel<MongoDBQueryResult> = { resultsChannel }
+    private val resultsChannelFactory: () -> Channel<MongoDBQueryResult> = { resultsChannel }
 
     @RelaxedMockK
     private lateinit var pollStatement: MongoDbPollStatement
@@ -123,7 +121,7 @@ internal class MongoDbIterativeReaderTest {
         // then
         latch.await()
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<MongoDBQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         val pollingJob = reader.getProperty<Job>("pollingJob")
         assertThat(pollingJob).isNotNull()
@@ -145,7 +143,7 @@ internal class MongoDbIterativeReaderTest {
         reader.start(startStopContext)
         // then
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<MongoDBQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         assertThat(reader.getProperty<Job>("pollingJob")).isNotSameAs(pollingJob)
         assertThat(reader.getProperty<MongoClient>("client")).isSameInstanceAs(client)

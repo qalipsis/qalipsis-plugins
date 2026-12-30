@@ -31,7 +31,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.impl.annotations.SpyK
 import io.mockk.spyk
 import io.mockk.verify
 import io.qalipsis.api.context.StepStartStopContext
@@ -60,8 +59,7 @@ internal class InfluxDbIterativeReaderTest {
     @RelaxedMockK
     private lateinit var resultsChannel: Channel<InfluxDbQueryResult>
 
-    @SpyK
-    private var resultsChannelFactory: () -> Channel<InfluxDbQueryResult> = { resultsChannel }
+    private val resultsChannelFactory: () -> Channel<InfluxDbQueryResult> = { resultsChannel }
 
     @RelaxedMockK
     private lateinit var pollStatement: InfluxDbPollStatement
@@ -146,7 +144,7 @@ internal class InfluxDbIterativeReaderTest {
         // then
         latch.await()
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<InfluxDbQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         val pollingJob = reader.getProperty<Job>("pollingJob")
         assertThat(pollingJob).isNotNull()
@@ -167,7 +165,7 @@ internal class InfluxDbIterativeReaderTest {
         reader.start(startStopContext)
         // then
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<InfluxDbQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         assertThat(reader.getProperty<Job>("pollingJob")).isNotSameAs(pollingJob)
         assertThat(reader.getProperty<InfluxDBClientKotlin>("client")).isNotNull()

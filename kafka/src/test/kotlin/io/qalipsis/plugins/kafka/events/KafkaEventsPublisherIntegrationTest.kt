@@ -360,7 +360,7 @@ internal class KafkaEventsPublisherIntegrationTest {
         Duration.ofSeconds(12),
         EventGeoPoint(12.34, 34.76),
         EventRange(12.34, 34.76, includeUpper = false),
-        arrayOf(12.34, "here is the test"),
+        arrayOf<Any>(12.34, "here is the test"),
         listOf(12.34, "here is the test"),
         MyTestObject()
     )
