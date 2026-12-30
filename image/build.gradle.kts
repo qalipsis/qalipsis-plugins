@@ -23,7 +23,7 @@ plugins {
 
 description = "QALIPSIS Docker image with all the plugins"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 repositories {
     mavenLocal()
@@ -52,7 +52,7 @@ kotlin {
  */
 val JMS_PLUGINS = setOf("qalipsis-plugin-jms", "qalipsis-plugin-jms-bundle")
 
-val imageLibraries: Configuration by configurations.creating {
+val imageLibraries = configurations.create("imageLibraries") {
     isCanBeConsumed = false
     isCanBeResolved = true
     // Test library declared at runtime by json-simple (plugins cassandra and sql), useless in the image.
@@ -78,6 +78,8 @@ dependencies {
     testImplementation(platform("io.qalipsis:qalipsis-plugin-platform:$pluginPlatformVersion"))
     testImplementation("io.qalipsis:qalipsis-test")
     testImplementation("org.testcontainers:testcontainers")
+    // Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 // The version of the image is the one of the user BOM, which is the version of the QALIPSIS platform.
@@ -110,6 +112,8 @@ val buildImage = tasks.register<Exec>("buildImage") {
 
 tasks.named<Test>("test") {
     exclude("**/*IntegrationTest*")
+    // The image only has integration tests.
+    failOnNoDiscoveredTests = false
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {

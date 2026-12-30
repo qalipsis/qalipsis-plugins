@@ -20,9 +20,9 @@ repositories {
 dependencies {
     implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
     implementation("org.jetbrains.kotlin:kotlin-allopen:2.3.21")
-    implementation("org.jreleaser:jreleaser-gradle-plugin:1.18.0")
-    implementation("com.github.jk1:gradle-license-report:2.9")
-    implementation("com.palantir.gradle.gitversion:gradle-git-version:3.0.0")
+    implementation("org.jreleaser:jreleaser-gradle-plugin:1.27.0")
+    implementation("com.github.jk1:gradle-license-report:3.1.6")
+    implementation("com.palantir.gradle.gitversion:gradle-git-version:5.2.0")
     implementation("org.apache.maven:maven-artifact:3.9.6")
     implementation("com.gradleup.shadow:shadow-gradle-plugin:8.3.8")
 

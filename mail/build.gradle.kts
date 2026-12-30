@@ -22,7 +22,7 @@ plugins {
 
 description = "QALIPSIS plugin for Mail"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))

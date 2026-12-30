@@ -23,17 +23,17 @@ plugins {
 
 description = "QALIPSIS plugin for JMS"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 /*
  * Client libraries of the brokers supported by the connection providers of the declarative scenarios. They are optional:
  * the users add the one of their broker to the classpath of their scenarios.
  */
-val activeMqClientVersion: String by project
-val artemisClientVersion: String by project
-val qpidJmsClientVersion: String by project
-val amazonSqsMessagingVersion: String by project
-val ibmMqClientVersion: String by project
+val activeMqClientVersion = project.property("activeMqClientVersion") as String
+val artemisClientVersion = project.property("artemisClientVersion") as String
+val qpidJmsClientVersion = project.property("qpidJmsClientVersion") as String
+val amazonSqsMessagingVersion = project.property("amazonSqsMessagingVersion") as String
+val ibmMqClientVersion = project.property("ibmMqClientVersion") as String
 val jmsProviderLibraries = listOf(
     "org.apache.activemq:activemq-client:$activeMqClientVersion",
     "org.apache.activemq:artemis-jms-client:$artemisClientVersion",

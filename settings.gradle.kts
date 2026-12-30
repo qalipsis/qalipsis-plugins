@@ -24,6 +24,11 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Provisions the JDK toolchain of the build when it is not installed locally.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 rootProject.name = "qalipsis-plugins"
 
 include("qalipsis-plugin-cassandra")

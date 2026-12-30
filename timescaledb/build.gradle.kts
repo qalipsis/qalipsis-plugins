@@ -25,7 +25,7 @@ description = "QALIPSIS plugin for TimescaleDB"
 val r2dbcPostgresqlVersion = "1.1.1.RELEASE"
 val r2dbcPoolVersion = "1.0.2.RELEASE"
 val commonsTextVersion = "1.15.0"
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
@@ -43,16 +43,8 @@ dependencies {
     implementation("org.postgresql:postgresql")
     implementation("io.r2dbc:r2dbc-spi")
     implementation("org.apache.commons:commons-text:${commonsTextVersion}")
-    implementation(
-        group = "io.netty",
-        name = "netty-transport-native-epoll",
-        classifier = "linux-x86_64"
-    )
-    implementation(
-        group = "io.netty",
-        name = "netty-transport-native-kqueue",
-        classifier = "osx-x86_64"
-    )
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.qalipsis:qalipsis-api-processors")

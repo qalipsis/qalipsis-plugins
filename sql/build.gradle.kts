@@ -32,7 +32,7 @@ val r2dbcMariadbVersion = "1.4.0"
 val r2dbcMssqlVersion = "1.0.4.RELEASE"
 val r2dbcOracleVersion = "1.3.0"
 val mssqlJdbcVersion = "12.8.1.jre11"
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))

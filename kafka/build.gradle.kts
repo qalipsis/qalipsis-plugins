@@ -20,15 +20,15 @@ import com.google.protobuf.gradle.id
 
 plugins {
     id("qalipsis-plugin")
-    id("com.google.protobuf") version "0.9.4"
+    id("com.google.protobuf") version "0.9.6"
     `java-test-fixtures`
 }
 
 description = "QALIPSIS plugin for Apache Kafka"
 
 val kafkaVersion = "3.9.0"
-val pluginPlatformVersion: String by project
-val protobufVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
+val protobufVersion = project.property("protobufVersion") as String
 
 protobuf {
     protoc {

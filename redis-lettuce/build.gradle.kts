@@ -23,7 +23,7 @@ plugins {
 description = "QALIPSIS plugin for Redis using Lettuce clients"
 
 val redisLettuceVersion = "6.8.2.RELEASE"
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))

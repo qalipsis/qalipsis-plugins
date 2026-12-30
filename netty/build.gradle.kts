@@ -38,16 +38,16 @@ tasks.withType<Test> {
     // systemProperties("io.netty.leakDetectionLevel" to "paranoid")
 }
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
 
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-xml")
-    implementation(group = "io.netty", name = "netty-transport-native-epoll", classifier = "linux-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-aarch_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-aarch_64")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("com.google.guava:guava")
 

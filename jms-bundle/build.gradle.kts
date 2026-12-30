@@ -95,7 +95,7 @@ val javaxClientModules = listOf(
     "org.apache.qpid:qpid-jms-client:$qpidJmsClientVersion",
     "com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingVersion"
 )
-val javaxClients: Configuration by configurations.creating {
+val javaxClients = configurations.create("javaxClients") {
     isCanBeConsumed = false
     isCanBeResolved = true
     // The javax JMS API is provided by the plugin, the other specifications of Geronimo are not used by the clients.
@@ -122,6 +122,7 @@ dependencies {
     testImplementation("org.apache.qpid:qpid-jms-client:$qpidJmsJakartaClientVersion")
     testImplementation("com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingJakartaVersion")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 }
@@ -203,6 +204,8 @@ tasks.withType<Test>().configureEach {
 
 tasks.named<Test>("test") {
     exclude("**/*IntegrationTest*")
+    // The bundle only has integration tests.
+    failOnNoDiscoveredTests = false
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {

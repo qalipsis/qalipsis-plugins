@@ -27,7 +27,7 @@ tasks.withType<Test> {
     systemProperties("io.netty.leakDetectionLevel" to "paranoid")
 }
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val ktorVersion = "2.3.13"
 
 dependencies {
@@ -42,8 +42,8 @@ dependencies {
 
     implementation("io.netty:netty-handler")
     implementation("io.netty:netty-transport")
-    implementation(group = "io.netty", name = "netty-transport-native-epoll", classifier = "linux-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-x86_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
     implementation("io.netty:netty-buffer")
     implementation("io.ktor:ktor-client-cio:$ktorVersion")
     implementation("io.ktor:ktor-client-core:$ktorVersion")

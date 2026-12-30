@@ -38,7 +38,7 @@ version = file("user-bom/project.version").readText().trim().removeSuffix("-SNAP
 
 tasks.withType<Wrapper> {
     distributionType = Wrapper.DistributionType.BIN
-    gradleVersion = "8.14.1"
+    gradleVersion = "9.9.4"
 }
 
 allprojects {
@@ -57,8 +57,9 @@ allprojects {
 
 // ---- Deployment of the releases to Maven Central ----
 
-val pluginPlatformVersion: String by project
-val versionDetails: Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
+@Suppress("UNCHECKED_CAST")
+val versionDetails = extra["versionDetails"] as Closure<com.palantir.gradle.gitversion.VersionDetails>
 val currentGitBranch = versionDetails().branchName ?: ""
 val deployReleases = currentGitBranch == "main" && !pluginPlatformVersion.endsWith("-SNAPSHOT")
 if (!deployReleases) {

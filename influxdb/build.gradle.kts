@@ -22,7 +22,7 @@ plugins {
 
 description = "QALIPSIS plugin for InfluxDB"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val influxdbVersion = "6.4.0"
 
 dependencies {

@@ -22,7 +22,7 @@ plugins {
 
 description = "QALIPSIS plugin for Elasticsearch"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val elasticsearchVersion = "8.17.0"
 
 dependencies {

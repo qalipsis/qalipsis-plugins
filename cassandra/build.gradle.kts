@@ -23,7 +23,7 @@ plugins {
 
 description = "QALIPSIS plugin for Apache Cassandra"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val cassandraDriverVersion = "4.19.2"
 val cassandraAllDriverVersion = "4.0.2"
 
@@ -35,8 +35,8 @@ dependencies {
     api("org.apache.cassandra:java-driver-query-builder:$cassandraDriverVersion")
     api("org.apache.cassandra:java-driver-mapper-runtime:$cassandraDriverVersion")
     api("org.apache.cassandra:cassandra-all:$cassandraAllDriverVersion")
-    implementation(group = "io.netty", name = "netty-transport-native-epoll", classifier = "linux-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-x86_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
     api("io.qalipsis:qalipsis-api-scenario-descriptor")

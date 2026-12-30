@@ -61,12 +61,12 @@ publishing {
     }
 }
 
-val ossVersion: String? by project
-val activeMqClientVersion: String by project
-val activeMqJakartaClientVersion: String by project
-val artemisClientVersion: String by project
-val qpidJmsJakartaClientVersion: String by project
-val amazonSqsMessagingJakartaVersion: String by project
+val ossVersion = project.findProperty("ossVersion") as String?
+val activeMqClientVersion = project.property("activeMqClientVersion") as String
+val activeMqJakartaClientVersion = project.property("activeMqJakartaClientVersion") as String
+val artemisClientVersion = project.property("artemisClientVersion") as String
+val qpidJmsJakartaClientVersion = project.property("qpidJmsJakartaClientVersion") as String
+val amazonSqsMessagingJakartaVersion = project.property("amazonSqsMessagingJakartaVersion") as String
 
 javaPlatform {
     allowDependencies()

@@ -33,7 +33,7 @@ apply(plugin = "io.qalipsis.build")
 
 group = "io.qalipsis.plugin"
 
-val testNumCpuCore: String? by project
+val testNumCpuCore = project.findProperty("testNumCpuCore") as String?
 
 // ---- QALIPSIS Build Plugin ----
 
@@ -68,7 +68,7 @@ kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catad
 
 // ---- Repositories ----
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 repositories {
     mavenLocal()
     if (pluginPlatformVersion.endsWith("-SNAPSHOT")) {
@@ -96,6 +96,11 @@ java {
     withSourcesJar()
 }
 
+// Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
+dependencies {
+    "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+
 // ---- Compile ----
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
@@ -117,6 +122,9 @@ val test = tasks.named<Test>("test") {
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {
+    // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
     this.group = "verification"
     ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
     include("**/*IntegrationTest*", "**/*IntegrationTest$*", "**/*IntegrationTest.**")
@@ -124,6 +132,9 @@ val integrationTest = tasks.register<Test>("integrationTest") {
 }
 
 val scenariosTest = tasks.register<Test>("scenariosTest") {
+    // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
     this.group = "verification"
     ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
     include("**/*Scenario*IntegrationTest.*")
@@ -141,6 +152,8 @@ if (!project.file("src/main/kotlin").isDirectory) {
 }
 
 tasks.withType<Test> {
+    // The test tasks filter the test classes by name: a module may have none of a kind.
+    failOnNoDiscoveredTests = false
     if (!testNumCpuCore.isNullOrBlank()) {
         project.logger.lifecycle("Running tests of ${project.name} with $testNumCpuCore cores")
         jvmArgs("-XX:ActiveProcessorCount=$testNumCpuCore")

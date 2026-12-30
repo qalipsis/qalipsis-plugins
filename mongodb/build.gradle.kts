@@ -23,7 +23,7 @@ plugins {
 
 description = "QALIPSIS plugin for MongoDB"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val mongoDbVersion = "4.11.1"
 
 dependencies {
