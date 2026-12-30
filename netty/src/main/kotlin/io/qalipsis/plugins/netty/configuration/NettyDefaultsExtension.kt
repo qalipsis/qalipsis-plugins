@@ -27,6 +27,7 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.plugins.netty.NettyConfigurableScenarioSpecification
 import io.qalipsis.plugins.netty.NettyPluginSpecification
 import io.qalipsis.plugins.netty.NettyScenarioSpecification
+import io.qalipsis.plugins.netty.http.poll.HttpPollStepSpecificationImpl
 import io.qalipsis.plugins.netty.http.spec.HttpClientConfiguration
 import io.qalipsis.plugins.netty.http.spec.HttpClientStepSpecificationImpl
 import io.qalipsis.plugins.netty.mqtt.publisher.spec.MqttPublishStepSpecificationImpl
@@ -124,6 +125,14 @@ internal class NettyDefaultsExtensionImpl : NettyDefaultsExtension {
      * Applies the default configuration to an HTTP step specification.
      */
     internal fun applyTo(spec: HttpClientStepSpecificationImpl<*, *>) {
+        httpConnectionConfig?.let { spec.connectionConfiguration.it() }
+        spec.monitoringConfiguration = monitoringConfig.copy()
+    }
+
+    /**
+     * Applies the default configuration to an HTTP poll step specification.
+     */
+    internal fun applyTo(spec: HttpPollStepSpecificationImpl<*>) {
         httpConnectionConfig?.let { spec.connectionConfiguration.it() }
         spec.monitoringConfiguration = monitoringConfig.copy()
     }

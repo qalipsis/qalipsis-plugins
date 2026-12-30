@@ -24,7 +24,7 @@ import io.netty.handler.codec.http.HttpMethod
 import io.netty.handler.codec.http.HttpResponse
 import io.netty.handler.codec.http.HttpResponseStatus
 import io.netty.util.ReferenceCounted
-import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.MonitoringTags
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.sync.Slot
@@ -121,12 +121,12 @@ internal class MultiSocketHttpClient(
         }
     }
 
-    override suspend fun <I> execute(
-        stepContext: StepContext<I, *>,
+    override suspend fun execute(
+        monitoringTags: MonitoringTags,
         request: HttpRequest<*>,
         monitoringCollector: StepContextBasedSocketMonitoringCollector
     ): HttpResponse {
-        var response = doExecute(monitoringCollector, stepContext, request)
+        var response = doExecute(monitoringCollector, monitoringTags, request)
         var redirections = 0
         while (clientConfiguration.followRedirections && (++redirections) <= clientConfiguration.maxRedirections
             && response.status() in REDIRECTION_STATUS
@@ -138,7 +138,7 @@ internal class MultiSocketHttpClient(
             } else {
                 (request as InternalHttpRequest<*, *>).with(location)
             }
-            response = doExecute(monitoringCollector, stepContext, forwardedRequest)
+            response = doExecute(monitoringCollector, monitoringTags, forwardedRequest)
         }
 
         return response
@@ -146,7 +146,7 @@ internal class MultiSocketHttpClient(
 
     private suspend fun doExecute(
         monitoringCollector: StepContextBasedSocketMonitoringCollector,
-        context: StepContext<*, *>,
+        monitoringTags: MonitoringTags,
         request: HttpRequest<*>
     ): HttpResponse {
         val requestUri = (request as InternalHttpRequest<*, *>).computeUri(clientConfiguration)
@@ -166,7 +166,7 @@ internal class MultiSocketHttpClient(
         return if (client.isOpen) {
             try {
                 borrowedClients[requestPeerIdentifier] = client
-                client.execute(context, request, monitoringCollector)
+                client.execute(monitoringTags, request, monitoringCollector)
             } finally {
                 clients[requestPeerIdentifier]!!.set(client)
                 borrowedClients.remove(requestPeerIdentifier)
@@ -176,7 +176,7 @@ internal class MultiSocketHttpClient(
             log.trace { "The client for the remote peer $requestPeerIdentifier is not open, creating a new one" }
             clients.remove(requestPeerIdentifier)
             client.close()
-            doExecute(monitoringCollector, context, request)
+            doExecute(monitoringCollector, monitoringTags, request)
         }
     }
 

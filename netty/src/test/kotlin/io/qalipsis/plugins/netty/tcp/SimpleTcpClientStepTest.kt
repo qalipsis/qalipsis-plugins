@@ -235,7 +235,7 @@ internal class SimpleTcpClientStepTest {
         assertThat(monitoringCollectorCaptor.captured).all {
             prop("eventsLogger").isSameInstanceAs(eventsLogger)
             prop("meterRegistry").isSameInstanceAs(meterRegistry)
-            prop("stepContext").isSameInstanceAs(ctx)
+            prop("stepName").isEqualTo(ctx.stepName)
             prop("eventPrefix").isEqualTo("netty.tcp")
             prop("meterPrefix").isEqualTo("netty-tcp")
         }

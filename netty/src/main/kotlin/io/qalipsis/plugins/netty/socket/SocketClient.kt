@@ -26,7 +26,7 @@ import io.netty.channel.ChannelOption
 import io.netty.channel.ChannelPipeline
 import io.netty.channel.EventLoopGroup
 import io.netty.channel.socket.SocketChannel
-import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.MonitoringTags
 import io.qalipsis.api.io.Closeable
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.sync.ImmutableSlot
@@ -145,14 +145,14 @@ internal abstract class SocketClient<CONN : SocketClientConfiguration, REQ : Any
     /**
      * Sends [request] to the remote peer.
      */
-    abstract suspend fun <I> execute(
-        stepContext: StepContext<I, *>,
+    abstract suspend fun execute(
+        monitoringTags: MonitoringTags,
         request: REQ,
         monitoringCollector: StepContextBasedSocketMonitoringCollector
     ): RES
 
-    protected open suspend fun <I, INTERNAL_REQ : Any, INTERNAL_RES> internalExecute(
-        stepContext: StepContext<I, *>,
+    protected open suspend fun <INTERNAL_REQ : Any, INTERNAL_RES> internalExecute(
+        monitoringTags: MonitoringTags,
         request: INTERNAL_REQ,
         monitoringCollector: StepContextBasedSocketMonitoringCollector,
         responseSlot: ImmutableSlot<Result<INTERNAL_RES>>

@@ -28,11 +28,15 @@ import io.qalipsis.api.scenario.descriptor.PropertiesBuilder.Companion.MONITORIN
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
 import io.qalipsis.api.scenario.descriptor.atLeast
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.positiveDuration
 import io.qalipsis.api.scenario.descriptor.properties
 import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.plugins.netty.descriptor.DeclaredHttpRequest.Companion.request
 import io.qalipsis.plugins.netty.descriptor.DeclaredHttpRequest.Companion.requestProperty
+import io.qalipsis.plugins.netty.http.poll.HttpPollStepSpecification
+import io.qalipsis.plugins.netty.http.poll.httpPoll
 import io.qalipsis.plugins.netty.http.spec.HttpClientConfiguration
 import io.qalipsis.plugins.netty.http.spec.HttpClientStepSpecification
 import io.qalipsis.plugins.netty.http.spec.HttpProxyType
@@ -42,6 +46,7 @@ import io.qalipsis.plugins.netty.http.spec.http
 import io.qalipsis.plugins.netty.http.spec.httpWith
 import io.qalipsis.plugins.netty.netty
 import java.nio.charset.Charset
+import java.time.Duration
 import kotlin.reflect.KClass
 
 private const val URL = "url"
@@ -200,6 +205,126 @@ internal class CloseHttpBinder : StepBinder {
     override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> =
         ((anchor as StepAnchor.Next).previous as StepSpecification<*, Any?, *>).netty()
             .closeHttp(context.stepReference(node.required(STEP)))
+}
+
+/**
+ * Binder of the step `netty.httpPoll`, which calls an HTTP endpoint repeatedly in the background and provides the
+ * records extracted from the responses, see [httpPoll].
+ *
+ * ```yaml
+ * - netty.httpPoll:
+ *     connect: { url: "{{ config('shop.url') }}" }
+ *     request:
+ *       uri: /orders
+ *       parameters: { after: "{{ last == null ? 0 : last.value.id }}" }
+ *     pollDelay: 1s
+ *     deserialize: json
+ *     records: response.body.orders
+ *     flatten: true
+ * - verify: input.value.quantity > 0
+ * ```
+ *
+ * The templates of the request can use the variable `last`, the last record received by a former poll (`null` before
+ * the first one). The expression `records` extracts the records from the variable `response`; without it, the elements
+ * of a JSON array are the records, otherwise the whole body is one record.
+ */
+@PluginComponent
+internal class HttpPollBinder : StepBinder {
+
+    override val type = "netty.httpPoll"
+
+    override val placement = Placement.ROOT
+
+    override val properties = properties {
+        obj(CONNECT, "Connection to the HTTP server, on top of the defaults 'httpConnection'") {
+            httpConnectionProperties()
+        }
+        requestProperty(required = true)
+        value(POLL_DELAY, Duration::class, "Delay between the end of a poll and the start of the next one, defaults to 10s")
+        deserializeProperty()
+        expression(RECORDS, "Records extracted from the variable 'response', defaults to the elements of a JSON array or the body")
+        values(ACCEPTED_STATUSES, Int::class, "HTTP statuses of the successful responses, defaults to all the 2xx statuses")
+        value(FLATTEN, Boolean::class, "Provides the records one by one instead of a batch per poll, defaults to false")
+        monitoring()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> {
+        val request = context.request(node.required(REQUEST), POLL_REQUEST_VARIABLES)
+        val records = node[RECORDS]?.let { context.expression(it, POLL_RECORDS_VARIABLES) }
+        val statuses = node[ACCEPTED_STATUSES]?.let { list -> list.asList().items.map { context.value<Int>(it) }.toSet() }
+        val step = (anchor as StepAnchor.Root).scenario.netty().httpPoll {
+            node[CONNECT]?.let { connection -> connect { context.bindHttpConnection(this, connection.asObject()) } }
+            context.positiveDuration(node, POLL_DELAY)?.let { pollDelay(it) }
+            statuses?.let { accepted -> acceptStatus { it.code() in accepted } }
+            node[MONITORING]?.let { monitoring -> monitoring { context.bindMonitoring(this, monitoring) } }
+        }
+        val bodyType = context.bodyType(node)
+        val typedStep = when {
+            records != null -> step.deserialize((bodyType ?: String::class) as KClass<Any>) { response ->
+                records.evaluate(EvaluationScope(null, mapOf(RESPONSE to response))).asRecords()
+            }
+            bodyType == Any::class -> step.deserialize(Any::class) { response -> response.body.asRecords() }
+            bodyType != null -> step.deserialize(bodyType as KClass<Any>)
+            else -> step
+        } as HttpPollStepSpecification<Any?>
+        typedStep.request { last -> request.create(this, EvaluationScope(null, mapOf(LAST to last))) }
+        return if (context.value<Boolean>(node, FLATTEN) == true) typedStep.flatten() else typedStep
+    }
+
+    /**
+     * Converts a value into records: the elements of a list or an array, or the value itself.
+     */
+    private fun Any?.asRecords(): Iterable<Any?>? = when (this) {
+        null -> null
+        is Iterable<*> -> this
+        is Array<*> -> asIterable()
+        else -> listOf(this)
+    }
+
+    private companion object {
+
+        /**
+         * Property of the delay between the end of a poll and the start of the next one.
+         */
+        const val POLL_DELAY = "pollDelay"
+
+        /**
+         * Property of the expression extracting the records from the response of a poll.
+         */
+        const val RECORDS = "records"
+
+        /**
+         * Property of the list of HTTP status codes of the successful responses.
+         */
+        const val ACCEPTED_STATUSES = "acceptedStatuses"
+
+        /**
+         * Property to provide the records one by one instead of a batch per poll.
+         */
+        const val FLATTEN = "flatten"
+
+        /**
+         * Variable of the request templates holding the last record received by a former poll, `null` before the first
+         * one.
+         */
+        const val LAST = "last"
+
+        /**
+         * Variable of the expression [RECORDS] holding the response of the poll.
+         */
+        const val RESPONSE = "response"
+
+        /**
+         * Variables available in the templates of the request.
+         */
+        val POLL_REQUEST_VARIABLES = setOf(LAST)
+
+        /**
+         * Variables available in the expression [RECORDS].
+         */
+        val POLL_RECORDS_VARIABLES = setOf(RESPONSE)
+    }
 }
 
 private const val DESERIALIZE = "deserialize"

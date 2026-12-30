@@ -262,7 +262,7 @@ internal class SimpleHttpClientStepTest {
         assertThat(monitoringCollectorCaptor.captured).all {
             prop("eventsLogger").isSameInstanceAs(eventsLogger)
             prop("meterRegistry").isSameInstanceAs(meterRegistry)
-            prop("stepContext").isSameInstanceAs(ctx)
+            prop("stepName").isEqualTo(ctx.stepName)
             prop("eventPrefix").isEqualTo("netty.http")
             prop("meterPrefix").isEqualTo("netty-http")
         }
