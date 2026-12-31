@@ -48,6 +48,9 @@ project(":qalipsis-plugin-jakarta-ee-messaging").projectDir = file("jakarta-ee-m
 include("qalipsis-plugin-jms")
 project(":qalipsis-plugin-jms").projectDir = file("jms")
 
+include("qalipsis-plugin-jms-bundle")
+project(":qalipsis-plugin-jms-bundle").projectDir = file("jms-bundle")
+
 include("qalipsis-plugin-kafka")
 project(":qalipsis-plugin-kafka").projectDir = file("kafka")
 

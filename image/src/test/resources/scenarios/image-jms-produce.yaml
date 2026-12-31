@@ -1,0 +1,22 @@
+# Smoke test of the image: messages sent to Artemis with the JMS plugin and its relocated javax client, beside the
+# Jakarta one.
+qalipsis: 1
+scenario:
+  name: image-jms-produce
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    jms.url: { type: string }
+    jms.username: { type: string }
+    jms.password: { type: string }
+load:
+  - returns: { value: { greeting: hello } }
+  - jms.produce:
+      connection:
+        provider: artemis
+        url: "{{ config('jms.url') }}"
+        username: "{{ config('jms.username') }}"
+        password: "{{ config('jms.password') }}"
+      records:
+        - { queue: image-queue, type: TEXT, value: "{{ input.greeting }}" }
+  - verify: input.metrics.producedRecords == 1

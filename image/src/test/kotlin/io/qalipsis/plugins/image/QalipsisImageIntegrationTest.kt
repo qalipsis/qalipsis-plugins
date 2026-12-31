@@ -84,6 +84,23 @@ internal class QalipsisImageIntegrationTest {
         )
     }
 
+    @Test
+    fun `given an Artemis broker when running a declarative scenario with the JMS plugin then the relocated javax client connects`() {
+        dependency(GenericContainer<Nothing>(ARTEMIS_IMAGE).apply {
+            withEnv("AMQ_USER", BROKER_USER)
+            withEnv("AMQ_PASSWORD", BROKER_PASSWORD)
+            waitingFor(Wait.forListeningPort())
+            withExposedPorts(ARTEMIS_PORT)
+        }, alias = "broker")
+
+        runQalipsis(
+            "--autostart", "--scenario-file-only", "--scenario-file", scenario("image-jms-produce.yaml"),
+            "-c", "jms.url=tcp://broker:$ARTEMIS_PORT",
+            "-c", "jms.username=$BROKER_USER",
+            "-c", "jms.password=$BROKER_PASSWORD"
+        )
+    }
+
     private fun dependency(container: GenericContainer<*>, alias: String) {
         container.withNetwork(testNetwork).withNetworkAliases(alias).start()
         containers += container

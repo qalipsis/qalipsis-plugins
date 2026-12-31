@@ -1,0 +1,5 @@
+{
+  "allowedLicenses": [
+    {"moduleLicense": "Bouncy Castle Licence", "moduleName": "org.bouncycastle:.*"}
+  ]
+}

@@ -47,6 +47,11 @@ kotlin {
  * Libraries copied into the image: the QALIPSIS runtime, all the plugins and the clients of the brokers of the
  * Jakarta messaging plugin.
  */
+/**
+ * The JMS plugin and its bundle, which is added on its own.
+ */
+val JMS_PLUGINS = setOf("qalipsis-plugin-jms", "qalipsis-plugin-jms-bundle")
+
 val imageLibraries: Configuration by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -59,11 +64,12 @@ dependencies {
     listOf("qalipsis-runtime", "qalipsis-head", "qalipsis-factory", "qalipsis-webapp").forEach {
         imageLibraries("io.qalipsis:$it")
     }
-    rootProject.subprojects.filter { it.name.startsWith("qalipsis-plugin-") }.forEach {
+    // The JMS plugin is replaced by its bundle, whose relocated javax clients live beside the Jakarta ones.
+    rootProject.subprojects.filter { it.name.startsWith("qalipsis-plugin-") && it.name !in JMS_PLUGINS }.forEach {
         imageLibraries(project(it.path))
     }
-    // Only the Jakarta flavours: the javax and Jakarta clients of ActiveMQ and Artemis share their packages and cannot
-    // live on the same classpath. The IBM MQ clients are proprietary and cannot be redistributed.
+    imageLibraries(project(":qalipsis-plugin-jms-bundle", "shadowRuntimeElements"))
+    // The Jakarta clients of the brokers. The IBM MQ clients are proprietary and cannot be redistributed.
     imageLibraries("org.apache.activemq:activemq-client-jakarta")
     imageLibraries("org.apache.activemq:artemis-jakarta-client")
     imageLibraries("org.apache.qpid:qpid-jms-client")
