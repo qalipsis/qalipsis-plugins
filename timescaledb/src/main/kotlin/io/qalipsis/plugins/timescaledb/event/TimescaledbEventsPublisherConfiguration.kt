@@ -20,6 +20,7 @@ package io.qalipsis.plugins.timescaledb.event
 
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.api.events.EventLevel
@@ -95,10 +96,13 @@ interface TimescaledbEventsPublisherConfiguration {
     @get:Bindable(defaultValue = "PREFER")
     val sslMode: SSLMode
 
+    @get:Nullable
     val sslRootCert: String?
 
+    @get:Nullable
     val sslCert: String?
 
+    @get:Nullable
     val sslKey: String?
 
     /**

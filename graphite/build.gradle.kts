@@ -49,12 +49,11 @@ dependencies {
     implementation("io.ktor:ktor-client-core:$ktorVersion")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
-    kapt("io.aeris-consulting:catadioptre-annotations")
-    kapt("io.micronaut:micronaut-inject-java")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
+    ksp("io.micronaut:micronaut-inject-kotlin")
 
     testImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
@@ -77,7 +76,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

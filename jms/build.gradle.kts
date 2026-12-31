@@ -60,10 +60,11 @@ dependencies {
         testImplementation(library) { exclude(group = "org.apache.geronimo.specs"); version { strictly(pinnedVersion) } }
     }
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
@@ -84,7 +85,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

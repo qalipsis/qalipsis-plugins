@@ -23,7 +23,8 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_OUT
 plugins {
     java
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     id("qalipsis-publication")
     id("com.github.jk1.dependency-license-report")
@@ -45,26 +46,34 @@ configure<io.qalipsis.gradle.build.QalipsisBuildExtension> {
 
 // ---- allOpen ----
 
+/**
+ * Annotations of the classes opened by the plugin all-open, to make the AOP of Micronaut possible.
+ */
+val openAnnotations = listOf(
+    "io.micronaut.aop.Around",
+    "jakarta.inject.Singleton",
+    "io.qalipsis.api.annotations.StepConverter",
+    "io.qalipsis.api.annotations.StepDecorator",
+    "io.qalipsis.api.annotations.PluginComponent",
+    "io.qalipsis.api.annotations.Spec",
+    "io.micronaut.validation.Validated"
+)
+
 allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.qalipsis.api.annotations.Spec",
-        "io.micronaut.validation.Validated"
-    )
+    annotations(openAnnotations)
 }
 
-// ---- kapt ----
+// ---- KSP ----
 
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
+// As with KAPT, the processors of the main sources also process the tests and test fixtures.
+configurations.matching { it.name == "kspTest" || it.name == "kspTestFixtures" }.configureEach {
+    extendsFrom(configurations["ksp"])
 }
 
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
+ksp {
+    // Micronaut does not see the classes opened by the plugin all-open, unless it knows their annotations.
+    arg("kotlin.allopen.annotations", openAnnotations.joinToString("|"))
+}
 
 // ---- Repositories ----
 

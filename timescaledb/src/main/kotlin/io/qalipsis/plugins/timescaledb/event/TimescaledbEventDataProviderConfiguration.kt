@@ -20,6 +20,7 @@ package io.qalipsis.plugins.timescaledb.event
 
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.plugins.timescaledb.dataprovider.DataProviderConfiguration
@@ -66,10 +67,13 @@ interface TimescaledbEventDataProviderConfiguration : DataProviderConfiguration 
     @get:Bindable(defaultValue = "PREFER")
     override val sslMode: SSLMode
 
+    @get:Nullable
     override val sslRootCert: String?
 
+    @get:Nullable
     override val sslCert: String?
 
+    @get:Nullable
     override val sslKey: String?
 
     @get:Bindable(defaultValue = "1")

@@ -20,6 +20,8 @@ repositories {
 dependencies {
     implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10")
     implementation("org.jetbrains.kotlin:kotlin-allopen:2.4.10")
+    implementation("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.16")
+    implementation("io.aeris-consulting:catadioptre-gradle-plugin:1.0.0")
     implementation("org.jreleaser:jreleaser-gradle-plugin:1.27.0")
     implementation("com.github.jk1:gradle-license-report:3.1.6")
     implementation("com.palantir.gradle.gitversion:gradle-git-version:5.2.0")

@@ -20,6 +20,7 @@ package io.qalipsis.plugins.elasticsearch.monitoring.meters
 
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.api.constraints.PositiveDuration
@@ -51,10 +52,13 @@ internal interface ElasticsearchMeterDataProviderConfiguration : ElasticsearchDa
     @get:NotBlank
     override val indexPrefix: String
 
+    @get:Nullable
     override val username: String?
 
+    @get:Nullable
     override val password: String?
 
+    @get:Nullable
     override val proxy: String?
 
     @get:Bindable(defaultValue = "PT20S")

@@ -20,6 +20,7 @@ package io.qalipsis.plugins.influxdb.dataprovider.meters
 
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.plugins.influxdb.dataprovider.InfluxDbDataProviderConfiguration
@@ -47,10 +48,13 @@ internal interface InfluxDbMeterDataProviderConfiguration : InfluxDbDataProvider
     @get:NotBlank
     override val bucket: String
 
+    @get:Nullable
     override val username: String?
 
+    @get:Nullable
     override val password: String?
 
+    @get:Nullable
     override val token: String?
 
     @get:Bindable(defaultValue = "PT20S")
