@@ -20,7 +20,7 @@ package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.fasterxml.jackson.databind.node.MissingNode
+import tools.jackson.databind.node.MissingNode
 import io.qalipsis.api.report.TimeSeriesEvent
 import io.qalipsis.api.report.TimeSeriesMeter
 import java.math.BigDecimal

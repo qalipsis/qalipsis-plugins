@@ -47,7 +47,7 @@ dependencies {
     implementation("io.netty:netty-buffer")
     implementation("io.ktor:ktor-client-cio:$ktorVersion")
     implementation("io.ktor:ktor-client-core:$ktorVersion")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.qalipsis:qalipsis-api-processors")
@@ -69,7 +69,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation("org.awaitility:awaitility-kotlin")

@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import io.micronaut.validation.Validated
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.query.QueryDescription
@@ -64,7 +64,7 @@ internal abstract class AbstractElasticsearchDataProvider(
             QueryDsl.wildcard(DocumentFields.NAME, WildcardPatterns.toWildcard(it).lowercase())
         }
         val request = aggregationRequest(QueryDsl.bool(filter = scopeFilters, should = namePatterns)).apply {
-            putObject("aggs").set<JsonNode>(NAMES_AGGREGATION, QueryDsl.termsAggregation(DocumentFields.NAME, size))
+            putObject("aggs").set(NAMES_AGGREGATION, QueryDsl.termsAggregation(DocumentFields.NAME, size))
         }
         return QueryDsl.bucketKeys(client.search(request), NAMES_AGGREGATION).also {
             log.debug { "Found ${it.size} names" }
@@ -96,7 +96,7 @@ internal abstract class AbstractElasticsearchDataProvider(
                 // When the key does not match the filters, only the matching values are kept.
                 (aggregation["terms"] as ObjectNode).put("include", valuesRegex)
             }
-            aggregations.set<JsonNode>(tagAggregationName(index), aggregation)
+            aggregations.set(tagAggregationName(index), aggregation)
         }
         val response = client.search(request)
         return keys.mapIndexedNotNull { index, key ->
@@ -119,10 +119,10 @@ internal abstract class AbstractElasticsearchDataProvider(
             put("size", TAGS_SAMPLE_SIZE)
             putArray("_source").add(DocumentFields.TAGS)
             putArray("sort").addObject().put(DocumentFields.TIMESTAMP, "desc")
-            set<JsonNode>("query", QueryDsl.bool(filter = recentTenantScope(tenant, name)))
+            set("query", QueryDsl.bool(filter = recentTenantScope(tenant, name)))
         }
         return client.search(request).path("hits").path("hits")
-            .flatMap { it.path("_source").path(DocumentFields.TAGS).fieldNames().asSequence().toList() }.toSet()
+            .flatMap { it.path("_source").path(DocumentFields.TAGS).propertyNames().asSequence().toList() }.toSet()
     }
 
     /**
@@ -145,7 +145,7 @@ internal abstract class AbstractElasticsearchDataProvider(
      */
     protected fun aggregationRequest(query: JsonNode): ObjectNode = QueryDsl.objectNode().apply {
         put("size", 0)
-        set<JsonNode>("query", query)
+        set("query", query)
     }
 
     private fun tagAggregationName(index: Int) = "tag_$index"

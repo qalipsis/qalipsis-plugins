@@ -37,7 +37,6 @@ import io.qalipsis.plugins.influxdb.dataprovider.meters.InfluxDbMeterDataProvide
 import io.qalipsis.plugins.influxdb.dataprovider.meters.InfluxDbMeterDataProviderConfiguration
 import jakarta.inject.Inject
 import java.time.Duration
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
@@ -46,78 +45,82 @@ import org.junit.jupiter.api.Timeout
  *
  * @author Eric Jessé
  */
-internal class InfluxDbDataProviderConfigurationIntegrationTest {
+@MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
+internal class InfluxDbDataProviderConfigurationWithoutProviderIntegrationTest {
 
-    @Nested
-    @MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
-    inner class WithoutProvider {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Test
+    @Timeout(20)
+    fun `given the default configuration when starting then no provider is created`() {
+        assertThat(applicationContext.getBeansOfType(InfluxDbEventDataProviderConfiguration::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbMeterDataProviderConfiguration::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbQueryRunner::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(AbstractInfluxDbDataProvider::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).isEmpty()
+    }
+}
 
-        @Test
-        @Timeout(20)
-        fun `given the default configuration when starting then no provider is created`() {
-            assertThat(applicationContext.getBeansOfType(InfluxDbEventDataProviderConfiguration::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbMeterDataProviderConfiguration::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbQueryRunner::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(AbstractInfluxDbDataProvider::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).isEmpty()
+/**
+ * Verifies the activation of the InfluxDB data providers by configuration.
+ *
+ * @author Eric Jessé
+ */
+@MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
+@Property(name = "events.provider.influxdb.enabled", value = StringUtils.TRUE)
+@Property(name = "events.provider.influxdb.token", value = "my-token")
+internal class InfluxDbDataProviderConfigurationWithEventsProviderIntegrationTest {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(20)
+    fun `given the events provider enabled when starting then the events provider and the time-series provider are created`() {
+        assertThat(applicationContext.getBeansOfType(EventMetadataProvider::class.java)).all {
+            hasSize(1)
+            transform { it.first() }.isInstanceOf(InfluxDbEventDataProvider::class)
+        }
+        assertThat(applicationContext.getBeansOfType(MeterMetadataProvider::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).hasSize(1)
+        assertThat(applicationContext.getBean(InfluxDbEventDataProviderConfiguration::class.java)).all {
+            prop(InfluxDbEventDataProviderConfiguration::url).isEqualTo("http://localhost:8086")
+            prop(InfluxDbEventDataProviderConfiguration::org).isEqualTo("qalipsis")
+            prop(InfluxDbEventDataProviderConfiguration::bucket).isEqualTo("qalipsis-event")
+            prop(InfluxDbEventDataProviderConfiguration::token).isEqualTo("my-token")
+            prop(InfluxDbEventDataProviderConfiguration::queryTimeout).isEqualTo(Duration.ofSeconds(20))
         }
     }
+}
 
-    @Nested
-    @MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
-    @Property(name = "events.provider.influxdb.enabled", value = StringUtils.TRUE)
-    @Property(name = "events.provider.influxdb.token", value = "my-token")
-    inner class WithEventsProvider {
+/**
+ * Verifies the activation of the InfluxDB data providers by configuration.
+ *
+ * @author Eric Jessé
+ */
+@MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
+@Property(name = "meters.provider.influxdb.enabled", value = StringUtils.TRUE)
+@Property(name = "meters.provider.influxdb.bucket", value = "my-meters")
+@Property(name = "meters.provider.influxdb.username", value = "my-user")
+@Property(name = "meters.provider.influxdb.password", value = "my-password")
+internal class InfluxDbDataProviderConfigurationWithMetersProviderIntegrationTest {
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(20)
-        fun `given the events provider enabled when starting then the events provider and the time-series provider are created`() {
-            assertThat(applicationContext.getBeansOfType(EventMetadataProvider::class.java)).all {
-                hasSize(1)
-                transform { it.first() }.isInstanceOf(InfluxDbEventDataProvider::class)
-            }
-            assertThat(applicationContext.getBeansOfType(MeterMetadataProvider::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).hasSize(1)
-            assertThat(applicationContext.getBean(InfluxDbEventDataProviderConfiguration::class.java)).all {
-                prop(InfluxDbEventDataProviderConfiguration::url).isEqualTo("http://localhost:8086")
-                prop(InfluxDbEventDataProviderConfiguration::org).isEqualTo("qalipsis")
-                prop(InfluxDbEventDataProviderConfiguration::bucket).isEqualTo("qalipsis-event")
-                prop(InfluxDbEventDataProviderConfiguration::token).isEqualTo("my-token")
-                prop(InfluxDbEventDataProviderConfiguration::queryTimeout).isEqualTo(Duration.ofSeconds(20))
-            }
+    @Test
+    @Timeout(20)
+    fun `given the meters provider enabled when starting then the meters provider and the time-series provider are created`() {
+        assertThat(applicationContext.getBeansOfType(MeterMetadataProvider::class.java)).all {
+            hasSize(1)
+            transform { it.first() }.isInstanceOf(InfluxDbMeterDataProvider::class)
         }
-    }
-
-    @Nested
-    @MicronautTest(environments = ["head"], startApplication = false, propertySources = ["classpath:application-influxdb.yml"])
-    @Property(name = "meters.provider.influxdb.enabled", value = StringUtils.TRUE)
-    @Property(name = "meters.provider.influxdb.bucket", value = "my-meters")
-    @Property(name = "meters.provider.influxdb.username", value = "my-user")
-    @Property(name = "meters.provider.influxdb.password", value = "my-password")
-    inner class WithMetersProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(20)
-        fun `given the meters provider enabled when starting then the meters provider and the time-series provider are created`() {
-            assertThat(applicationContext.getBeansOfType(MeterMetadataProvider::class.java)).all {
-                hasSize(1)
-                transform { it.first() }.isInstanceOf(InfluxDbMeterDataProvider::class)
-            }
-            assertThat(applicationContext.getBeansOfType(EventMetadataProvider::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).hasSize(1)
-            assertThat(applicationContext.getBean(InfluxDbMeterDataProviderConfiguration::class.java)).all {
-                prop(InfluxDbMeterDataProviderConfiguration::bucket).isEqualTo("my-meters")
-                prop(InfluxDbMeterDataProviderConfiguration::prefix).isEqualTo("qalipsis.")
-            }
+        assertThat(applicationContext.getBeansOfType(EventMetadataProvider::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbTimeSeriesDataProvider::class.java)).hasSize(1)
+        assertThat(applicationContext.getBean(InfluxDbMeterDataProviderConfiguration::class.java)).all {
+            prop(InfluxDbMeterDataProviderConfiguration::bucket).isEqualTo("my-meters")
+            prop(InfluxDbMeterDataProviderConfiguration::prefix).isEqualTo("qalipsis.")
         }
     }
 }

@@ -27,10 +27,9 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.prop
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.qalipsis.plugins.graphite.Constants
@@ -94,11 +93,13 @@ internal class GraphiteIterativeReaderIntegrationTest {
 
         renderApiService = GraphiteRenderApiService(
             serverUrl = "http://localhost:$httpPort/render",
-            objectMapper = jacksonObjectMapper().registerModules(kotlinModule {
-                configure(KotlinFeature.NullToEmptyCollection, true)
-                configure(KotlinFeature.NullToEmptyMap, true)
-                configure(KotlinFeature.NullIsSameAsDefault, true)
-            }, JavaTimeModule()),
+            objectMapper = jsonMapper {
+                addModule(kotlinModule {
+                    configure(KotlinFeature.NullToEmptyCollection, true)
+                    configure(KotlinFeature.NullToEmptyMap, true)
+                    configure(KotlinFeature.NullIsSameAsDefault, true)
+                })
+            },
             httpClient = HttpClient(CIO)
         )
 

@@ -19,7 +19,7 @@
 package io.qalipsis.plugins.netty.tcp.spec
 
 import io.qalipsis.api.annotations.Spec
-import javax.validation.constraints.Min
+import jakarta.validation.constraints.Min
 
 /**
  * @property size constant size of the pool of connection

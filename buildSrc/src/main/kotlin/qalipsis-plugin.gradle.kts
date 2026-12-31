@@ -87,7 +87,7 @@ repositories {
 
 kotlin {
     javaToolchains {
-        jvmToolchain(11)
+        jvmToolchain(25)
     }
 }
 
@@ -154,6 +154,8 @@ if (!project.file("src/main/kotlin").isDirectory) {
 tasks.withType<Test> {
     // The test tasks filter the test classes by name: a module may have none of a kind.
     failOnNoDiscoveredTests = false
+    // MockK copies the fields of the JDK instances it spies (futures, collections), which the JDK encapsulates.
+    jvmArgs("--add-opens=java.base/java.util=ALL-UNNAMED", "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED")
     if (!testNumCpuCore.isNullOrBlank()) {
         project.logger.lifecycle("Running tests of ${project.name} with $testNumCpuCore cores")
         jvmArgs("-XX:ActiveProcessorCount=$testNumCpuCore")

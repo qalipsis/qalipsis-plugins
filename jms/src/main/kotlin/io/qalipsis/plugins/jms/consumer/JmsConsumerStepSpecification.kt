@@ -35,7 +35,7 @@ import io.qalipsis.plugins.jms.deserializer.JmsStringDeserializer
 import java.time.Duration
 import javax.jms.QueueConnection
 import javax.jms.TopicConnection
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 import kotlin.reflect.KClass
 
 interface JmsConsumerSpecification<O> : UnicastSpecification,

@@ -36,7 +36,7 @@ import io.qalipsis.plugins.graphite.configuration.findGraphiteDefaults
 import io.qalipsis.plugins.graphite.search.GraphiteHttpConnectionSpecification
 import io.qalipsis.plugins.graphite.search.GraphiteQuery
 import java.time.Duration
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotNull
 
 /**
  * Specification for an [io.qalipsis.api.steps.datasource.IterativeDatasourceStep] to poll data from graphite

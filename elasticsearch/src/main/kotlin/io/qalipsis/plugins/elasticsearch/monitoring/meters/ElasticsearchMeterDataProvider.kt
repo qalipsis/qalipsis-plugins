@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.meters
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
 import io.micronaut.validation.Validated
@@ -78,9 +78,9 @@ internal class ElasticsearchMeterDataProvider(
         }
         val request = aggregationRequest(QueryDsl.bool(filter = tenantScope(tenant, name)))
         request.putObject("aggs").apply {
-            set<JsonNode>(TYPES_AGGREGATION, QueryDsl.termsAggregation(DocumentFields.METER_TYPE, MAX_TYPES))
+            set(TYPES_AGGREGATION, QueryDsl.termsAggregation(DocumentFields.METER_TYPE, MAX_TYPES))
             candidates.forEachIndexed { index, field ->
-                putObject(fieldAggregationName(index)).set<JsonNode>("filter", QueryDsl.exists(DocumentFields.METRICS_PREFIX + field))
+                putObject(fieldAggregationName(index)).set("filter", QueryDsl.exists(DocumentFields.METRICS_PREFIX + field))
             }
         }
         val response = client.search(request)

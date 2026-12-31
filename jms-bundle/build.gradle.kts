@@ -65,7 +65,7 @@ repositories {
 }
 
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(25)
 }
 
 java {
@@ -104,7 +104,8 @@ val javaxClients = configurations.create("javaxClients") {
 
 dependencies {
     javaxClients(platform("io.qalipsis:qalipsis-plugin-platform:$pluginPlatformVersion"))
-    javaxClientModules.forEach { javaxClients(it) }
+    // The versions are strict, because the platform manages more recent versions that only support Jakarta Messaging.
+    javaxClientModules.forEach { javaxClients(it) { version { strictly(it.substringAfterLast(':')) } } }
 
     // The dependencies of the plugin, which are those of the published artifact.
     listOf("api", "implementation").forEach { configuration ->

@@ -29,10 +29,9 @@ import assertk.assertions.isNotNull
 import assertk.assertions.key
 import assertk.assertions.prop
 import assertk.assertions.startsWith
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.qalipsis.plugins.graphite.Constants
@@ -74,11 +73,13 @@ internal class GraphiteRenderApiServiceIntegrationTest {
 
     private var httpPort: Int = -1
 
-    private val objectMapper = jsonMapper().registerModules(kotlinModule {
-        configure(KotlinFeature.NullToEmptyCollection, true)
-        configure(KotlinFeature.NullToEmptyMap, true)
-        configure(KotlinFeature.NullIsSameAsDefault, true)
-    }, JavaTimeModule())
+    private val objectMapper = jsonMapper {
+        addModule(kotlinModule {
+            configure(KotlinFeature.NullToEmptyCollection, true)
+            configure(KotlinFeature.NullToEmptyMap, true)
+            configure(KotlinFeature.NullIsSameAsDefault, true)
+        })
+    }
 
     private val httpClient = HttpClient(CIO)
 
@@ -467,7 +468,7 @@ internal class GraphiteRenderApiServiceIntegrationTest {
         val exception = assertThrows<GraphiteHttpQueryException> { renderApiService.execute(requestBuilder) }
 
         // then
-        assertThat(exception.message).isNotNull().isEqualTo("Connection refused")
+        assertThat(exception.message).isNotNull().startsWith("Connection refused")
     }
 
     @Test

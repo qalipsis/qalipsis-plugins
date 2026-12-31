@@ -43,8 +43,8 @@ val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
 
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-xml")
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.dataformat:jackson-dataformat-xml")
     implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
     implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
     implementation("io.netty:netty-transport-native-kqueue::osx-aarch_64")
@@ -75,12 +75,15 @@ dependencies {
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
+    testFixturesImplementation("tools.jackson.core:jackson-databind")
+    testFixturesImplementation("tools.jackson.module:jackson-module-kotlin")
     testFixturesImplementation("io.qalipsis:qalipsis-test")
     testFixturesImplementation("io.netty:netty-handler")
     testFixturesImplementation("io.netty:netty-transport")
     testFixturesImplementation("io.netty:netty-handler-proxy")
     testFixturesImplementation("io.netty:netty-buffer")
-    testFixturesImplementation("io.netty:netty-example") {
+    // The examples of Netty are not managed by its BOM: keep the version aligned with the one of Netty.
+    testFixturesImplementation("io.netty:netty-example:4.2.22.Final") {
         exclude("io.netty", "netty-tcnative")
     }
     testFixturesImplementation("io.micronaut:micronaut-http-server-netty")
@@ -94,7 +97,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("org.apache.commons:commons-lang3")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")

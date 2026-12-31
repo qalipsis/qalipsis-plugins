@@ -35,154 +35,146 @@ import io.qalipsis.plugins.elasticsearch.monitoring.meters.ElasticsearchMeasurem
 import io.qalipsis.plugins.elasticsearch.monitoring.meters.ElasticsearchMeasurementPublisher
 import io.qalipsis.test.assertk.typedProp
 import jakarta.inject.Inject
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
-internal class ElasticSearchMeterRegistryConfigIntegrationTest {
+@MicronautTest(environments = ["elasticsearch"], startApplication = false)
+internal class ElasticSearchMeterRegistryConfigWithoutRegistryIntegrationTest {
 
-    @Nested
-    @MicronautTest(environments = ["elasticsearch"], startApplication = false)
-    inner class WithoutRegistry {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Test
+    @Timeout(4)
+    fun `should start without the measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Test
-        @Timeout(4)
-        fun `should start without the measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisher::class.java)).isEmpty()
+@MicronautTest(environments = ["elasticsearch"], startApplication = false)
+internal class ElasticSearchMeterRegistryConfigWithConfiguredRegistryIntegrationTest : TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(4)
+    internal fun `should start with the configured measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
+            it.isInstanceOf(ElasticsearchMeasurementPublisherFactory::class)
+                .prop(ElasticsearchMeasurementPublisherFactory::getPublisher).all {
+                    isInstanceOf(ElasticsearchMeasurementPublisher::class.java).typedProp<ElasticsearchMeasurementConfiguration>(
+                        "configuration"
+                    ).all {
+                        prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("elasticsearch")
+                        prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
+                        prop(ElasticsearchMeasurementConfiguration::username).isEqualTo("qalipsis-user")
+                        prop(ElasticsearchMeasurementConfiguration::password).isEqualTo("qalipsis_password")
+                        prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
+                        prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
+                        prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
+                        prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(2)
+                        prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
+                        prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
+                        prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
+                        prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
+                    }
+                }
+
         }
     }
 
-    @Nested
-    @MicronautTest(environments = ["elasticsearch"], startApplication = false)
-    inner class WithConfiguredRegistry : TestPropertyProvider {
+    override fun getProperties(): Map<String, String> {
+        return mapOf(
+            "meters.export.elasticsearch.enabled" to StringUtils.TRUE,
+            "meters.export.enabled" to StringUtils.TRUE,
+            "meters.export.elasticsearch.pathPrefix" to "elasticsearch",
+            "meters.export.elasticsearch.host" to "http://localhost:9200",
+            "meters.export.elasticsearch.username" to "qalipsis-user",
+            "meters.export.elasticsearch.password" to "qalipsis_password",
+            "meters.export.elasticsearch.indexPrefix" to "qalipsis-meters",
+            "meters.export.elasticsearch.indexDatePattern" to "yyyy-MM-dd",
+            "meters.export.elasticsearch.publishers" to "2",
+            "meters.export.elasticsearch.storeSource" to StringUtils.TRUE,
+            "meters.export.elasticsearch.prefix" to "elastic"
+        )
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(environments = ["elasticsearch"], startApplication = false)
+internal class ElasticSearchMeterRegistryConfigWithRegistryIntegrationTest : TestPropertyProvider {
 
-        @Test
-        @Timeout(4)
-        internal fun `should start with the configured measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
-                it.isInstanceOf(ElasticsearchMeasurementPublisherFactory::class)
-                    .prop(ElasticsearchMeasurementPublisherFactory::getPublisher).all {
-                        isInstanceOf(ElasticsearchMeasurementPublisher::class.java).typedProp<ElasticsearchMeasurementConfiguration>(
-                            "configuration"
-                        ).all {
-                            prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("elasticsearch")
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(4)
+    internal fun `should start with the measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
+            it.isInstanceOf(ElasticsearchMeasurementPublisherFactory::class)
+                .prop(ElasticsearchMeasurementPublisherFactory::getPublisher).all {
+                    isInstanceOf(ElasticsearchMeasurementPublisher::class.java).typedProp<ElasticsearchMeasurementConfiguration>(
+                        "configuration"
+                    )
+                        .all {
+                            prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
                             prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
-                            prop(ElasticsearchMeasurementConfiguration::username).isEqualTo("qalipsis-user")
-                            prop(ElasticsearchMeasurementConfiguration::password).isEqualTo("qalipsis_password")
+                            prop(ElasticsearchMeasurementConfiguration::username).isNull()
+                            prop(ElasticsearchMeasurementConfiguration::password).isNull()
                             prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
                             prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
                             prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
-                            prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(2)
+                            prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
                             prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
                             prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
                             prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
                             prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
                         }
-                    }
+                }
+        }
 
+        val meterRegistryFactory = applicationContext.getBean(MeasurementPublisherFactory::class.java)
+        var generatedMeterRegistry = meterRegistryFactory.getPublisher()
+        assertThat(generatedMeterRegistry).typedProp<ElasticsearchMeasurementConfiguration>("configuration")
+            .all {
+                prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
+                prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
+                prop(ElasticsearchMeasurementConfiguration::username).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::password).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
+                prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
+                prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
+                prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
+                prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
+                prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
+                prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
             }
-        }
 
-        override fun getProperties(): Map<String, String> {
-            return mapOf(
-                "meters.export.elasticsearch.enabled" to StringUtils.TRUE,
-                "meters.export.enabled" to StringUtils.TRUE,
-                "meters.export.elasticsearch.pathPrefix" to "elasticsearch",
-                "meters.export.elasticsearch.host" to "http://localhost:9200",
-                "meters.export.elasticsearch.username" to "qalipsis-user",
-                "meters.export.elasticsearch.password" to "qalipsis_password",
-                "meters.export.elasticsearch.indexPrefix" to "qalipsis-meters",
-                "meters.export.elasticsearch.indexDatePattern" to "yyyy-MM-dd",
-                "meters.export.elasticsearch.publishers" to "2",
-                "meters.export.elasticsearch.storeSource" to StringUtils.TRUE,
-                "meters.export.elasticsearch.prefix" to "elastic"
-            )
-        }
+        generatedMeterRegistry = meterRegistryFactory.getPublisher()
+        assertThat(generatedMeterRegistry).typedProp<ElasticsearchMeasurementConfiguration>("configuration")
+            .all {
+                prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
+                prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
+                prop(ElasticsearchMeasurementConfiguration::username).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::password).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
+                prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
+                prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
+                prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
+                prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
+                prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
+                prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
+                prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
+            }
     }
 
-    @Nested
-    @MicronautTest(environments = ["elasticsearch"], startApplication = false)
-    inner class WithRegistry : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(4)
-        internal fun `should start with the measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
-                it.isInstanceOf(ElasticsearchMeasurementPublisherFactory::class)
-                    .prop(ElasticsearchMeasurementPublisherFactory::getPublisher).all {
-                        isInstanceOf(ElasticsearchMeasurementPublisher::class.java).typedProp<ElasticsearchMeasurementConfiguration>(
-                            "configuration"
-                        )
-                            .all {
-                                prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
-                                prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
-                                prop(ElasticsearchMeasurementConfiguration::username).isNull()
-                                prop(ElasticsearchMeasurementConfiguration::password).isNull()
-                                prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
-                                prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
-                                prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
-                                prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
-                                prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
-                                prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
-                                prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
-                                prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
-                            }
-                    }
-            }
-
-            val meterRegistryFactory = applicationContext.getBean(MeasurementPublisherFactory::class.java)
-            var generatedMeterRegistry = meterRegistryFactory.getPublisher()
-            assertThat(generatedMeterRegistry).typedProp<ElasticsearchMeasurementConfiguration>("configuration")
-                .all {
-                    prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
-                    prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
-                    prop(ElasticsearchMeasurementConfiguration::username).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::password).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
-                    prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
-                    prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
-                    prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
-                    prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
-                    prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
-                    prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
-                }
-
-
-            generatedMeterRegistry = meterRegistryFactory.getPublisher()
-            assertThat(generatedMeterRegistry).typedProp<ElasticsearchMeasurementConfiguration>("configuration")
-                .all {
-                    prop(ElasticsearchMeasurementConfiguration::pathPrefix).isEqualTo("/")
-                    prop(ElasticsearchMeasurementConfiguration::urls).isEqualTo(listOf("http://localhost:9200"))
-                    prop(ElasticsearchMeasurementConfiguration::username).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::password).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::indexPrefix).isEqualTo("qalipsis-meters")
-                    prop(ElasticsearchMeasurementConfiguration::indexDatePattern).isEqualTo("yyyy-MM-dd")
-                    prop(ElasticsearchMeasurementConfiguration::storeSource).isEqualTo(true)
-                    prop(ElasticsearchMeasurementConfiguration::publishers).isEqualTo(1)
-                    prop(ElasticsearchMeasurementConfiguration::shards).isEqualTo(1)
-                    prop(ElasticsearchMeasurementConfiguration::replicas).isEqualTo(0)
-                    prop(ElasticsearchMeasurementConfiguration::proxy).isEqualTo(null)
-                    prop(ElasticsearchMeasurementConfiguration::refreshInterval).isEqualTo("10s")
-                }
-        }
-
-        override fun getProperties(): Map<String, String> {
-            return mapOf(
-                "meters.export.elasticsearch.enabled" to StringUtils.TRUE,
-                "meters.export.enabled" to StringUtils.TRUE,
-                "meters.export.elasticsearch.index" to "qalipsis-meters"
-            )
-        }
+    override fun getProperties(): Map<String, String> {
+        return mapOf(
+            "meters.export.elasticsearch.enabled" to StringUtils.TRUE,
+            "meters.export.enabled" to StringUtils.TRUE,
+            "meters.export.elasticsearch.index" to "qalipsis-meters"
+        )
     }
 }

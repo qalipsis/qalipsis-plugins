@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.netty.mqtt.subscriber
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.annotations.Scenario
 import io.qalipsis.api.executionprofile.regular
 import io.qalipsis.api.lang.concurrentSet

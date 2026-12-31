@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.save
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.KTestable
 import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.events.EventsLogger
@@ -297,7 +297,7 @@ internal class ElasticsearchSaveQueryClientImpl(
             successCounter?.increment(numberOfCreatedItems.toDouble())
             failureCounter?.increment((numberOfSentItems - numberOfCreatedItems).toDouble())
             val errors = jsonMapper.readTree(responseBody)
-                .withArray<ObjectNode>("items")
+                .withArray("items")
                 .asSequence()
                 .map { it["index"] as ObjectNode } // Reads the index operation.
                 .filterNot { it["status"].asInt(400) == 201 } // Finds the ones with a status != 201.
@@ -305,11 +305,11 @@ internal class ElasticsearchSaveQueryClientImpl(
                     val error = it["error"]
                     eventsLogger?.error(
                         "${eventPrefix}.failure.documents",
-                        "Index: ${it["_index"].asText()}, ID: ${it["_id"]} ${error["reason"]}",
+                        "Index: ${it["_index"].asString()}, ID: ${it["_id"]} ${error["reason"]}",
                         tags = contextEventTags
                     )
                 }
-                .map { "Document ${it["_id"].asText()}: ${it["error"]}" }
+                .map { "Document ${it["_id"].asString()}: ${it["error"]}" }
                 .toList()
 
             if (errors.isNotEmpty()) {

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jackson.json
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.plugins.jackson.AbstractJacksonStepSpecification
@@ -37,15 +37,13 @@ import kotlin.reflect.KClass
 data class JsonReaderStepSpecification<O : Any>(internal var targetClass: KClass<O>) :
     AbstractJacksonStepSpecification<O, JsonReaderStepSpecification<O>>() {
 
-    internal var mapperConfiguration: (JsonMapper) -> Unit = {}
+    internal var mapperConfiguration: (JsonMapper.Builder) -> Unit = {}
 
     /**
-     * Tweaks the configuration of the [JsonMapper] used underneath.
-     * Modules for Kotlin, Java time and JDK8 are registered before this closure is applied.
-     *
-     * @param mapperConfiguration lambda to configure [JsonMapper]
+     * Tweaks the builder of the [JsonMapper] used underneath.
+     * The module for Kotlin is registered before this block is applied.
      */
-    fun mapper(mapperConfiguration: (JsonMapper) -> Unit): JsonReaderStepSpecification<O> {
+    fun mapper(mapperConfiguration: (JsonMapper.Builder) -> Unit): JsonReaderStepSpecification<O> {
         this.mapperConfiguration = mapperConfiguration
         return this
     }

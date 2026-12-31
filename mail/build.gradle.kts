@@ -44,7 +44,7 @@ dependencies {
     testImplementation ("org.testcontainers:testcontainers")
     testImplementation("io.qalipsis:qalipsis-test")
     testImplementation("io.micronaut.test:micronaut-test-junit5")
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))

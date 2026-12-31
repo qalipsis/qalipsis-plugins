@@ -34,56 +34,53 @@ import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.events.EventsPublisher
 import jakarta.inject.Inject
 import java.time.Duration
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
 /**
  * Tests to verify the automatic configuration of the InfluxDb publisher.
  */
-class InfluxDbEventsPublisherConfigurationIntegrationTest {
+@MicronautTest(propertySources = ["classpath:application-influxdb.yml"])
+internal class InfluxDbEventsPublisherConfigurationNoPublisherIntegrationTest {
 
-    @Nested
-    @MicronautTest(propertySources = ["classpath:application-influxdb.yml"])
-    inner class NoPublisher {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(10)
-        internal fun `should start without publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxDbEventsConfiguration::class.java)).isEmpty()
-        }
+    @Test
+    @Timeout(10)
+    internal fun `should start without publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxDbEventsConfiguration::class.java)).isEmpty()
     }
+}
 
-    @Nested
-    @MicronautTest(propertySources = ["classpath:application-influxdb.yml"])
-    @Property(name = "events.export.influxdb.enabled", value = StringUtils.TRUE)
-    inner class WithPublisher {
+/**
+ * Tests to verify the automatic configuration of the InfluxDb publisher.
+ */
+@MicronautTest(propertySources = ["classpath:application-influxdb.yml"])
+@Property(name = "events.export.influxdb.enabled", value = StringUtils.TRUE)
+internal class InfluxDbEventsPublisherConfigurationWithPublisherIntegrationTest {
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-        @Test
-        @Timeout(10)
-        internal fun `should start with the publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
-                hasSize(1)
-                any { it.isInstanceOf(InfluxDbEventsPublisher::class) }
-            }
-            val configuration = applicationContext.getBean(InfluxDbEventsConfiguration::class.java)
-            assertThat(configuration).all {
-                prop(InfluxDbEventsConfiguration::minLevel).isEqualTo(EventLevel.INFO)
-                prop(InfluxDbEventsConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(10))
-                prop(InfluxDbEventsConfiguration::batchSize).isEqualTo(2000)
-                prop(InfluxDbEventsConfiguration::publishers).isEqualTo(1)
-                prop(InfluxDbEventsConfiguration::username).isEqualTo("user")
-                prop(InfluxDbEventsConfiguration::password).isEqualTo("passpasspass")
-                prop(InfluxDbEventsConfiguration::org).isEqualTo("qalipsis")
-                prop(InfluxDbEventsConfiguration::bucket).isEqualTo("qalipsis-event")
-                prop(InfluxDbEventsConfiguration::url).isEqualTo("http://localhost:8086")
-            }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+    @Test
+    @Timeout(10)
+    internal fun `should start with the publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
+            hasSize(1)
+            any { it.isInstanceOf(InfluxDbEventsPublisher::class) }
+        }
+        val configuration = applicationContext.getBean(InfluxDbEventsConfiguration::class.java)
+        assertThat(configuration).all {
+            prop(InfluxDbEventsConfiguration::minLevel).isEqualTo(EventLevel.INFO)
+            prop(InfluxDbEventsConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(10))
+            prop(InfluxDbEventsConfiguration::batchSize).isEqualTo(2000)
+            prop(InfluxDbEventsConfiguration::publishers).isEqualTo(1)
+            prop(InfluxDbEventsConfiguration::username).isEqualTo("user")
+            prop(InfluxDbEventsConfiguration::password).isEqualTo("passpasspass")
+            prop(InfluxDbEventsConfiguration::org).isEqualTo("qalipsis")
+            prop(InfluxDbEventsConfiguration::bucket).isEqualTo("qalipsis-event")
+            prop(InfluxDbEventsConfiguration::url).isEqualTo("http://localhost:8086")
         }
     }
 }

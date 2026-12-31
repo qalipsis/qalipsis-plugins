@@ -24,8 +24,8 @@ import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.api.events.AbstractBufferedEventsPublisher.Companion.DEFAULT_MAX_PENDING_EVENTS
 import io.qalipsis.api.events.EventLevel
 import java.time.Duration
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotNull
 
 /**
  * Configuration for [InfluxDbEventsPublisher].

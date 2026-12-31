@@ -44,8 +44,8 @@ dependencies {
     compileOnly("io.micronaut:micronaut-runtime")
     testCompileOnly("org.junit.jupiter:junit-jupiter:5.6.0")
 
-    implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.core:jackson-databind")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     api("jakarta.jms:jakarta.jms-api:3.1.0")
     api("io.qalipsis:qalipsis-api-common")
@@ -71,7 +71,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")

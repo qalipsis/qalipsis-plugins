@@ -35,8 +35,8 @@ import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionType.SENTI
 import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionType.SINGLE
 import io.qalipsis.plugins.redis.lettuce.configuration.findRedisLettuceDefaults
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Specification for an [io.qalipsis.api.steps.datasource.IterativeDatasourceStep] to consume data from a Redis streams.

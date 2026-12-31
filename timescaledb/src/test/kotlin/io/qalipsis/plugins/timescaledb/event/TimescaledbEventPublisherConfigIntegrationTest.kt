@@ -33,106 +33,99 @@ import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.events.EventsPublisher
 import jakarta.inject.Inject
 import java.time.Duration
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
-internal class TimescaledbEventPublisherConfigIntegrationTest {
+@MicronautTest(environments = ["timescaledb"], startApplication = false)
+internal class TimescaledbEventPublisherConfigWithoutPublisherIntegrationTest {
 
-    @Nested
-    @MicronautTest(environments = ["timescaledb"], startApplication = false)
-    inner class WithoutPublisher {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Test
+    @Timeout(4)
+    fun `should start without the registry`() {
+        assertThat(applicationContext.getBeansOfType(TimescaledbEventsPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Test
-        @Timeout(4)
-        fun `should start without the registry`() {
-            assertThat(applicationContext.getBeansOfType(TimescaledbEventsPublisher::class.java)).isEmpty()
+@MicronautTest(environments = ["timescaledb"], startApplication = false)
+internal class TimescaledbEventPublisherConfigWithPublisherIntegrationTest : TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(4)
+    fun `should start with the publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
+            any { it.isInstanceOf(TimescaledbEventsPublisher::class) }
+        }
+        val eventsConfig = applicationContext.getBean(TimescaledbEventsPublisherConfiguration::class.java)
+        assertThat(eventsConfig).all {
+            prop(TimescaledbEventsPublisherConfiguration::host).isEqualTo("localhost")
+            prop(TimescaledbEventsPublisherConfiguration::port).isEqualTo(5432)
+            prop(TimescaledbEventsPublisherConfiguration::database).isEqualTo("qalipsis")
+            prop(TimescaledbEventsPublisherConfiguration::username).isEqualTo("qalipsis_user")
+            prop(TimescaledbEventsPublisherConfiguration::password).isEqualTo("qalipsis-pwd")
+            prop(TimescaledbEventsPublisherConfiguration::schema).isEqualTo("events")
+            prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.INFO)
+            prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(1)
+            prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(20000)
+            prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(100000)
+            prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(10))
         }
     }
 
-    @Nested
-    @MicronautTest(environments = ["timescaledb"], startApplication = false)
-    inner class WithPublisher : TestPropertyProvider {
+    override fun getProperties(): Map<String, String> {
+        return mapOf(
+            "events.export.timescaledb.enabled" to StringUtils.TRUE
+        )
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(environments = ["timescaledb"], startApplication = false)
+internal class TimescaledbEventPublisherConfigWithConfiguredPublisherIntegrationTest : TestPropertyProvider {
 
-        @Test
-        @Timeout(4)
-        fun `should start with the publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
-                any { it.isInstanceOf(TimescaledbEventsPublisher::class) }
-            }
-            val eventsConfig = applicationContext.getBean(TimescaledbEventsPublisherConfiguration::class.java)
-            assertThat(eventsConfig).all {
-                prop(TimescaledbEventsPublisherConfiguration::host).isEqualTo("localhost")
-                prop(TimescaledbEventsPublisherConfiguration::port).isEqualTo(5432)
-                prop(TimescaledbEventsPublisherConfiguration::database).isEqualTo("qalipsis")
-                prop(TimescaledbEventsPublisherConfiguration::username).isEqualTo("qalipsis_user")
-                prop(TimescaledbEventsPublisherConfiguration::password).isEqualTo("qalipsis-pwd")
-                prop(TimescaledbEventsPublisherConfiguration::schema).isEqualTo("events")
-                prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.INFO)
-                prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(1)
-                prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(20000)
-                prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(100000)
-                prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(10))
-            }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(4)
+    fun `should start with the configured publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
+            any { it.isInstanceOf(TimescaledbEventsPublisher::class) }
         }
-
-        override fun getProperties(): Map<String, String> {
-            return mapOf(
-                "events.export.timescaledb.enabled" to StringUtils.TRUE
-            )
+        val eventsConfig = applicationContext.getBean(TimescaledbEventsPublisherConfiguration::class.java)
+        assertThat(eventsConfig).all {
+            prop(TimescaledbEventsPublisherConfiguration::host).isEqualTo("my-db")
+            prop(TimescaledbEventsPublisherConfiguration::port).isEqualTo(12332)
+            prop(TimescaledbEventsPublisherConfiguration::database).isEqualTo("the DB")
+            prop(TimescaledbEventsPublisherConfiguration::username).isEqualTo("the user")
+            prop(TimescaledbEventsPublisherConfiguration::password).isEqualTo("the password")
+            prop(TimescaledbEventsPublisherConfiguration::schema).isEqualTo("the schema")
+            prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.DEBUG)
+            prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(3)
+            prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(50000)
+            prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(60000)
+            prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(3))
         }
     }
 
-    @Nested
-    @MicronautTest(environments = ["timescaledb"], startApplication = false)
-    inner class WithConfiguredPublisher : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(4)
-        fun `should start with the configured publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
-                any { it.isInstanceOf(TimescaledbEventsPublisher::class) }
-            }
-            val eventsConfig = applicationContext.getBean(TimescaledbEventsPublisherConfiguration::class.java)
-            assertThat(eventsConfig).all {
-                prop(TimescaledbEventsPublisherConfiguration::host).isEqualTo("my-db")
-                prop(TimescaledbEventsPublisherConfiguration::port).isEqualTo(12332)
-                prop(TimescaledbEventsPublisherConfiguration::database).isEqualTo("the DB")
-                prop(TimescaledbEventsPublisherConfiguration::username).isEqualTo("the user")
-                prop(TimescaledbEventsPublisherConfiguration::password).isEqualTo("the password")
-                prop(TimescaledbEventsPublisherConfiguration::schema).isEqualTo("the schema")
-                prop(TimescaledbEventsPublisherConfiguration::minLevel).isEqualTo(EventLevel.DEBUG)
-                prop(TimescaledbEventsPublisherConfiguration::publishers).isEqualTo(3)
-                prop(TimescaledbEventsPublisherConfiguration::batchSize).isEqualTo(50000)
-                prop(TimescaledbEventsPublisherConfiguration::maxPendingEvents).isEqualTo(60000)
-                prop(TimescaledbEventsPublisherConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(3))
-            }
-        }
-
-        override fun getProperties(): Map<String, String> {
-            return mapOf(
-                "events.export.timescaledb.enabled" to StringUtils.TRUE,
-                "events.export.timescaledb.host" to "my-db",
-                "events.export.timescaledb.port" to "12332",
-                "events.export.timescaledb.database" to "the DB",
-                "events.export.timescaledb.username" to "the user",
-                "events.export.timescaledb.password" to "the password",
-                "events.export.timescaledb.schema" to "the schema",
-                "events.export.timescaledb.min-level" to "DEBUG",
-                "events.export.timescaledb.publishers" to "3",
-                "events.export.timescaledb.batchSize" to "50000",
-                "events.export.timescaledb.max-pending-events" to "60000",
-                "events.export.timescaledb.linger-period" to "3s"
-            )
-        }
+    override fun getProperties(): Map<String, String> {
+        return mapOf(
+            "events.export.timescaledb.enabled" to StringUtils.TRUE,
+            "events.export.timescaledb.host" to "my-db",
+            "events.export.timescaledb.port" to "12332",
+            "events.export.timescaledb.database" to "the DB",
+            "events.export.timescaledb.username" to "the user",
+            "events.export.timescaledb.password" to "the password",
+            "events.export.timescaledb.schema" to "the schema",
+            "events.export.timescaledb.min-level" to "DEBUG",
+            "events.export.timescaledb.publishers" to "3",
+            "events.export.timescaledb.batchSize" to "50000",
+            "events.export.timescaledb.max-pending-events" to "60000",
+            "events.export.timescaledb.linger-period" to "3s"
+        )
     }
 }

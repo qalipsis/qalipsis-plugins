@@ -22,8 +22,8 @@ import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.plugins.graphite.GraphiteProtocol
 import io.qalipsis.plugins.graphite.monitoring.meters.GraphiteMeasurementConfiguration.Companion.GRAPHITE_CONFIGURATION
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * ConfigurationProperties implementation for application properties.

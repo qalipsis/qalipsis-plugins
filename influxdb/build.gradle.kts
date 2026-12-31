@@ -27,6 +27,7 @@ val influxdbVersion = "6.4.0"
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    implementation("tools.jackson.core:jackson-databind")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
 
     compileOnly("io.micronaut:micronaut-runtime")
@@ -40,7 +41,7 @@ dependencies {
     kapt("io.aeris-consulting:catadioptre-annotations")
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
     kapt("io.qalipsis:qalipsis-api-processors")
     kapt("io.qalipsis:qalipsis-api-dsl")
@@ -60,7 +61,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
 
     kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))

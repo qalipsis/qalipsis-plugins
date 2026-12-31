@@ -45,7 +45,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))

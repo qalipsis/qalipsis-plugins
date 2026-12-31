@@ -22,7 +22,7 @@ import io.qalipsis.api.annotations.Spec
 import io.qalipsis.plugins.netty.configuration.TlsConfiguration
 import io.qalipsis.plugins.netty.socket.SocketClientConfiguration
 import java.time.Duration
-import javax.validation.Valid
+import jakarta.validation.Valid
 
 /**
  * Configuration of a raw TCP socket to connect to a peer.

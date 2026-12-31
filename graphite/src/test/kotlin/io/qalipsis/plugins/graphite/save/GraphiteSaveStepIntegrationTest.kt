@@ -32,10 +32,9 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
@@ -92,11 +91,13 @@ internal class GraphiteSaveStepIntegrationTest {
 
     private val httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
 
-    private val objectMapper = jsonMapper().registerModules(kotlinModule {
-        configure(KotlinFeature.NullToEmptyCollection, true)
-        configure(KotlinFeature.NullToEmptyMap, true)
-        configure(KotlinFeature.NullIsSameAsDefault, true)
-    }, JavaTimeModule())
+    private val objectMapper = jsonMapper {
+        addModule(kotlinModule {
+            configure(KotlinFeature.NullToEmptyCollection, true)
+            configure(KotlinFeature.NullToEmptyMap, true)
+            configure(KotlinFeature.NullIsSameAsDefault, true)
+        })
+    }
 
     @RelaxedMockK
     private lateinit var timeToResponse: Timer
@@ -282,7 +283,7 @@ internal class GraphiteSaveStepIntegrationTest {
                         any(),
                         any<Map<String, String>>()
                     )
-                    eventsLogger.info("graphite.save.successes", any<Array<*>>(), any(), any<Map<String, String>>())
+                    eventsLogger.info("graphite.save.successes", any<Int>(), any(), any<Map<String, String>>())
                 }
                 confirmVerified(timeToResponse, recordsCount, eventsLogger)
             }

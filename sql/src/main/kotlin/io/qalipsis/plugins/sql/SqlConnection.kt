@@ -20,8 +20,8 @@ package io.qalipsis.plugins.sql
 
 import io.qalipsis.api.annotations.Spec
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Connection configuration for SQL operations using R2DBC connection pool.

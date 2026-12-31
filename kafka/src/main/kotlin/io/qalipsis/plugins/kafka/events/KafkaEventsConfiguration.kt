@@ -26,9 +26,9 @@ import io.qalipsis.api.events.EventLevel
 import org.apache.kafka.clients.producer.ProducerConfig
 import java.time.Duration
 import java.util.Properties
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 
 /**
  * Configuration for [KafkaEventsPublisher].

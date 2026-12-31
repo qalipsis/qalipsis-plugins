@@ -28,8 +28,8 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotInstanceOf
 import assertk.assertions.isTrue
 import assertk.assertions.messageContains
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import io.mockk.every
 import io.mockk.mockk
 import io.qalipsis.api.context.StepContext

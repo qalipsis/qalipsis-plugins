@@ -25,10 +25,10 @@ import io.micronaut.core.util.StringUtils
 import io.qalipsis.api.events.EventLevel
 import io.r2dbc.postgresql.client.SSLMode
 import java.time.Duration
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration for [TimescaledbEventsPublisher].

@@ -21,7 +21,7 @@ package io.qalipsis.plugins.netty.mqtt.publisher
 import io.micronaut.core.annotation.Introspected
 import io.netty.handler.codec.mqtt.MqttProperties
 import io.qalipsis.plugins.netty.mqtt.spec.MqttQoS
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Qalipsis representation of a MQTT record to publish.

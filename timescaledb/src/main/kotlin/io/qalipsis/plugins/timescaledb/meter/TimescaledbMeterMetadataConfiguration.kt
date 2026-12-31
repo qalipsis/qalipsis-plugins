@@ -23,7 +23,7 @@ import io.micronaut.context.annotation.Requires
 import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import java.time.Duration
-import javax.validation.constraints.Min
+import jakarta.validation.constraints.Min
 
 /**
  * Configuration for the [MeterNameStatsRefresher] in the TimescaleDB provider.

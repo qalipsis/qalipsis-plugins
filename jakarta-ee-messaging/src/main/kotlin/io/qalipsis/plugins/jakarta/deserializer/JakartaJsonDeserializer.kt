@@ -18,12 +18,10 @@
 
 package io.qalipsis.plugins.jakarta.deserializer
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.plugins.jakarta.JakartaDeserializer
 import jakarta.jms.BytesMessage
 import jakarta.jms.Message
@@ -38,30 +36,24 @@ import kotlin.reflect.KClass
  */
 class JakartaJsonDeserializer<V : Any>(
     private val targetClass: KClass<V>,
-    mapperConfiguration: (JsonMapper.() -> Unit)? = null
+    mapperConfiguration: (JsonMapper.Builder.() -> Unit)? = null
 ) : JakartaDeserializer<V> {
 
-    private val mapper = JsonMapper()
-
-    init {
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(
-            KotlinModule.Builder()
-                .withReflectionCacheSize(512)
-                .configure(KotlinFeature.NullToEmptyCollection, false)
-                .configure(KotlinFeature.NullToEmptyMap, false)
-                .configure(KotlinFeature.NullIsSameAsDefault, false)
-                .configure(KotlinFeature.SingletonSupport, false)
-                .configure(KotlinFeature.StrictNullChecks, false)
-                .build()
+    private val mapper = JsonMapper.builder()
+        .addModule(
+                KotlinModule.Builder()
+                    .withReflectionCacheSize(512)
+                    .configure(KotlinFeature.NullToEmptyCollection, false)
+                    .configure(KotlinFeature.NullToEmptyMap, false)
+                    .configure(KotlinFeature.NullIsSameAsDefault, false)
+                    .configure(KotlinFeature.SingletonSupport, false)
+                    .configure(KotlinFeature.StrictNullChecks, false)
+                    .build()
         )
-        mapper.registerModule(Jdk8Module())
-
-        mapperConfiguration?.let {
-            mapper.mapperConfiguration()
-        }
-    }
+        // Default of Jackson 2, kept for compatibility.
+        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .apply { mapperConfiguration?.invoke(this) }
+        .build()
 
     /**
      * Deserializes the [message] using the jackson Json library to the specified class [V].

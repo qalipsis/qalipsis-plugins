@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.logging.LoggerHelper.logger
 import java.time.Duration
 import kotlin.coroutines.resume
@@ -77,7 +77,7 @@ internal class ElasticsearchDataClient(
     suspend fun searchAll(body: ObjectNode): List<JsonNode> {
         body.put("size", maxRecords)
         var response = perform(METHOD_POST, "/$indexPattern/_search", body, parameters = mapOf(SCROLL to SCROLL_KEEP_ALIVE))
-        var scrollId = response.path(RESPONSE_SCROLL_ID).textValue()
+        var scrollId = response.path(RESPONSE_SCROLL_ID).stringValue()
         val hits = mutableListOf<JsonNode>()
         try {
             var page = response.path("hits").path("hits")
@@ -86,7 +86,7 @@ internal class ElasticsearchDataClient(
                 if (page.size() < maxRecords || scrollId == null) break
                 val next = QueryDsl.objectNode().put(SCROLL, SCROLL_KEEP_ALIVE).put(SCROLL_ID, scrollId)
                 response = perform(METHOD_POST, "/_search/scroll", next, indexOptions = false)
-                scrollId = response.path(RESPONSE_SCROLL_ID).textValue() ?: scrollId
+                scrollId = response.path(RESPONSE_SCROLL_ID).stringValue() ?: scrollId
                 page = response.path("hits").path("hits")
             }
         } finally {
@@ -110,7 +110,7 @@ internal class ElasticsearchDataClient(
      * Counts the documents of the indices matching the [query].
      */
     suspend fun count(query: JsonNode): Long =
-        perform(METHOD_POST, "/$indexPattern/_count", QueryDsl.objectNode().set<JsonNode>("query", query))
+        perform(METHOD_POST, "/$indexPattern/_count", QueryDsl.objectNode().set("query", query))
             .path("count").asLong()
 
     /**
@@ -136,7 +136,7 @@ internal class ElasticsearchDataClient(
     }
 
     private suspend fun detectFixedIntervalSupport(): Boolean {
-        val version = perform(METHOD_GET, "/", indexOptions = false).path("version").path("number").asText()
+        val version = perform(METHOD_GET, "/", indexOptions = false).path("version").path("number").asString()
         log.debug { "Reading the data from Elasticsearch $version" }
         val (major, minor) = version.split('.').map { it.toIntOrNull() ?: 0 } + listOf(0, 0)
         return major > FIXED_INTERVAL_MAJOR_VERSION ||

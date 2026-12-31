@@ -36,7 +36,7 @@ import io.qalipsis.plugins.sql.SqlStepSpecification
 import io.qalipsis.plugins.sql.configuration.findSqlDefaults
 import io.qalipsis.plugins.sql.dialect.Protocol
 import java.time.Duration
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 import org.jetbrains.annotations.NotNull
 
 /**

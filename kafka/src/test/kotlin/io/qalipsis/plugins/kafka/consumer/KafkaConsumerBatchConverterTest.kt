@@ -41,6 +41,7 @@ import io.qalipsis.api.meters.Meter
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.CleanMockkRecordedCalls
 import io.qalipsis.test.mockk.relaxedMockk
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.channels.Channel
 import org.apache.kafka.clients.consumer.ConsumerRecord
@@ -265,8 +266,8 @@ internal class KafkaConsumerBatchConverterTest {
         headers: Headers
     ): ConsumerRecord<ByteArray?, ByteArray?> {
         return ConsumerRecord(
-            topic, 5, offset, offset + 1, TimestampType.CREATE_TIME, 123L, key?.size ?: -1,
-            value?.size ?: -1, key, value, headers
+            topic, 5, offset, offset + 1, TimestampType.CREATE_TIME, key?.size ?: -1,
+            value?.size ?: -1, key, value, headers, Optional.empty()
         )
     }
 }

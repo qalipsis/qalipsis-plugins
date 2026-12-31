@@ -29,8 +29,8 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import assertk.assertions.startsWith
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.plugins.elasticsearch.AbstractElasticsearchIntegrationTest
 import io.qalipsis.plugins.elasticsearch.ELASTICSEARCH_6_IMAGE
@@ -293,7 +293,7 @@ internal class ElasticsearchDocumentsQueryClientImplIntegrationTest : AbstractEl
             prop(SearchResult<Event>::searchAfterTieBreaker).isNotNull().transform { it.toList() }.all {
                 hasSize(2)
                 index(0).transform { it.longValue() }.isEqualTo(1603197614000L)
-                index(1).transform { it.textValue() }.isEqualTo("Car #2")
+                index(1).transform { it.stringValue() }.isEqualTo("Car #2")
             }
         }
     }

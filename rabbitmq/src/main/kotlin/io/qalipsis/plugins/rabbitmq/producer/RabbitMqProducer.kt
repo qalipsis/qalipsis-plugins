@@ -30,7 +30,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * RabbitMQ producer client to produce messages to the RabbitMQ broker.

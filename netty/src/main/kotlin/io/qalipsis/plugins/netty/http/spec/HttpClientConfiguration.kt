@@ -24,9 +24,9 @@ import io.qalipsis.plugins.netty.socket.SocketClientConfiguration
 import java.net.URI
 import java.nio.charset.Charset
 import java.time.Duration
-import javax.validation.Valid
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Configuration of a raw TCP socket to connect to a peer.

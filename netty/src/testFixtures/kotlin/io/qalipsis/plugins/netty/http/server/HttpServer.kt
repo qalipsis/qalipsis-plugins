@@ -27,7 +27,6 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Filter
 import io.micronaut.http.filter.FilterChain
 import io.micronaut.http.filter.HttpFilter
-import io.micronaut.http.netty.stream.StreamedHttpRequest
 import io.micronaut.http.server.netty.NettyHttpRequest
 import io.micronaut.http.server.netty.NettyHttpServer
 import io.micronaut.runtime.Micronaut
@@ -52,6 +51,9 @@ import org.junit.jupiter.api.extension.ExtensionContext
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import io.micronaut.http.body.ByteBody
+import io.netty.handler.codec.http.DefaultLastHttpContent
+import io.netty.buffer.Unpooled
 
 /**
  * Embedded HTTP Server for test purpose. Support HTTPS with self-signed certificate.
@@ -140,7 +142,7 @@ class HttpServer private constructor(
 
     @Filter(Filter.MATCH_ALL_PATTERN)
     open internal class WebFilter(
-        private val conversionService: ConversionService<*>
+        private val conversionService: ConversionService
     ) : HttpFilter {
 
         lateinit var server: HttpServer
@@ -221,18 +223,13 @@ class HttpServer private constructor(
         }
 
         /**
-         * Extracts the received [HttpContent], whether it is streamed or not.
+         * Extracts the received body as [HttpContent], since the native Netty request no longer carries it.
          */
-        private fun getNettyNativeContent(nettyRequest: NettyHttpRequest<*>): Flux<HttpContent> {
-            val nativeRequest = nettyRequest.nativeRequest
-            return if (nativeRequest is StreamedHttpRequest) {
-                Flux.from(nativeRequest)
-            } else {
-                val httpContent = kotlin.runCatching { nativeRequest.getProperty<HttpContent>("request") }
-                    .getOrDefault(nativeRequest) as? HttpContent
-                Flux.just(httpContent)
-            }
-        }
+        private fun getNettyNativeContent(nettyRequest: NettyHttpRequest<*>): Flux<HttpContent> =
+            Mono.fromFuture { nettyRequest.byteBody().split(ByteBody.SplitBackpressureMode.FASTEST).buffer() }
+                .map { body -> body.use { it.toByteArray() } }
+                .map<HttpContent> { DefaultLastHttpContent(Unpooled.wrappedBuffer(it)) }
+                .flux()
 
         /**
          * Describes the received [HttpContent] into the [RequestMetadata].
@@ -280,7 +277,7 @@ class HttpServer private constructor(
 
             if (!describedContent) {
                 requestMetadata.data =
-                    httpContents.first().content().apply { resetReaderIndex() }.toString(StandardCharsets.UTF_8)
+                    httpContents.firstOrNull()?.content()?.apply { resetReaderIndex() }?.toString(StandardCharsets.UTF_8)
             }
 
             httpContents.forEach {

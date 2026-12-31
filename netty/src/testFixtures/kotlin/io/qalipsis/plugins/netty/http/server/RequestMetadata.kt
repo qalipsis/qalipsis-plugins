@@ -18,8 +18,9 @@
 
 package io.qalipsis.plugins.netty.http.server
 
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import io.netty.buffer.ByteBuf
 import io.netty.buffer.Unpooled
 import io.netty.util.ReferenceCountUtil
@@ -45,10 +46,11 @@ data class RequestMetadata(
     companion object {
 
         @JvmStatic
-        private val objectMapper = ObjectMapper().apply {
-            configure(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES, false)
-            configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-        }
+        private val objectMapper = JsonMapper.builder()
+            .addModule(KotlinModule.Builder().build())
+            .disable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES)
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build()
 
         @JvmStatic
         fun parse(content: ByteBuf): RequestMetadata {

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.converters
 
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.context.StepOutput
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -44,8 +44,8 @@ internal class JsonObjectListBatchConverter<T : Any>(
         tryAndLogOrNull(log){
             output.send(value.map { row ->
                 ElasticsearchDocument(
-                    row.get("_index").textValue(),
-                    row.get("_id").textValue(),
+                    row.get("_index").stringValue(),
+                    row.get("_id").stringValue(),
                     offset.getAndIncrement(),
                     Instant.now(),
                     converter(row)

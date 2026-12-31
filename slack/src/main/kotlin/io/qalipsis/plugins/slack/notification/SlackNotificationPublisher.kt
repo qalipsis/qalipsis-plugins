@@ -46,7 +46,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
-import javax.annotation.PostConstruct
+import jakarta.annotation.PostConstruct
 
 
 /**

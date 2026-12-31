@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch.query
 
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepError
 import io.qalipsis.api.context.StepName
@@ -199,7 +199,7 @@ internal class ElasticsearchDocumentsQueryStep<I, T>(
                 if (!scrollDuration.isNullOrBlank() && !scrollId.isNullOrBlank()) {
                     scroll(result.results, scrollDuration, scrollId, eventTags)
                 } else if (result.searchAfterTieBreaker?.isEmpty == false) {
-                    query.set<ArrayNode>("search_after", result.searchAfterTieBreaker)
+                    query.set("search_after", result.searchAfterTieBreaker)
                     searchAfter(result.results, indices, query, params, eventTags)
                 } else {
                     result
@@ -291,7 +291,7 @@ internal class ElasticsearchDocumentsQueryStep<I, T>(
                 hasTieBreaker = result.searchAfterTieBreaker?.isEmpty == false
                 if (hasTieBreaker) {
                     query.remove("search_after")
-                    query.set<ArrayNode>("search_after", result.searchAfterTieBreaker)
+                    query.set("search_after", result.searchAfterTieBreaker)
                 }
             } else {
                 throw result.failure!!

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.influxdb.dataprovider.meters
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
 import io.micronaut.validation.Validated

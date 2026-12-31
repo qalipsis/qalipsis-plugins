@@ -19,11 +19,10 @@
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import io.qalipsis.api.query.QueryAggregationOperator
 
 /**
@@ -72,7 +71,6 @@ internal data class ElasticsearchPreparedQuery(
         const val DEFAULT_SORT_ORDER = "desc"
 
         private val objectMapper: ObjectMapper = jacksonObjectMapper()
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
         /**
          * Deserializes a query from its JSON form, rejecting the versions that are not known yet.

@@ -28,7 +28,7 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.plugins.rabbitmq.RabbitMqStepSpecification
 import io.qalipsis.plugins.rabbitmq.configuration.RabbitMqConnectionConfiguration
 import io.qalipsis.plugins.rabbitmq.configuration.findRabbitMqDefaults
-import javax.validation.constraints.Min
+import jakarta.validation.constraints.Min
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /**

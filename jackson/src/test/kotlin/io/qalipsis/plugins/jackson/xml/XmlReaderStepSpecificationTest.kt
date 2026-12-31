@@ -24,8 +24,8 @@ import assertk.assertions.isDataClassEqualTo
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.dataformat.xml.XmlMapper
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.dataformat.xml.XmlMapper
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.api.scenario.TestScenarioFactory
 import io.qalipsis.api.steps.DummyStepSpecification
@@ -113,10 +113,9 @@ internal class XmlReaderStepSpecificationTest {
             }
         }
 
-        val xmlMapper = XmlMapper()
-        Assertions.assertFalse(xmlMapper.deserializationConfig.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
-        (previousStep.nextSteps[0] as XmlReaderStepSpecification<*>).mapperConfiguration(xmlMapper)
-        Assertions.assertTrue(xmlMapper.deserializationConfig.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
+        Assertions.assertFalse(XmlMapper().deserializationConfig().isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
+        val xmlMapper = XmlMapper.builder().also((previousStep.nextSteps[0] as XmlReaderStepSpecification<*>).mapperConfiguration).build()
+        Assertions.assertTrue(xmlMapper.deserializationConfig().isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
     }
 
     @Test

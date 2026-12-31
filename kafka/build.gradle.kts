@@ -26,7 +26,6 @@ plugins {
 
 description = "QALIPSIS plugin for Apache Kafka"
 
-val kafkaVersion = "3.9.0"
 val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val protobufVersion = project.property("protobufVersion") as String
 
@@ -44,8 +43,8 @@ dependencies {
     compileOnly("io.micronaut:micronaut-runtime")
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
-    api("org.apache.kafka:kafka-clients:$kafkaVersion")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    api("org.apache.kafka:kafka-clients")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("com.google.protobuf:protobuf-kotlin:${protobufVersion}")
     implementation("org.apache.commons:commons-text:1.11.0")
 
@@ -55,7 +54,7 @@ dependencies {
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
     kapt("io.qalipsis:qalipsis-api-processors")
     kapt("io.qalipsis:qalipsis-api-dsl")
@@ -72,7 +71,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation("org.testcontainers:testcontainers")

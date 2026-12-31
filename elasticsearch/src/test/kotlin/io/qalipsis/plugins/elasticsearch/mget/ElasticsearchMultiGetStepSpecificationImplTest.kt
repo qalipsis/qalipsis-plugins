@@ -29,7 +29,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.aerisconsulting.catadioptre.getProperty
 import io.mockk.confirmVerified
 import io.qalipsis.api.context.StepContext
@@ -66,8 +66,8 @@ internal class ElasticsearchMultiGetStepSpecificationImplTest {
             prop(ElasticsearchMultiGetStepSpecificationImpl<*>::convertFullDocument).isFalse()
             prop(ElasticsearchMultiGetStepSpecificationImpl<*>::targetClass).isEqualTo(Map::class)
         }
-        val mapperConfigurer = previousStep.nextSteps[0].getProperty<(JsonMapper) -> Unit>("mapper")
-        val jsonMapper = relaxedMockk<JsonMapper>()
+        val mapperConfigurer = previousStep.nextSteps[0].getProperty<(JsonMapper.Builder) -> Unit>("mapper")
+        val jsonMapper = relaxedMockk<JsonMapper.Builder>()
         mapperConfigurer(jsonMapper)
         confirmVerified(jsonMapper)
 
@@ -80,7 +80,7 @@ internal class ElasticsearchMultiGetStepSpecificationImplTest {
     @Test
     internal fun `should add a complete specification to the step`() {
         val clientFactory: () -> RestClient = relaxedMockk()
-        val mapperConfigurer: (JsonMapper) -> Unit = relaxedMockk()
+        val mapperConfigurer: (JsonMapper.Builder) -> Unit = relaxedMockk()
         val queryFactory: suspend MultiGetQueryBuilder.(ctx: StepContext<*, *>, input: Int) -> Unit = relaxedMockk()
         val paramsFactory: suspend (ctx: StepContext<*, *>, input: Int) -> Map<String, String?> = relaxedMockk()
         val previousStep = DummyStepSpecification()

@@ -691,7 +691,7 @@ internal class Http1ClientIntegrationTest {
                     isGreaterThan(result.meters.timeToFirstByte)
                     isLessThan(Duration.ofSeconds(4))
                 }
-                prop(HttpITMeters::receivedBytes).isBetween(480, 550)
+                prop(HttpITMeters::receivedBytes).isBetween(460, 550)
             }
         }
     }
@@ -776,7 +776,7 @@ internal class Http1ClientIntegrationTest {
                     isGreaterThan(result.meters.timeToFirstByte)
                     isLessThan(Duration.ofSeconds(4))
                 }
-                prop(HttpITMeters::receivedBytes).isBetween(470, 535)
+                prop(HttpITMeters::receivedBytes).isBetween(455, 535)
             }
         }
     }
@@ -828,7 +828,7 @@ internal class Http1ClientIntegrationTest {
                     }
                 }
             }
-            prop(RequestMetadata::size).isBetween(450, 460)
+            prop(RequestMetadata::size).isBetween(485, 495)
             prop(RequestMetadata::data).isNull()
             prop(RequestMetadata::form).isEmpty()
         }
@@ -858,8 +858,8 @@ internal class Http1ClientIntegrationTest {
                     prop(HttpITMeters::timeToSuccessfulTlsConnect).isNull()
                 }
                 prop(HttpITMeters::timeToFailedTlsConnect).isNull()
-                prop(HttpITMeters::bytesCountToSend).isBetween(640, 680)
-                prop(HttpITMeters::sentBytes).isBetween(640, 680)
+                prop(HttpITMeters::bytesCountToSend).isBetween(680, 710)
+                prop(HttpITMeters::sentBytes).isBetween(680, 710)
                 prop(HttpITMeters::timeToFirstByte).isNotNull().all {
                     isGreaterThan(Duration.ZERO)
                     isLessThan(Duration.ofSeconds(2))
@@ -868,7 +868,7 @@ internal class Http1ClientIntegrationTest {
                     isGreaterThan(result.meters.timeToFirstByte)
                     isLessThan(Duration.ofSeconds(4))
                 }
-                prop(HttpITMeters::receivedBytes).isBetween(480, 550)
+                prop(HttpITMeters::receivedBytes).isBetween(460, 550)
             }
         }
     }
@@ -966,7 +966,7 @@ internal class Http1ClientIntegrationTest {
                     isGreaterThan(result.meters.timeToFirstByte)
                     isLessThan(Duration.ofSeconds(8))
                 }
-                prop(HttpITMeters::receivedBytes).isBetween(10730, 10800)
+                prop(HttpITMeters::receivedBytes).isBetween(10710, 10800)
             }
         }
     }

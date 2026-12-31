@@ -25,9 +25,9 @@ import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.every
 import io.mockk.mockk
@@ -116,8 +116,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("my-counter")
-                    transform { it["@type"].asText() }.isEqualTo("counter")
+                    transform { it["name"].asString() }.isEqualTo("my-counter")
+                    transform { it["@type"].asString() }.isEqualTo("counter")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         transform { it.size() }.isEqualTo(1)
@@ -127,9 +127,9 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(3)
-                        transform { it["campaign"].asText() }.isEqualTo("first campaign 5473653")
-                        transform { it["scenario"].asText() }.isEqualTo("first scenario")
-                        transform { it["step"].asText() }.isEqualTo("step number one")
+                        transform { it["campaign"].asString() }.isEqualTo("first campaign 5473653")
+                        transform { it["scenario"].asString() }.isEqualTo("first scenario")
+                        transform { it["step"].asString() }.isEqualTo("step number one")
                     }
                 }
             }
@@ -137,8 +137,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("my-gauge")
-                    transform { it["@type"].asText() }.isEqualTo("gauge")
+                    transform { it["name"].asString() }.isEqualTo("my-gauge")
+                    transform { it["@type"].asString() }.isEqualTo("gauge")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         transform { it.size() }.isEqualTo(1)
@@ -148,11 +148,11 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(5)
-                        transform { it["campaign"].asText() }.isEqualTo("third CAMPAIGN 7624839")
-                        transform { it["scenario"].asText() }.isEqualTo("third scenario")
-                        transform { it["step"].asText() }.isEqualTo("step number three")
-                        transform { it["foo"].asText() }.isEqualTo("bar")
-                        transform { it["any-tag"].asText() }.isEqualTo("one")
+                        transform { it["campaign"].asString() }.isEqualTo("third CAMPAIGN 7624839")
+                        transform { it["scenario"].asString() }.isEqualTo("third scenario")
+                        transform { it["step"].asString() }.isEqualTo("step number three")
+                        transform { it["foo"].asString() }.isEqualTo("bar")
+                        transform { it["any-tag"].asString() }.isEqualTo("one")
                     }
                 }
             }
@@ -160,8 +160,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("my-timer")
-                    transform { it["@type"].asText() }.isEqualTo("timer")
+                    transform { it["name"].asString() }.isEqualTo("my-timer")
+                    transform { it["@type"].asString() }.isEqualTo("timer")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         any {
@@ -185,9 +185,9 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(3)
-                        transform { it["campaign"].asText() }.isEqualTo("second campaign 47628233")
-                        transform { it["scenario"].asText() }.isEqualTo("second scenario")
-                        transform { it["step"].asText() }.isEqualTo("step number two")
+                        transform { it["campaign"].asString() }.isEqualTo("second campaign 47628233")
+                        transform { it["scenario"].asString() }.isEqualTo("second scenario")
+                        transform { it["step"].asString() }.isEqualTo("step number two")
                     }
                 }
             }
@@ -195,8 +195,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("my-final-summary")
-                    transform { it["@type"].asText() }.isEqualTo("summary")
+                    transform { it["name"].asString() }.isEqualTo("my-final-summary")
+                    transform { it["@type"].asString() }.isEqualTo("summary")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         any {
@@ -220,11 +220,11 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(5)
-                        transform { it["campaign"].asText() }.isEqualTo("fourth CAMPAIGN 283239")
-                        transform { it["scenario"].asText() }.isEqualTo("fourth scenario")
-                        transform { it["step"].asText() }.isEqualTo("step quatro")
-                        transform { it["dist"].asText() }.isEqualTo("summary")
-                        transform { it["local"].asText() }.isEqualTo("host")
+                        transform { it["campaign"].asString() }.isEqualTo("fourth CAMPAIGN 283239")
+                        transform { it["scenario"].asString() }.isEqualTo("fourth scenario")
+                        transform { it["step"].asString() }.isEqualTo("step quatro")
+                        transform { it["dist"].asString() }.isEqualTo("summary")
+                        transform { it["local"].asString() }.isEqualTo("host")
                     }
                 }
             }
@@ -233,8 +233,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("my-rate")
-                    transform { it["@type"].asText() }.isEqualTo("rate")
+                    transform { it["name"].asString() }.isEqualTo("my-rate")
+                    transform { it["@type"].asString() }.isEqualTo("rate")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         any {
@@ -243,11 +243,11 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(5)
-                        transform { it["campaign"].asText() }.isEqualTo("campaign 39")
-                        transform { it["scenario"].asText() }.isEqualTo("fifth scenario")
-                        transform { it["step"].asText() }.isEqualTo("step number five")
-                        transform { it["foo"].asText() }.isEqualTo("bar")
-                        transform { it["local"].asText() }.isEqualTo("host")
+                        transform { it["campaign"].asString() }.isEqualTo("campaign 39")
+                        transform { it["scenario"].asString() }.isEqualTo("fifth scenario")
+                        transform { it["step"].asString() }.isEqualTo("step number five")
+                        transform { it["foo"].asString() }.isEqualTo("bar")
+                        transform { it["local"].asString() }.isEqualTo("host")
                     }
                 }
             }
@@ -256,8 +256,8 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
             any { hit ->
                 hit.transform { it["_source"] as ObjectNode }.all {
                     transform { it.size() }.isEqualTo(5)
-                    transform { it["name"].asText() }.isEqualTo("throughput")
-                    transform { it["@type"].asText() }.isEqualTo("throughput")
+                    transform { it["name"].asString() }.isEqualTo("throughput")
+                    transform { it["@type"].asString() }.isEqualTo("throughput")
                     transform { it["@timestamp"].asLong() }.isNotNull()
                     transform { it["metrics"] }.all {
                         any {
@@ -281,11 +281,11 @@ internal abstract class AbstractElasticsearchMeasurementPublisherIntegrationTest
                     }
                     transform { it["tags"] as ObjectNode }.all {
                         transform { it.size() }.isEqualTo(5)
-                        transform { it["campaign"].asText() }.isEqualTo("CEAD@E28339")
-                        transform { it["scenario"].asText() }.isEqualTo("sixth scenario")
-                        transform { it["step"].asText() }.isEqualTo("step number six")
-                        transform { it["a"].asText() }.isEqualTo("b")
-                        transform { it["c"].asText() }.isEqualTo("d")
+                        transform { it["campaign"].asString() }.isEqualTo("CEAD@E28339")
+                        transform { it["scenario"].asString() }.isEqualTo("sixth scenario")
+                        transform { it["step"].asString() }.isEqualTo("step number six")
+                        transform { it["a"].asString() }.isEqualTo("b")
+                        transform { it["c"].asString() }.isEqualTo("d")
                     }
                 }
             }

@@ -24,7 +24,7 @@ import io.micronaut.core.bind.annotation.Bindable
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.plugins.influxdb.dataprovider.InfluxDbDataProviderConfiguration
 import java.time.Duration
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Configuration of [InfluxDbMeterDataProvider], enabled with `meters.provider.influxdb.enabled=true`.

@@ -18,10 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import java.util.concurrent.TimeUnit
 import org.apache.http.util.EntityUtils
 import org.elasticsearch.client.Request
@@ -36,11 +34,7 @@ import org.junit.jupiter.api.Timeout
 @Timeout(3, unit = TimeUnit.MINUTES)
 internal abstract class AbstractElasticsearchIntegrationTest {
 
-    protected val jsonMapper = JsonMapper().also {
-        it.registerModule(JavaTimeModule())
-        it.registerModule(KotlinModule.Builder().build())
-        it.registerModule(Jdk8Module())
-    }
+    protected val jsonMapper = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
 
     protected fun createIndex(restClient: RestClient, index: String, indexConfiguration: String = "") {
         val request = Request("PUT", "/${index}")

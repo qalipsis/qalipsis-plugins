@@ -18,10 +18,10 @@
 
 package io.qalipsis.plugins.elasticsearch.descriptor
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.annotations.PluginComponent
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.descriptor.AliasCategory
@@ -79,8 +79,7 @@ internal val DOCUMENT_TYPE = AliasCategory("Elasticsearch document type", KClass
  * Mapper converting the queries and documents written as objects in the scenarios into JSON.
  */
 internal val JSON: JsonMapper = JsonMapper.builder()
-    .addModule(JavaTimeModule())
-    .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
     .build()
 
 /**

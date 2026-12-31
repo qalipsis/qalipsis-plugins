@@ -25,10 +25,10 @@ import io.micronaut.core.util.StringUtils
 import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.ElasticsearchDataProviderConfiguration
 import java.time.Duration
-import javax.validation.constraints.Max
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of [ElasticsearchEventDataProvider], reading the events written by [ElasticsearchEventsPublisher].

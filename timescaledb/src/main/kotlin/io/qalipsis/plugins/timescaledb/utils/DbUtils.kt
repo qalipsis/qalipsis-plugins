@@ -44,7 +44,7 @@ internal object DbUtils {
                         .createStatement("select count(*) > 0 as \"isTimescale\" from pg_proc where proname = 'create_hypertable'")
                         .execute()
                 ).flatMap { result ->
-                    result.map { row, _ -> row.get("isTimescale") as Boolean? }
+                    result.map { row, _ -> row.get("isTimescale") as Boolean? == true }
                 }
             },
             Connection::close

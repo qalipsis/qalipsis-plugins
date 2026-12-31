@@ -24,8 +24,8 @@ import assertk.assertions.isDataClassEqualTo
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.api.scenario.TestScenarioFactory
 import io.qalipsis.api.steps.DummyStepSpecification
@@ -132,10 +132,9 @@ internal class JsonReaderStepSpecificationTest {
             }
         }
 
-        val jsonMapper = JsonMapper()
-        Assertions.assertFalse(jsonMapper.deserializationConfig.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
-        (previousStep.nextSteps[0] as JsonReaderStepSpecification<*>).mapperConfiguration(jsonMapper)
-        Assertions.assertTrue(jsonMapper.deserializationConfig.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
+        Assertions.assertFalse(JsonMapper().deserializationConfig().isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
+        val jsonMapper = JsonMapper.builder().also((previousStep.nextSteps[0] as JsonReaderStepSpecification<*>).mapperConfiguration).build()
+        Assertions.assertTrue(jsonMapper.deserializationConfig().isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
     }
 
     @Test

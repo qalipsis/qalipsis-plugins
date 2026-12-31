@@ -34,8 +34,8 @@ dependencies {
         exclude("commons-logging", "commons-logging")
     }
     implementation("org.apache.commons:commons-text:1.15.0")
-    implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.core:jackson-databind")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.slf4j:jcl-over-slf4j:2.0.7")
 
     api("io.qalipsis:qalipsis-api-common")
@@ -45,7 +45,7 @@ dependencies {
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     kapt("io.aeris-consulting:catadioptre-annotations")
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
     kapt("io.qalipsis:qalipsis-api-processors")
     kapt("io.qalipsis:qalipsis-api-dsl")
@@ -61,7 +61,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
     testRuntimeOnly("io.qalipsis:qalipsis-head")

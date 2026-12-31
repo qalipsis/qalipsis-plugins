@@ -18,11 +18,11 @@
 
 package io.qalipsis.plugins.elasticsearch.query
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.api.lang.tryAndLog
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -246,7 +246,7 @@ internal class ElasticsearchDocumentsQueryClientImpl<T>(
 
         val jsonResult = jsonMapper.readTree(EntityUtils.toString(response.entity))
         val cursor = if (jsonResult.hasNonNull("_scroll_id")) {
-            jsonResult.get("_scroll_id").textValue()
+            jsonResult.get("_scroll_id").stringValue()
         } else null
 
         val total = if (jsonResult.hasNonNull("hits")) {
@@ -271,8 +271,8 @@ internal class ElasticsearchDocumentsQueryClientImpl<T>(
                 totalResults = if (total > 0) total else documentsNodes.size,
                 results = documentsNodes.mapIndexed { index, row ->
                     ElasticsearchDocument(
-                        row.get("_index").textValue(),
-                        row.get("_id").textValue(),
+                        row.get("_index").stringValue(),
+                        row.get("_id").stringValue(),
                         index.toLong(),
                         Instant.now(),
                         tryAndLog(log) { converter(row) }

@@ -49,6 +49,7 @@ import jakarta.inject.Inject
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlin.math.pow
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -103,7 +104,7 @@ internal class TimeSeriesMeterRecordConverterIntegrationTest : TestPropertyProvi
     @Test
     internal fun `should deserialize a minimal meter`() = testDispatcherProvider.run {
         // given
-        val now = Instant.now()
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         // when
         timescaledbMeasurementPublisher.publish(listOf(mockk<MeterSnapshot> {
             every { timestamp } returns now
@@ -135,7 +136,7 @@ internal class TimeSeriesMeterRecordConverterIntegrationTest : TestPropertyProvi
     @Test
     internal fun `should deserialize a timer`() = testDispatcherProvider.run {
         // given
-        val now = Instant.now()
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
 
         // when
         timescaledbMeasurementPublisher.publish(listOf(mockk<MeterSnapshot> {
@@ -194,7 +195,7 @@ internal class TimeSeriesMeterRecordConverterIntegrationTest : TestPropertyProvi
     @Test
     internal fun `should deserialize a gauge`() = testDispatcherProvider.run {
         // given
-        val now = Instant.now()
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         val gaugeSnapshot = mockk<MeterSnapshot> {
             every { timestamp } returns now
             every { meterId } returns Meter.Id(
@@ -240,7 +241,7 @@ internal class TimeSeriesMeterRecordConverterIntegrationTest : TestPropertyProvi
     @Test
     internal fun `should deserialize a counter`() = testDispatcherProvider.run {
         // given
-        val now = Instant.now()
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         val countSnapshot = mockk<MeterSnapshot> {
             every { timestamp } returns now
             every { meterId } returns Meter.Id(
@@ -286,7 +287,7 @@ internal class TimeSeriesMeterRecordConverterIntegrationTest : TestPropertyProvi
     @Test
     internal fun `should deserialize a distribution summary`() = testDispatcherProvider.run {
         // given
-        val now = Instant.now()
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         val summarySnapshot = mockk<MeterSnapshot> {
             every { timestamp } returns now
             every { meterId } returns Meter.Id(

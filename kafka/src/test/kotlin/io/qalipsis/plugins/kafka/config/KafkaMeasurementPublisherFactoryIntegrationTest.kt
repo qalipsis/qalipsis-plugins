@@ -28,76 +28,68 @@ import io.micronaut.test.support.TestPropertyProvider
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.plugins.kafka.meters.KafkaMeasurementPublisher
 import jakarta.inject.Inject
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
-internal class KafkaMeasurementPublisherFactoryIntegrationTest {
+@MicronautTest(startApplication = false, environments = ["kafka"])
+internal class KafkaMeasurementPublisherFactoryWithoutMetersIntegrationTest : TestPropertyProvider {
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["kafka"])
-    inner class WithoutMeters : TestPropertyProvider {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "false",
-                "meters.export.kafka.enabled" to "true"
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should start without kafka meter registry`() {
-            assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisher::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "false",
+            "meters.export.kafka.enabled" to "true"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["kafka"])
-    inner class WithMetersButWithoutKafka : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should start without kafka meter registry`() {
+        assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["kafka"])
+internal class KafkaMeasurementPublisherFactoryWithMetersButWithoutKafkaIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.kafka.enabled" to "false"
-            )
-        }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should start without kafka meter registry`() {
-            assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisher::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.kafka.enabled" to "false"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["kafka"])
-    inner class WithKafkaMeasurementPublisher : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should start without kafka meter registry`() {
+        assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["kafka"])
+internal class KafkaMeasurementPublisherFactoryWithKafkaMeasurementPublisherIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.kafka.enabled" to "true"
-            )
-        }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should start with kafka meter registry`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).hasSize(1)
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.kafka.enabled" to "true"
+        )
     }
 
+    @Test
+    @Timeout(10)
+    internal fun `should start with kafka meter registry`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(KafkaMeasurementPublisherFactory::class.java)).hasSize(1)
+    }
 }

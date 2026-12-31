@@ -46,16 +46,18 @@ dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     compileOnly("io.micronaut:micronaut-runtime")
 
-    implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.core:jackson-databind")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     api("javax.jms:javax.jms-api:2.0.1")
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
     api("io.qalipsis:qalipsis-api-scenario-descriptor")
-    jmsProviderLibraries.forEach {
-        compileOnly(it) { exclude(group = "org.apache.geronimo.specs") }
-        testImplementation(it) { exclude(group = "org.apache.geronimo.specs") }
+    // The versions are strict, because the platform manages more recent versions that only support Jakarta Messaging.
+    jmsProviderLibraries.forEach { library ->
+        val pinnedVersion = library.substringAfterLast(':')
+        compileOnly(library) { exclude(group = "org.apache.geronimo.specs"); version { strictly(pinnedVersion) } }
+        testImplementation(library) { exclude(group = "org.apache.geronimo.specs"); version { strictly(pinnedVersion) } }
     }
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
@@ -74,7 +76,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))

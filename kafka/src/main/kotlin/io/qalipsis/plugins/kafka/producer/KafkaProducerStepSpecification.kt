@@ -26,7 +26,7 @@ import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.plugins.kafka.KafkaStepSpecification
 import io.qalipsis.plugins.kafka.configuration.findKafkaDefaults
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 import org.apache.kafka.common.serialization.Serializer
 
 /**

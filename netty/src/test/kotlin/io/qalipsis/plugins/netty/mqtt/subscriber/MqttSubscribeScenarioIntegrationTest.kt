@@ -22,7 +22,7 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.containsOnly
 import assertk.assertions.hasSize
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.plugins.netty.NativeTransportUtils
 import io.qalipsis.plugins.netty.mqtt.DEFAULT_MQTT_PORT
 import io.qalipsis.plugins.netty.mqtt.MOSQUITTO_MQTT_IMAGE

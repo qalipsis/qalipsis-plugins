@@ -18,21 +18,17 @@
 
 package io.qalipsis.plugins.jackson.json
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 
 /**
- * Creates a [JsonMapper] with the modules for Kotlin, Java time, JDK8 and Micronaut bean introspection registered,
- * then applies [configuration] on its builder.
+ * Creates a [JsonMapper] with the module for Kotlin registered, then applies [configuration] on its builder.
  */
 internal fun createJsonMapper(configuration: JsonMapper.Builder.() -> Unit): JsonMapper =
     JsonMapper.builder()
-        .addModule(BeanIntrospectionModule())
-        .addModule(JavaTimeModule())
         .addModule(KotlinModule.Builder().build())
-        .addModule(Jdk8Module())
+        // Default of Jackson 2, kept for compatibility.
+        .enable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
         .apply(configuration)
         .build()

@@ -20,7 +20,7 @@ package io.qalipsis.plugins.jms.consumer
 
 import assertk.assertThat
 import assertk.assertions.containsOnly
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.plugins.jms.Constants
 import io.qalipsis.runtime.test.QalipsisTestRunner
 import javax.jms.Connection

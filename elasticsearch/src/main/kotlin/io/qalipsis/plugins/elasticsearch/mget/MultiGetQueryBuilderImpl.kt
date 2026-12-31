@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.mget
 
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.ObjectNode
 
 /**
  * Implementation of [MultiGetQueryBuilderImpl] to be instantiated for each single execution of a multi get step.

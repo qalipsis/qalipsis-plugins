@@ -25,8 +25,8 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -179,7 +179,7 @@ internal class AggregationExecutorsTest {
         // All the snapshots are read, without a limit of size in the request.
         assertThat(request.captured.has("size")).isFalse()
         // Only the doc values are read, the stored fields are too expensive to load.
-        assertThat(request.captured.path("stored_fields").asText()).isEqualTo("_none_")
+        assertThat(request.captured.path("stored_fields").asString()).isEqualTo("_none_")
         assertThat(request.captured.path("_source").asBoolean(true)).isFalse()
     }
 

@@ -18,13 +18,10 @@
 
 package io.qalipsis.plugins.elasticsearch
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.api.meters.CampaignMeterRegistry
@@ -101,15 +98,10 @@ internal abstract class AbstractElasticsearchQueryStepSpecificationConverter<S :
         )
     }
 
-    internal fun buildMapper(spec: S): JsonMapper {
-        val mapper = JsonMapper()
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(Jdk8Module())
-        spec.mapper(mapper)
-        return mapper
-    }
+    internal fun buildMapper(spec: S): JsonMapper = JsonMapper.builder()
+        .addModule(KotlinModule.Builder().build())
+        .also(spec.mapper)
+        .build()
 
     internal fun buildConverter(
         targetClass: KClass<*>, convertFullDocument: Boolean,

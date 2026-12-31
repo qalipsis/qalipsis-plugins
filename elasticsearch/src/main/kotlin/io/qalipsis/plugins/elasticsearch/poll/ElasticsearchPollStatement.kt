@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.poll
 
-import com.fasterxml.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ArrayNode
 
 /**
  * Elasticsearch statement for polling, integrating the ability to be internally modified when a tie-breaker is set.

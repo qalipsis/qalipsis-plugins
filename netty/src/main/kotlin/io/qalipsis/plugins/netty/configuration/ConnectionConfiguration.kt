@@ -23,9 +23,9 @@ import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.constraints.PositiveDuration
 import java.net.InetAddress
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Positive
 
 /**
  *

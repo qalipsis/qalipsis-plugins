@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.steps.AbstractStepSpecification
 import io.qalipsis.api.steps.StepMonitoringConfiguration
@@ -41,7 +41,7 @@ internal abstract class AbstractElasticsearchQueryStepSpecification<I> :
 
     internal open var client: (() -> RestClient) = { RestClient.builder(HttpHost("localhost", 9200, "http")).build() }
 
-    internal open var mapper: ((JsonMapper) -> Unit) = { }
+    internal open var mapper: ((JsonMapper.Builder) -> Unit) = { }
 
     internal open var paramsFactory: (suspend (ctx: StepContext<*, *>, input: I) -> Map<String, String?>) =
         { _, _ -> emptyMap() }
@@ -56,7 +56,7 @@ internal abstract class AbstractElasticsearchQueryStepSpecification<I> :
         this.client = client
     }
 
-    open fun mapper(mapper: (JsonMapper) -> Unit) {
+    open fun mapper(mapper: (JsonMapper.Builder) -> Unit) {
         this.mapper = mapper
     }
 

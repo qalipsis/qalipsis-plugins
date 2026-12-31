@@ -18,9 +18,8 @@
 
 package io.qalipsis.plugins.graphite.monitoring.provider
 
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
@@ -116,7 +115,7 @@ internal class GraphiteHttpApiClient(
 
     private companion object {
 
-        val objectMapper = jacksonObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        val objectMapper = jacksonObjectMapper()
 
         val log = logger()
     }

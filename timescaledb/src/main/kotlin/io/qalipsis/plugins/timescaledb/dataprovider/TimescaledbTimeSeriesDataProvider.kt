@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.timescaledb.dataprovider
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.micronaut.context.annotation.Requires
 import io.qalipsis.api.Executors
 import io.qalipsis.api.logging.LoggerHelper.logger

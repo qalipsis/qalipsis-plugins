@@ -40,7 +40,7 @@ repositories {
 }
 
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(25)
 }
 
 /**
@@ -57,6 +57,11 @@ val imageLibraries = configurations.create("imageLibraries") {
     isCanBeResolved = true
     // Test library declared at runtime by json-simple (plugins cassandra and sql), useless in the image.
     exclude(group = "junit", module = "junit")
+    // Kafka clients use the maintained fork of lz4-java, which provides the capability of the original library
+    // used by Cassandra.
+    resolutionStrategy.capabilitiesResolution.withCapability("org.lz4:lz4-java") {
+        select(candidates.first { (it.id as ModuleComponentIdentifier).group == "at.yawk.lz4" })
+    }
 }
 
 dependencies {

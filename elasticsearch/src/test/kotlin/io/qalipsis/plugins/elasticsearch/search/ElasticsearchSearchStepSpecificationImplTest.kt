@@ -30,7 +30,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.aerisconsulting.catadioptre.getProperty
 import io.mockk.confirmVerified
 import io.qalipsis.api.context.StepContext
@@ -68,8 +68,8 @@ internal class ElasticsearchSearchStepSpecificationImplTest {
             prop(ElasticsearchSearchStepSpecificationImpl<*>::targetClass).isEqualTo(Map::class)
             prop(ElasticsearchSearchStepSpecificationImpl<*>::fetchAll).isFalse()
         }
-        val mapperConfigurer = previousStep.nextSteps[0].getProperty<(JsonMapper) -> Unit>("mapper")
-        val jsonMapper = relaxedMockk<JsonMapper>()
+        val mapperConfigurer = previousStep.nextSteps[0].getProperty<(JsonMapper.Builder) -> Unit>("mapper")
+        val jsonMapper = relaxedMockk<JsonMapper.Builder>()
         mapperConfigurer(jsonMapper)
         confirmVerified(jsonMapper)
 
@@ -96,7 +96,7 @@ internal class ElasticsearchSearchStepSpecificationImplTest {
     @Test
     internal fun `should add a complete specification to the step`() {
         val clientBuilder: () -> RestClient = relaxedMockk()
-        val mapperConfigurer: (JsonMapper) -> Unit = relaxedMockk()
+        val mapperConfigurer: (JsonMapper.Builder) -> Unit = relaxedMockk()
         val indicesFactory: suspend (ctx: StepContext<*, *>, input: Int) -> List<String> = relaxedMockk()
         val queryFactory: suspend (ctx: StepContext<*, *>, input: Int) -> String = relaxedMockk()
         val paramsFactory: suspend (ctx: StepContext<*, *>, input: Int) -> Map<String, String?> = relaxedMockk()
@@ -130,7 +130,7 @@ internal class ElasticsearchSearchStepSpecificationImplTest {
     @Test
     internal fun `should fail when specification is not right`() {
         val clientBuilder: () -> RestClient = relaxedMockk()
-        val mapperConfigurer: (JsonMapper) -> Unit = relaxedMockk()
+        val mapperConfigurer: (JsonMapper.Builder) -> Unit = relaxedMockk()
         val indicesFactory: suspend (ctx: StepContext<*, *>, input: Int) -> List<String> = relaxedMockk()
         val queryFactory: suspend (ctx: StepContext<*, *>, input: Int) -> String = { _, _ -> """{"query":{"match_all":{}},"sort":"_id"}""" }
         val paramsFactory: suspend (ctx: StepContext<*, *>, input: Int) -> Map<String, String?> = relaxedMockk()

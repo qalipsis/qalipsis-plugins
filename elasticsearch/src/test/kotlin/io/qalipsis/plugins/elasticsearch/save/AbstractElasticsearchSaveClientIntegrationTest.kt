@@ -25,12 +25,10 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
@@ -109,11 +107,7 @@ internal abstract class AbstractElasticsearchSaveClientIntegrationTest {
     @RelaxedMockK
     protected lateinit var sentBytesCounter: Counter
 
-    protected val jsonMapper = JsonMapper().also {
-        it.registerModule(JavaTimeModule())
-        it.registerModule(kotlinModule { })
-        it.registerModule(Jdk8Module())
-    }
+    protected val jsonMapper = JsonMapper.builder().addModule(kotlinModule { }).build()
 
     @BeforeAll
     fun setUpAll() {
@@ -220,14 +214,14 @@ internal abstract class AbstractElasticsearchSaveClientIntegrationTest {
         }
 
         val retrievalPayload = refreshIndicesAndFetchAllDocuments()
-        val sortedHits = retrievalPayload.withArray("hits").toMutableList().sortedBy { it.get("_index").asText() }
+        val sortedHits = retrievalPayload.withArray("hits").toMutableList().sortedBy { it.get("_index").asString() }
         var counter = 1
         sortedHits.forEach {
             (it["_source"] as ObjectNode).apply {
-                Assertions.assertEquals("data${counter}", this.get("query").asText())
-                Assertions.assertEquals("7", this.get("count").asText())
+                Assertions.assertEquals("data${counter}", this.get("query").asString())
+                Assertions.assertEquals("7", this.get("count").asString())
             }
-            Assertions.assertEquals("index${counter}", it["_index"].asText())
+            Assertions.assertEquals("index${counter}", it["_index"].asString())
             counter++
         }
         Assertions.assertEquals(2, sortedHits.size)

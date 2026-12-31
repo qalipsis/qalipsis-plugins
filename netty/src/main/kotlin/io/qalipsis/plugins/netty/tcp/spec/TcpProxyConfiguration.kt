@@ -20,7 +20,7 @@ package io.qalipsis.plugins.netty.tcp.spec
 
 import io.qalipsis.api.annotations.Spec
 import java.net.InetAddress
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of a proxy for TCP connections.

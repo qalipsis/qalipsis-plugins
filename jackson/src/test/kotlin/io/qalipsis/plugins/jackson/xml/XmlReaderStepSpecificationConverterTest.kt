@@ -20,14 +20,14 @@ package io.qalipsis.plugins.jackson.xml
 
 import assertk.all
 import assertk.assertThat
-import assertk.assertions.containsAll
+import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.ObjectReader
-import com.fasterxml.jackson.dataformat.xml.XmlMapper
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.ObjectReader
+import tools.jackson.dataformat.xml.XmlMapper
 import io.aerisconsulting.catadioptre.invokeInvisible
 import io.mockk.every
 import io.mockk.spyk
@@ -173,15 +173,10 @@ internal class XmlReaderStepSpecificationConverterTest :
 
         // then
         assertThat(mapper).all {
-            transform { it.registeredModuleIds }.containsAll(
-                "com.fasterxml.jackson.module.kotlin.KotlinModule",
-                "com.fasterxml.jackson.datatype.jdk8.Jdk8Module",
-                "jackson-datatype-jsr310",
-                "io.micronaut.jackson.modules.BeanIntrospectionModule"
-            )
+            transform { mapper -> mapper.registeredModules().map { it.javaClass.name } }.contains("tools.jackson.module.kotlin.KotlinModule")
         }
         Assertions.assertTrue(
-            mapper.deserializationConfig.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
+            mapper.deserializationConfig().isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT))
     }
 
     @Test

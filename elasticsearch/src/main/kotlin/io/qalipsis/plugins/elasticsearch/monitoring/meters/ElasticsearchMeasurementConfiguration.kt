@@ -25,9 +25,9 @@ import io.micronaut.core.util.StringUtils
 import io.qalipsis.api.config.MetersConfig
 import io.qalipsis.plugins.elasticsearch.monitoring.MonitoringConfiguration
 import io.qalipsis.plugins.elasticsearch.monitoring.meters.ElasticsearchMeasurementConfiguration.Companion.ELASTICSEARCH_CONFIGURATION
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 
 /**
  * Custom [MonitoringConfiguration] adapted for publishing of meters to elasticsearch.

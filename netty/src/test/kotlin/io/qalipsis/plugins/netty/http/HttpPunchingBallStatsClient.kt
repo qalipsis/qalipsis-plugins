@@ -18,10 +18,10 @@
 
 package io.qalipsis.plugins.netty.http
 
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.jacksonMapperBuilder
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.jacksonMapperBuilder
+import tools.jackson.module.kotlin.readValue
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -47,7 +47,7 @@ class HttpPunchingBallStatsClient(scheme: String = "http", host: String = "local
     private val uri = URI.create("$scheme://$host:$port/_stats")
 
     fun get(): RequestsStats {
-        return JSON_MAPPER.readValue(uri.toURL())
+        return uri.toURL().openStream().use { JSON_MAPPER.readValue(it) }
     }
 
     fun reset() {

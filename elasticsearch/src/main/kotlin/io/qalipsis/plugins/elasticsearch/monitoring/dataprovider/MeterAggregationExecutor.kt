@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.report.TimeSeriesAggregationResult
 import io.qalipsis.api.report.TimeSeriesValues
 import io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.QueryDsl.firstValue
@@ -47,8 +47,8 @@ internal class MeterAggregationExecutor(
         val scopedResults = hits.map { hit ->
             val fields = hit.path("fields")
             val start = Instant.ofEpochMilli(fields.path(DocumentFields.TIMESTAMP).firstValue()!!.asLong())
-            val campaign = scope.originalCampaignKey(fields.path(DocumentFields.CAMPAIGN).firstValue()?.asText())
-            val meterScope = fields.path(DocumentFields.SCOPE).firstValue()?.asText()
+            val campaign = scope.originalCampaignKey(fields.path(DocumentFields.CAMPAIGN).firstValue()?.asString())
+            val meterScope = fields.path(DocumentFields.SCOPE).firstValue()?.asString()
             meterScope to TimeSeriesAggregationResult(
                 start = start,
                 elapsed = elapsedTimeCalculator.elapsed("$campaign:$meterScope", start),
@@ -70,7 +70,7 @@ internal class MeterAggregationExecutor(
     private fun buildRequest(): ObjectNode = QueryDsl.objectNode().apply {
         put("_source", false)
         put("stored_fields", NO_STORED_FIELDS)
-        set<JsonNode>("query", ExecutionQueryBuilder.build(preparedQuery, scope))
+        set("query", ExecutionQueryBuilder.build(preparedQuery, scope))
         putArray("sort")
             .add(QueryDsl.sort(DocumentFields.CAMPAIGN, ASCENDING, KEYWORD_TYPE))
             .add(QueryDsl.sort(DocumentFields.TIMESTAMP, ASCENDING, DATE_TYPE))

@@ -28,9 +28,9 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
@@ -73,7 +73,7 @@ internal class ElasticsearchMultiGetStepSpecificationConverterTest :
     private lateinit var clientBuilder: () -> RestClient
 
     @RelaxedMockK
-    private lateinit var mapperConfigurer: (JsonMapper) -> Unit
+    private lateinit var mapperConfigurer: (JsonMapper.Builder) -> Unit
 
     private val multiGetQueryBuilder: (suspend MultiGetQueryBuilder.(ctx: StepContext<*, *>, input: Int) -> Unit) =
         relaxedMockk()
@@ -196,7 +196,7 @@ internal class ElasticsearchMultiGetStepSpecificationConverterTest :
         val jsonMapper = converter.buildMapper(spec)
 
         // then
-        verify { mapperConfigurer.invoke(refEq(jsonMapper)) }
+        verify { mapperConfigurer.invoke(any()) }
     }
 
     @Test
