@@ -53,6 +53,13 @@ jobs:
       module-dir: jms
     secrets: inherit
 
+  jms-bundle:
+    uses: ./.github/workflows/_build-and-publish.yml
+    with:
+      module: qalipsis-plugin-jms-bundle
+      module-dir: jms-bundle
+    secrets: inherit
+
   kafka:
     uses: ./.github/workflows/_build-and-publish.yml
     with:

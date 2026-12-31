@@ -36,11 +36,10 @@ Other commands of the runtime:
 
 ## Clients of the messaging brokers
 
-The image holds the Jakarta flavours of the clients: ActiveMQ classic (`activemq-client-jakarta`), Artemis
-(`artemis-jakarta-client`), AMQP (`qpid-jms-client` 2.x) and Amazon SQS (`amazon-sqs-java-messaging-lib` 2.1.x). The
-javax and Jakarta clients of ActiveMQ and Artemis share their packages and cannot be on the same classpath: the steps
-`jakarta.*` work out of the box. For the steps `jms.*`, derive the image and replace these clients with their javax
-flavours (`activemq-client`, `artemis-jms-client`, `qpid-jms-client` 1.x, `amazon-sqs-java-messaging-lib` 2.0.x).
+The image holds the Jakarta clients of ActiveMQ classic (`activemq-client-jakarta`), Artemis
+(`artemis-jakarta-client`), AMQP (`qpid-jms-client` 2.x) and Amazon SQS (`amazon-sqs-java-messaging-lib` 2.1.x), used
+by the steps `jakarta.*`. The steps `jms.*` use the javax clients of the same brokers, bundled and relocated into the
+JMS plugin (`qalipsis-plugin-jms-bundle`), so that both work out of the box.
 
 The IBM MQ clients are proprietary and not redistributed. To use IBM MQ, mount `com.ibm.mq.jakarta.client` (or
 `com.ibm.mq.allclient` for `jms.*`) into `/app/libs`, or derive the image:

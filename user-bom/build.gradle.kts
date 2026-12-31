@@ -100,6 +100,7 @@ dependencies {
         api(project(":qalipsis-plugin-jackson"))
         api(project(":qalipsis-plugin-jakarta-ee-messaging"))
         api(project(":qalipsis-plugin-jms"))
+        api(project(":qalipsis-plugin-jms-bundle"))
         api(project(":qalipsis-plugin-kafka"))
         api(project(":qalipsis-plugin-mail"))
         api(project(":qalipsis-plugin-mongodb"))
