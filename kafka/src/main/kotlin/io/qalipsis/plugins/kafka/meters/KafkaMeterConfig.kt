@@ -26,8 +26,8 @@ import io.qalipsis.api.config.MetersConfig
 import io.qalipsis.plugins.kafka.meters.KafkaMeterConfig.Companion.KAFKA_CONFIGURATION
 import io.qalipsis.plugins.kafka.meters.KafkaMeterConfig.Companion.KAFKA_ENABLED
 import java.util.Properties
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 import kotlin.jvm.optionals.getOrNull
 import org.apache.kafka.clients.producer.ProducerConfig
 

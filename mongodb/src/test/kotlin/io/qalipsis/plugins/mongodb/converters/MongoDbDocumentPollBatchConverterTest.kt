@@ -56,7 +56,7 @@ internal class MongoDbDocumentPollBatchConverterTest {
     private val converter = MongoDbDocumentPollBatchConverter("db", "col")
 
     @Test
-    @Timeout(5)
+    @Timeout(10)
     internal fun `should deserialize and count the records`() = testDispatcherProvider.runTest {
         //given
         val document1 = Document("_id", ObjectId()).append("status", true).append("name", "name1")

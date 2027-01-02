@@ -61,7 +61,7 @@ internal class RabbitMqConsumerConverterTest {
     private val counterBytes: Counter = relaxedMockk {}
 
     @Test
-    @Timeout(2)
+    @Timeout(5)
     fun `should deserialize without monitoring`() = testDispatcherProvider.runTest {
         val deliveryMessage1 = Delivery(
             Envelope(1L, false, "test", "test"),

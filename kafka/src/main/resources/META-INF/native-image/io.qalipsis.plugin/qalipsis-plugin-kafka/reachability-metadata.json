@@ -1,0 +1,114 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.plugins.kafka.consumer.KafkaConsumerMeters",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.kafka.consumer.KafkaConsumerRecord",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.kafka.consumer.KafkaConsumerResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.kafka.consumer.KafkaConsumerResults",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.kafka.producer.KafkaProducerMeters",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.kafka.producer.KafkaProducerResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.ZstdOutputStreamNoFinalizer"
+      },
+      "type": "com.github.luben.zstd.ZstdOutputStreamNoFinalizer",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "srcPos"
+        },
+        {
+          "name": "dstPos"
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.ZstdInputStreamNoFinalizer"
+      },
+      "type": "com.github.luben.zstd.ZstdInputStreamNoFinalizer",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "srcPos"
+        },
+        {
+          "name": "dstPos"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.util.Native"
+      },
+      "glob": "linux/amd64/libzstd-jni-*.so"
+    },
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.util.Native"
+      },
+      "glob": "linux/aarch64/libzstd-jni-*.so"
+    },
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.util.Native"
+      },
+      "glob": "darwin/aarch64/libzstd-jni-*.dylib"
+    },
+    {
+      "condition": {
+        "typeReached": "com.github.luben.zstd.util.Native"
+      },
+      "glob": "win/amd64/libzstd-jni-*.dll"
+    },
+    {
+      "condition": {
+        "typeReached": "org.xerial.snappy.SnappyLoader"
+      },
+      "glob": "org/xerial/snappy/native/Linux/aarch64/libsnappyjava.so"
+    },
+    {
+      "condition": {
+        "typeReached": "org.xerial.snappy.SnappyLoader"
+      },
+      "glob": "org/xerial/snappy/native/Mac/aarch64/libsnappyjava.dylib"
+    },
+    {
+      "condition": {
+        "typeReached": "org.xerial.snappy.SnappyLoader"
+      },
+      "glob": "org/xerial/snappy/native/Windows/x86_64/snappyjava.dll"
+    }
+  ]
+}

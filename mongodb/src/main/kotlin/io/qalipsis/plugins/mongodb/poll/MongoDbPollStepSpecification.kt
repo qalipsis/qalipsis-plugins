@@ -36,9 +36,9 @@ import io.qalipsis.plugins.mongodb.MongoDbStepSpecification
 import io.qalipsis.plugins.mongodb.Sorting
 import io.qalipsis.plugins.mongodb.configuration.findMongoDbDefaults
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotNull
 import org.bson.Document
 
 /**

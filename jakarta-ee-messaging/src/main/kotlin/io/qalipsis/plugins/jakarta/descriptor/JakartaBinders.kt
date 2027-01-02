@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jakarta.descriptor
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.annotations.PluginComponent
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification

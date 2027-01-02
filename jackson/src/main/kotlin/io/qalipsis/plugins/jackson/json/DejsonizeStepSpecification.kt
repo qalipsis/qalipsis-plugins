@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jackson.json
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.steps.AbstractStepSpecification
 import io.qalipsis.plugins.jackson.JacksonStepSpecification
@@ -39,7 +39,7 @@ class DejsonizeStepSpecification<I, O : Any> internal constructor(internal val t
 
     /**
      * Tweaks the builder of the [JsonMapper] used to deserialize the input.
-     * Modules for Kotlin, Java time, JDK8 and Micronaut bean introspection are registered before this block is applied.
+     * The module for Kotlin is registered before this block is applied.
      */
     fun mapper(mapperConfiguration: JsonMapper.Builder.() -> Unit): DejsonizeStepSpecification<I, O> {
         this.mapperConfiguration = mapperConfiguration

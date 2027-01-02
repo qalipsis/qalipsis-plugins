@@ -34,6 +34,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     kotlin("jvm")
     id("qalipsis-publication")
+    id("qalipsis-native-test")
     id("com.gradleup.shadow")
     id("com.github.jk1.dependency-license-report")
 }
@@ -65,7 +66,7 @@ repositories {
 }
 
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(25)
 }
 
 java {
@@ -95,7 +96,7 @@ val javaxClientModules = listOf(
     "org.apache.qpid:qpid-jms-client:$qpidJmsClientVersion",
     "com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingVersion"
 )
-val javaxClients: Configuration by configurations.creating {
+val javaxClients = configurations.create("javaxClients") {
     isCanBeConsumed = false
     isCanBeResolved = true
     // The javax JMS API is provided by the plugin, the other specifications of Geronimo are not used by the clients.
@@ -104,7 +105,8 @@ val javaxClients: Configuration by configurations.creating {
 
 dependencies {
     javaxClients(platform("io.qalipsis:qalipsis-plugin-platform:$pluginPlatformVersion"))
-    javaxClientModules.forEach { javaxClients(it) }
+    // The versions are strict, because the platform manages more recent versions that only support Jakarta Messaging.
+    javaxClientModules.forEach { javaxClients(it) { version { strictly(it.substringAfterLast(':')) } } }
 
     // The dependencies of the plugin, which are those of the published artifact.
     listOf("api", "implementation").forEach { configuration ->
@@ -122,6 +124,7 @@ dependencies {
     testImplementation("org.apache.qpid:qpid-jms-client:$qpidJmsJakartaClientVersion")
     testImplementation("com.amazonaws:amazon-sqs-java-messaging-lib:$amazonSqsMessagingJakartaVersion")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 }
@@ -153,7 +156,7 @@ sourceSets.test {
     resources.srcDir(jmsPlugin.file("src/test/resources"))
 }
 
-// The module has no source: its only JAR is the shadow one.
+// The module only has the metadata of the native executables as sources: its only JAR is the shadow one.
 tasks.named<Jar>("jar") {
     enabled = false
 }
@@ -203,6 +206,8 @@ tasks.withType<Test>().configureEach {
 
 tasks.named<Test>("test") {
     exclude("**/*IntegrationTest*")
+    // The bundle only has integration tests.
+    failOnNoDiscoveredTests = false
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {

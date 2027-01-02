@@ -175,7 +175,7 @@ internal class HttpPollIterativeReader<R>(
             @Suppress("UNCHECKED_CAST")
             HttpPollRecord(value as R, index, receivedAt, response.statusCode, response.headers)
         }
-        eventsLogger?.info("$EVENT_PREFIX.success", arrayOf(duration, records.size), tags = context.toEventTags())
+        eventsLogger?.info("$EVENT_PREFIX.success", arrayOf<Any?>(duration, records.size), tags = context.toEventTags())
         meters?.apply {
             successes.increment()
             receivedRecords.increment(records.size.toDouble())

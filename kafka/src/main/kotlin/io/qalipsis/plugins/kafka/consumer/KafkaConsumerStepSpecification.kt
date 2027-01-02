@@ -34,8 +34,8 @@ import io.qalipsis.plugins.kafka.KafkaStepSpecification
 import io.qalipsis.plugins.kafka.configuration.findKafkaDefaults
 import java.time.Duration
 import java.util.regex.Pattern
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 import kotlin.reflect.KClass
 import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import org.apache.kafka.common.serialization.Deserializer

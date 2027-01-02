@@ -28,7 +28,7 @@ import io.qalipsis.plugins.timescaledb.liquibase.LiquibaseRunner
 import io.qalipsis.plugins.timescaledb.utils.DbUtils
 import io.r2dbc.pool.ConnectionPool
 import jakarta.inject.Named
-import javax.annotation.PreDestroy
+import jakarta.annotation.PreDestroy
 
 @Factory
 @Requirements(

@@ -18,11 +18,10 @@
 
 package io.qalipsis.plugins.jackson.csv
 
-import com.fasterxml.jackson.dataformat.csv.CsvMapper
-import com.fasterxml.jackson.dataformat.csv.CsvSchema
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.dataformat.csv.CsvMapper
+import tools.jackson.dataformat.csv.CsvSchema
+import tools.jackson.module.kotlin.KotlinModule
 import io.aerisconsulting.catadioptre.KTestable
-import io.micronaut.jackson.modules.BeanIntrospectionModule
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.exceptions.InvalidSpecificationException
 import io.qalipsis.api.steps.Step
@@ -109,11 +108,10 @@ internal class CsvReaderStepSpecificationConverter : StepSpecificationConverter<
     }
 
     @KTestable
-    private fun createMapper() = CsvMapper().also { mapper ->
-        mapper.findAndRegisterModules()
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(BeanIntrospectionModule())
-    }
+    private fun createMapper(): CsvMapper = CsvMapper.builder()
+        .findAndAddModules()
+        .addModule(KotlinModule.Builder().build())
+        .build()
 
     @Suppress("UNCHECKED_CAST")
     private fun <O : Any> createProcessor(spec: CsvReaderStepSpecification<O>): DatasourceObjectProcessor<O, O> {

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jackson.xml
 
-import com.fasterxml.jackson.dataformat.xml.XmlMapper
+import tools.jackson.dataformat.xml.XmlMapper
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.plugins.jackson.AbstractJacksonStepSpecification
@@ -37,15 +37,13 @@ import kotlin.reflect.KClass
 data class XmlReaderStepSpecification<O : Any>(internal var targetClass: KClass<O>) :
     AbstractJacksonStepSpecification<O, XmlReaderStepSpecification<O>>() {
 
-    internal var mapperConfiguration: (XmlMapper) -> Unit = {}
+    internal var mapperConfiguration: (XmlMapper.Builder) -> Unit = {}
 
     /**
-     * Tweaks the configuration of the [XmlMapper] used underneath.
-     * Modules for Kotlin, Java time and JDK8 are registered before this closure is applied.
-     *
-     * @param mapperConfiguration lambda to configure [XmlMapper]
+     * Tweaks the builder of the [XmlMapper] used underneath.
+     * The module for Kotlin is registered before this block is applied.
      */
-    fun mapper(mapperConfiguration: (XmlMapper) -> Unit): XmlReaderStepSpecification<O> {
+    fun mapper(mapperConfiguration: (XmlMapper.Builder) -> Unit): XmlReaderStepSpecification<O> {
         this.mapperConfiguration = mapperConfiguration
         return this
     }

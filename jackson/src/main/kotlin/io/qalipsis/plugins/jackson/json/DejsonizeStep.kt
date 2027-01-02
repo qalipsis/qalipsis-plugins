@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jackson.json
 
-import com.fasterxml.jackson.databind.ObjectReader
+import tools.jackson.databind.ObjectReader
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepName
 import io.qalipsis.api.steps.AbstractStep

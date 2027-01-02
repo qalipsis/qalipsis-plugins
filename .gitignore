@@ -1,5 +1,6 @@
 # Gradle
 .gradle/
+.kotlin/
 build/
 buildSrc/build/
 !buildSrc/src/main/kotlin/io/qalipsis/gradle/build

@@ -21,8 +21,8 @@ package io.qalipsis.plugins.jackson.csv
 import io.qalipsis.api.annotations.Spec
 import java.math.BigDecimal
 import java.math.BigInteger
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of a single CSV column.

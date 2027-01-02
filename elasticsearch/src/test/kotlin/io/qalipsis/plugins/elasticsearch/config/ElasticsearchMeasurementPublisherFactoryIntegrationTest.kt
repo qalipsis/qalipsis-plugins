@@ -27,90 +27,82 @@ import io.micronaut.test.support.TestPropertyProvider
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.plugins.elasticsearch.monitoring.meters.ElasticsearchMeasurementPublisher
 import jakarta.inject.Inject
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
-internal class ElasticsearchMeasurementPublisherFactoryIntegrationTest {
+@MicronautTest(startApplication = false, environments = ["elasticsearch"])
+internal class ElasticsearchMeasurementPublisherFactoryNoMicronautElasticMeterRegistryIntegrationTest {
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["elasticsearch"])
-    inner class NoMicronautElasticMeterRegistry {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Test
+    @Timeout(10)
+    internal fun `should disable the default ES measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isEmpty()
+    }
+}
 
-        @Test
-        @Timeout(10)
-        internal fun `should disable the default ES measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isEmpty()
-        }
+@MicronautTest(startApplication = false, environments = ["elasticsearch"])
+internal class ElasticsearchMeasurementPublisherFactoryWithoutMetersIntegrationTest : TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "false",
+            "meters.export.elasticsearch.enabled" to "true"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["elasticsearch"])
-    inner class WithoutMeters : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should not start without ES measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["elasticsearch"])
+internal class ElasticsearchMeasurementPublisherFactoryWithMetersButWithoutElasticsearchIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "false",
-                "meters.export.elasticsearch.enabled" to "true"
-            )
-        }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should not start without ES measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.elasticsearch.enabled" to "false"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["elasticsearch"])
-    inner class WithMetersButWithoutElasticsearch : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should not start without ES measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["elasticsearch"])
+internal class ElasticsearchMeasurementPublisherFactoryWithElasticsearchMeterRegistryIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.elasticsearch.enabled" to "false"
-            )
-        }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should not start without ES measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisher::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.elasticsearch.enabled" to "true"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["elasticsearch"])
-    inner class WithElasticsearchMeterRegistry : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.elasticsearch.enabled" to "true"
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should start with ES measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isNotEmpty()
-        }
+    @Test
+    @Timeout(10)
+    internal fun `should start with ES measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchMeasurementPublisherFactory::class.java)).isNotEmpty()
     }
 }

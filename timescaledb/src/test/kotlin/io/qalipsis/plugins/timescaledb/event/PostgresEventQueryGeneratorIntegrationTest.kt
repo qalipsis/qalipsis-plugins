@@ -18,6 +18,7 @@
 
 package io.qalipsis.plugins.timescaledb.event
 
+import com.github.dockerjava.api.command.CreateContainerCmd
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.hasSize
@@ -85,7 +86,7 @@ internal class PostgresEventQueryGeneratorIntegrationTest : AbstractEventQueryGe
         @JvmStatic
         val db: JdbcDatabaseContainer<*> = PostgreSQLContainerProvider().newInstance().apply {
             withCreateContainerCmdModifier { cmd ->
-                cmd.hostConfig!!.withMemory(128 * 1024.0.pow(2).toLong()).withCpuCount(2)
+                (cmd as CreateContainerCmd).hostConfig!!.withMemory(128 * 1024.0.pow(2).toLong()).withCpuCount(2)
             }
             waitingFor(Wait.forListeningPort())
             withStartupTimeout(Duration.ofSeconds(240))

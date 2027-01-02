@@ -19,6 +19,7 @@
 package io.qalipsis.plugins.slack.notification
 
 import com.slack.api.Slack
+import com.slack.api.SlackConfig
 import com.slack.api.methods.AsyncMethodsClient
 import com.slack.api.methods.SlackApiException
 import com.slack.api.methods.response.chat.ChatPostMessageResponse
@@ -46,7 +47,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
-import javax.annotation.PostConstruct
+import jakarta.annotation.PostConstruct
 
 
 /**
@@ -68,7 +69,9 @@ internal class SlackNotificationPublisher(
 
     @PostConstruct
     fun init() {
-        asyncSlackMethodsClient = Slack.getInstance().methodsAsync(configuration.token)
+        // The client expects the root of the API, which the configuration provides with the name of the method.
+        val config = SlackConfig().apply { methodsEndpointUrlPrefix = "${configuration.url.substringBeforeLast('/')}/" }
+        asyncSlackMethodsClient = Slack.getInstance(config).methodsAsync(configuration.token)
     }
 
     override suspend fun publish(tenant: String, campaignKey: CampaignKey, report: CampaignReport) {

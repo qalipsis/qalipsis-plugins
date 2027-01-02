@@ -29,9 +29,9 @@ import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.key
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.getProperty
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
@@ -84,7 +84,7 @@ internal class ElasticsearchPollStepSpecificationConverterTest :
     private lateinit var mockedElasticsearchPollStatement: ElasticsearchPollStatement
 
     @RelaxedMockK
-    private lateinit var mockedMapperConfigurer: (JsonMapper) -> Unit
+    private lateinit var mockedMapperConfigurer: (JsonMapper.Builder) -> Unit
 
     @RelaxedMockK
     private lateinit var mockedQueryFactory: () -> String

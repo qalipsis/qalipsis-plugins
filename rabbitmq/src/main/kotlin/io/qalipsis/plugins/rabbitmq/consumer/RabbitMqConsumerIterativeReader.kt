@@ -28,6 +28,7 @@ import io.qalipsis.api.context.StepName
 import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.events.EventsLogger
 import io.qalipsis.api.lang.tryAndLog
+import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.api.meters.Counter
@@ -37,7 +38,7 @@ import java.time.Duration
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 import kotlinx.coroutines.channels.Channel
 
 /**
@@ -181,7 +182,8 @@ internal class RabbitMqConsumerIterativeReader(
         log.trace { "Stopping the RabbitMQ consumer" }
         running = false
 
-        channels.forEach { tryAndLog(log) { it.close() } }
+        // A channel can already be closed by the client, when an acknowledgement raced with the stop.
+        channels.filter { it.isOpen }.forEach { tryAndLogOrNull(log) { it.close() } }
         channels.clear()
 
         tryAndLog(log) { connection.close(CLOSE_TIMEOUT.toMillis().toInt()) }

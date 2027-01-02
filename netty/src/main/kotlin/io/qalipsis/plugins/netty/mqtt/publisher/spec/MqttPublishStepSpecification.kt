@@ -31,8 +31,8 @@ import io.qalipsis.plugins.netty.mqtt.publisher.MqttPublishResult
 import io.qalipsis.plugins.netty.mqtt.spec.MqttAuthentication
 import io.qalipsis.plugins.netty.mqtt.spec.MqttConnectionConfiguration
 import io.qalipsis.plugins.netty.mqtt.spec.MqttVersion
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 
 interface MqttPublishStepSpecification<I> :
     NettyPluginSpecification<I, MqttPublishResult<I>, MqttPublishStepSpecification<I>>,

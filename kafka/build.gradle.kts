@@ -20,15 +20,14 @@ import com.google.protobuf.gradle.id
 
 plugins {
     id("qalipsis-plugin")
-    id("com.google.protobuf") version "0.9.4"
+    id("com.google.protobuf") version "0.9.6"
     `java-test-fixtures`
 }
 
 description = "QALIPSIS plugin for Apache Kafka"
 
-val kafkaVersion = "3.9.0"
-val pluginPlatformVersion: String by project
-val protobufVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
+val protobufVersion = project.property("protobufVersion") as String
 
 protobuf {
     protoc {
@@ -44,8 +43,8 @@ dependencies {
     compileOnly("io.micronaut:micronaut-runtime")
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
-    api("org.apache.kafka:kafka-clients:$kafkaVersion")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    api("org.apache.kafka:kafka-clients")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("com.google.protobuf:protobuf-kotlin:${protobufVersion}")
     implementation("org.apache.commons:commons-text:1.11.0")
 
@@ -53,13 +52,13 @@ dependencies {
     api("io.qalipsis:qalipsis-api-dsl")
     api("io.qalipsis:qalipsis-api-scenario-descriptor")
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
@@ -72,7 +71,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation("org.testcontainers:testcontainers")
@@ -82,7 +81,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

@@ -31,7 +31,7 @@ import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.key
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.aerisconsulting.catadioptre.getProperty
 import io.mockk.confirmVerified
 import io.qalipsis.api.scenario.StepSpecificationRegistry
@@ -84,8 +84,8 @@ internal class ElasticsearchPollStepSpecificationImplTest {
         val queryFactory = scenario.rootSteps[0].getProperty<() -> String>("queryFactory")
         assertThat(queryFactory.invoke()).isEqualTo("""{"query":{"match_all":{}},"sort":"_id"}""")
 
-        val mapperConfigurer = scenario.rootSteps[0].getProperty<(JsonMapper) -> Unit>("mapper")
-        val jsonMapper = relaxedMockk<JsonMapper>()
+        val mapperConfigurer = scenario.rootSteps[0].getProperty<(JsonMapper.Builder) -> Unit>("mapper")
+        val jsonMapper = relaxedMockk<JsonMapper.Builder>()
         mapperConfigurer(jsonMapper)
         confirmVerified(jsonMapper)
     }
@@ -93,7 +93,7 @@ internal class ElasticsearchPollStepSpecificationImplTest {
     @Test
     internal fun `should add a complete specification to the scenario as broadcast`() {
         val clientBuilder: () -> RestClient = { RestClient.builder(HttpHost("not-localhost", 10000, "http")).build() }
-        val mapperConfigurer: (JsonMapper) -> Unit = relaxedMockk()
+        val mapperConfigurer: (JsonMapper.Builder) -> Unit = relaxedMockk()
         val query = """{"size":0,"query":{"bool":{"must":[{"match_all":{}}]}},"sort":"timestamp"}"""
         val queryBuilder: () -> String = { query }
         val scenario = TestScenarioFactory.scenario("my-scenario") as StepSpecificationRegistry

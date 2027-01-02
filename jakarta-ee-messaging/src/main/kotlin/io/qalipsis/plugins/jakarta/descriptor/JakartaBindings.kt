@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jakarta.descriptor
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.qalipsis.api.annotations.PluginComponent
 import io.qalipsis.api.scenario.ExtensibleScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.AliasCategory

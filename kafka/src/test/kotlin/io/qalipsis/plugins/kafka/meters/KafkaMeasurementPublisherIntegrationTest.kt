@@ -25,9 +25,8 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.key
 import assertk.assertions.prop
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.util.StringUtils
@@ -360,7 +359,6 @@ internal class KafkaMeasurementPublisherIntegrationTest : TestPropertyProvider {
     class JacksonMeterDeserializer() : Deserializer<MeterSnapshot> {
 
         private val objectMapper = jacksonObjectMapper().apply {
-            registerModule(JavaTimeModule())
         }
 
         override fun deserialize(topic: String?, data: ByteArray): MeterSnapshot {

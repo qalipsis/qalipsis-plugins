@@ -139,7 +139,7 @@ internal class InfluxDbSaveStepIntegrationTest : AbstractInfluxDbIntegrationTest
             recordsCount.increment(1.0)
             recordsCount.report(any<Meter.ReportingConfiguration<Counter>.() -> Unit>())
             eventsLogger.info("influxdb.save.time-to-response", any<Duration>(), any(), tags = tags)
-            eventsLogger.info("influxdb.save.successes", any<Array<*>>(), any(), tags = tags)
+            eventsLogger.info("influxdb.save.successes", any<Int>(), any(), tags = tags)
         }
         confirmVerified(timeToResponse, recordsCount, eventsLogger)
     }

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.poll
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.clearMocks
 import io.mockk.coEvery

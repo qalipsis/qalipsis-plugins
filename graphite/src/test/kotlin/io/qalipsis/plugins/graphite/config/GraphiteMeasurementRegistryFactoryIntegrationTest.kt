@@ -36,7 +36,6 @@ import io.qalipsis.plugins.graphite.monitoring.meters.GraphiteMeasurementPublish
 import jakarta.inject.Inject
 import java.time.Duration
 import kotlin.math.pow
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.testcontainers.containers.GenericContainer
@@ -46,98 +45,13 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
 
 @Testcontainers
-internal class GraphiteMeasurementRegistryFactoryIntegrationTest {
-
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["graphite"])
-    inner class NoMicronautGraphiteMeterRegistry {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(10)
-        internal fun `should disable the default graphite meter registry`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-        }
-    }
-
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["graphite"])
-    inner class WithoutMeters : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "false",
-                "meters.export.graphite.enabled" to "true"
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should start without graphite meter registry`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-        }
-    }
-
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["graphite"])
-    inner class WithMetersButWithoutGraphite : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.graphite.enabled" to "false"
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should start without graphite meter registry`() {
-            assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-        }
-    }
-
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["graphite"])
-    inner class WithGraphiteMeterRegistry : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.graphite.enabled" to "true",
-                "meters.export.graphite.host" to CONTAINER.host,
-                "meters.export.graphite.port" to CONTAINER.getMappedPort(Constants.HTTP_PORT).toString()
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should start with graphite meter registry`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
-                it.isInstanceOf(GraphiteMeasurementRegistryFactory::class).all {
-                    prop(GraphiteMeasurementRegistryFactory::getPublisher).isNotNull()
-                        .isInstanceOf(GraphiteMeasurementPublisher::class.java)
-                }
-            }
-        }
-    }
+internal abstract class GraphiteMeasurementRegistryFactoryIntegrationTest {
 
     companion object {
 
         @Container
         @JvmStatic
-        private val CONTAINER = GenericContainer<Nothing>(
+        val CONTAINER = GenericContainer<Nothing>(
             DockerImageName.parse(Constants.GRAPHITE_IMAGE_NAME)
         ).apply {
             setWaitStrategy(HostPortWaitStrategy())
@@ -145,6 +59,90 @@ internal class GraphiteMeasurementRegistryFactoryIntegrationTest {
             withAccessToHost(true)
             withStartupTimeout(Duration.ofSeconds(60))
             withCreateContainerCmdModifier { it.hostConfig!!.withMemory(512 * 1024.0.pow(2).toLong()).withCpuCount(2) }
+        }
+    }
+}
+
+@MicronautTest(startApplication = false, environments = ["graphite"])
+internal class GraphiteMeasurementRegistryFactoryNoMicronautGraphiteMeterRegistryIntegrationTest : GraphiteMeasurementRegistryFactoryIntegrationTest() {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    @Test
+    @Timeout(10)
+    internal fun `should disable the default graphite meter registry`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+    }
+}
+
+@MicronautTest(startApplication = false, environments = ["graphite"])
+internal class GraphiteMeasurementRegistryFactoryWithoutMetersIntegrationTest : GraphiteMeasurementRegistryFactoryIntegrationTest(),
+    TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "false",
+            "meters.export.graphite.enabled" to "true"
+        )
+    }
+
+    @Test
+    @Timeout(10)
+    internal fun `should start without graphite meter registry`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+    }
+}
+
+@MicronautTest(startApplication = false, environments = ["graphite"])
+internal class GraphiteMeasurementRegistryFactoryWithMetersButWithoutGraphiteIntegrationTest : GraphiteMeasurementRegistryFactoryIntegrationTest(),
+    TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.graphite.enabled" to "false"
+        )
+    }
+
+    @Test
+    @Timeout(10)
+    internal fun `should start without graphite meter registry`() {
+        assertThat(applicationContext.getBeansOfType(CampaignMeterRegistry::class.java)).isNotEmpty()
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+    }
+}
+
+@MicronautTest(startApplication = false, environments = ["graphite"])
+internal class GraphiteMeasurementRegistryFactoryWithGraphiteMeterRegistryIntegrationTest : GraphiteMeasurementRegistryFactoryIntegrationTest(),
+    TestPropertyProvider {
+
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.graphite.enabled" to "true",
+            "meters.export.graphite.host" to CONTAINER.host,
+            "meters.export.graphite.port" to CONTAINER.getMappedPort(Constants.HTTP_PORT).toString()
+        )
+    }
+
+    @Test
+    @Timeout(10)
+    internal fun `should start with graphite meter registry`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).any {
+            it.isInstanceOf(GraphiteMeasurementRegistryFactory::class).all {
+                prop(GraphiteMeasurementRegistryFactory::getPublisher).isNotNull()
+                    .isInstanceOf(GraphiteMeasurementPublisher::class.java)
+            }
         }
     }
 }

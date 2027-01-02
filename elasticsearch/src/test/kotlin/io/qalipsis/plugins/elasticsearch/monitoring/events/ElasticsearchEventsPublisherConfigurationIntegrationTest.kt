@@ -33,83 +33,82 @@ import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.events.EventsPublisher
 import jakarta.inject.Inject
 import java.time.Duration
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
 /**
  * Tests to verify the automatic configuration of the Elasticsearch publisher.
  */
-class ElasticsearchEventsPublisherConfigurationIntegrationTest {
+@MicronautTest(propertySources = ["classpath:application-elasticsearch.yml"])
+internal class ElasticsearchEventsPublisherConfigurationNoPublisherIntegrationTest {
 
-    @Nested
-    @MicronautTest(propertySources = ["classpath:application-elasticsearch.yml"])
-    inner class NoPublisher {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        @Test
-        @Timeout(10)
-        internal fun `should start without publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(ElasticsearchEventsConfiguration::class.java)).isEmpty()
-        }
+    @Test
+    @Timeout(10)
+    internal fun `should start without publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(ElasticsearchEventsConfiguration::class.java)).isEmpty()
     }
+}
 
-    @Nested
-    @MicronautTest(environments = ["withpublisher"])
-    inner class WithPublisher {
+/**
+ * Tests to verify the automatic configuration of the Elasticsearch publisher.
+ */
+@MicronautTest(environments = ["withpublisher"])
+internal class ElasticsearchEventsPublisherConfigurationWithPublisherIntegrationTest {
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should start with the publisher`() {
-            assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
-                hasSize(1)
-                any { it.isInstanceOf(ElasticsearchEventsPublisher::class) }
-            }
-            val configuration = applicationContext.getBean(ElasticsearchEventsConfiguration::class.java)
-            assertThat(configuration).all {
-                prop(ElasticsearchEventsConfiguration::minLevel).isEqualTo(EventLevel.TRACE)
-                prop(ElasticsearchEventsConfiguration::urls).all {
-                    hasSize(2)
-                    containsOnly("http://localhost:9200", "http://localhost:9201")
-                }
-                prop(ElasticsearchEventsConfiguration::pathPrefix).isEqualTo("/es/")
-                prop(ElasticsearchEventsConfiguration::indexPrefix).isEqualTo("the-events")
-                prop(ElasticsearchEventsConfiguration::refreshInterval).isEqualTo("1m")
-                prop(ElasticsearchEventsConfiguration::indexDatePattern).isEqualTo("yyyy-MM")
-                prop(ElasticsearchEventsConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(30))
-                prop(ElasticsearchEventsConfiguration::batchSize).isEqualTo(100)
-                prop(ElasticsearchEventsConfiguration::publishers).isEqualTo(3)
-                prop(ElasticsearchEventsConfiguration::username).isEqualTo("the-user")
-                prop(ElasticsearchEventsConfiguration::password).isEqualTo("the-password")
-                prop(ElasticsearchEventsConfiguration::shards).isEqualTo(3)
-                prop(ElasticsearchEventsConfiguration::replicas).isEqualTo(1)
-                prop(ElasticsearchEventsConfiguration::proxy).isEqualTo("http://localhost:4000")
-            }
-
+    @Test
+    @Timeout(10)
+    internal fun `should start with the publisher`() {
+        assertThat(applicationContext.getBeansOfType(EventsPublisher::class.java)).all {
+            hasSize(1)
+            any { it.isInstanceOf(ElasticsearchEventsPublisher::class) }
         }
+        val configuration = applicationContext.getBean(ElasticsearchEventsConfiguration::class.java)
+        assertThat(configuration).all {
+            prop(ElasticsearchEventsConfiguration::minLevel).isEqualTo(EventLevel.TRACE)
+            prop(ElasticsearchEventsConfiguration::urls).all {
+                hasSize(2)
+                containsOnly("http://localhost:9200", "http://localhost:9201")
+            }
+            prop(ElasticsearchEventsConfiguration::pathPrefix).isEqualTo("/es/")
+            prop(ElasticsearchEventsConfiguration::indexPrefix).isEqualTo("the-events")
+            prop(ElasticsearchEventsConfiguration::refreshInterval).isEqualTo("1m")
+            prop(ElasticsearchEventsConfiguration::indexDatePattern).isEqualTo("yyyy-MM")
+            prop(ElasticsearchEventsConfiguration::lingerPeriod).isEqualTo(Duration.ofSeconds(30))
+            prop(ElasticsearchEventsConfiguration::batchSize).isEqualTo(100)
+            prop(ElasticsearchEventsConfiguration::publishers).isEqualTo(3)
+            prop(ElasticsearchEventsConfiguration::username).isEqualTo("the-user")
+            prop(ElasticsearchEventsConfiguration::password).isEqualTo("the-password")
+            prop(ElasticsearchEventsConfiguration::shards).isEqualTo(3)
+            prop(ElasticsearchEventsConfiguration::replicas).isEqualTo(1)
+            prop(ElasticsearchEventsConfiguration::proxy).isEqualTo("http://localhost:4000")
+        }
+
     }
+}
 
-    @Nested
-    @MicronautTest(propertySources = ["classpath:application-elasticsearch.yml"])
-    inner class DefaultBatchSize {
+/**
+ * Tests to verify the automatic configuration of the Elasticsearch publisher.
+ */
+@MicronautTest(propertySources = ["classpath:application-elasticsearch.yml"])
+internal class ElasticsearchEventsPublisherConfigurationDefaultBatchSizeIntegrationTest {
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should have the same default batch size in the class and the configuration file`() {
-            val configuredBatchSize =
-                applicationContext.getProperty("events.export.elasticsearch.batch-size", Int::class.java).get()
+    @Test
+    @Timeout(10)
+    internal fun `should have the same default batch size in the class and the configuration file`() {
+        val configuredBatchSize =
+            applicationContext.getProperty("events.export.elasticsearch.batch-size", Int::class.java).get()
 
-            assertThat(configuredBatchSize).isEqualTo(2000)
-            assertThat(ElasticsearchEventsConfiguration().batchSize).isEqualTo(configuredBatchSize)
-        }
+        assertThat(configuredBatchSize).isEqualTo(2000)
+        assertThat(ElasticsearchEventsConfiguration().batchSize).isEqualTo(configuredBatchSize)
     }
 }

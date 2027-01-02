@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import io.qalipsis.api.report.TimeSeriesAggregationResult
 import io.qalipsis.api.report.TimeSeriesValues
 import io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.QueryDsl.toBigDecimalOrNull
@@ -42,8 +42,8 @@ internal class EventAggregationExecutor(
         val response = client.search(buildRequest(client.supportsFixedInterval()))
         val elapsedTimeCalculator = ElapsedTimeCalculator()
         val values = response.path("aggregations").path(CAMPAIGNS).path("buckets").flatMap { campaignBucket ->
-            val campaign = scope.originalCampaignKey(campaignBucket.path("key").asText())
-            campaignBucket.path(BUCKETS).path("buckets").map { bucket ->
+            val campaign = scope.originalCampaignKey(campaignBucket.path("key").asString())
+            campaignBucket.path(BUCKETS).path("buckets").values().map { bucket ->
                 val start = Instant.ofEpochMilli(bucket.path("key").asLong())
                 TimeSeriesAggregationResult(
                     start = start,
@@ -65,14 +65,14 @@ internal class EventAggregationExecutor(
                 .put("field", DocumentFields.TIMESTAMP)
                 .put(if (fixedIntervalSupported) "fixed_interval" else "interval", "${scope.timeframe.toMillis()}ms")
                 .put("min_doc_count", 1)
-            preparedQuery.metric?.let { putObject("aggs").set<JsonNode>(METRIC, it) }
+            preparedQuery.metric?.let { putObject("aggs").set(METRIC, it) }
         }
         val campaigns = QueryDsl.termsAggregation(DocumentFields.CAMPAIGN, scope.campaigns.size.coerceAtLeast(1))
-        campaigns.putObject("aggs").set<JsonNode>(BUCKETS, histogram)
+        campaigns.putObject("aggs").set(BUCKETS, histogram)
         return QueryDsl.objectNode().apply {
             put("size", 0)
-            set<JsonNode>("query", ExecutionQueryBuilder.build(preparedQuery, scope))
-            putObject("aggs").set<JsonNode>(CAMPAIGNS, campaigns)
+            set("query", ExecutionQueryBuilder.build(preparedQuery, scope))
+            putObject("aggs").set(CAMPAIGNS, campaigns)
         }
     }
 
@@ -86,7 +86,7 @@ internal class EventAggregationExecutor(
         val metric = bucket.path(METRIC)
         return when {
             metric.has(VARIANCE) -> sampleStandardDeviation(metric)
-            metric.has(PERCENTILES) -> metric.path(PERCENTILES).elements().asSequence().firstOrNull().toBigDecimalOrNull()
+            metric.has(PERCENTILES) -> metric.path(PERCENTILES).values().asSequence().firstOrNull().toBigDecimalOrNull()
             else -> metric.path("value").toBigDecimalOrNull()
         }
     }

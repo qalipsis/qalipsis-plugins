@@ -39,7 +39,7 @@ import io.qalipsis.plugins.redis.lettuce.configuration.RedisConnectionType.SINGL
 import io.qalipsis.plugins.redis.lettuce.configuration.findRedisLettuceDefaults
 import java.time.Duration
 import java.time.temporal.ChronoUnit
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Specification for an [io.qalipsis.api.steps.datasource.IterativeDatasourceStep] to poll data from a Redis database.

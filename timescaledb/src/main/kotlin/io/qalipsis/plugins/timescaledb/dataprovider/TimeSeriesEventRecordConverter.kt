@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.timescaledb.dataprovider
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.report.TimeSeriesEvent
 import io.qalipsis.api.report.TimeSeriesRecord
 import io.r2dbc.spi.Row

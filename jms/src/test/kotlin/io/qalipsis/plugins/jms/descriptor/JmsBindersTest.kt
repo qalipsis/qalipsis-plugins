@@ -30,7 +30,7 @@ import assertk.assertions.isSameAs
 import assertk.assertions.prop
 import assertk.assertions.startsWith
 import com.amazon.sqs.javamessaging.SQSConnectionFactory
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

@@ -23,9 +23,11 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_OUT
 plugins {
     java
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     id("qalipsis-publication")
+    id("qalipsis-native-test")
     id("com.github.jk1.dependency-license-report")
 }
 
@@ -33,7 +35,7 @@ apply(plugin = "io.qalipsis.build")
 
 group = "io.qalipsis.plugin"
 
-val testNumCpuCore: String? by project
+val testNumCpuCore = project.findProperty("testNumCpuCore") as String?
 
 // ---- QALIPSIS Build Plugin ----
 
@@ -45,30 +47,38 @@ configure<io.qalipsis.gradle.build.QalipsisBuildExtension> {
 
 // ---- allOpen ----
 
+/**
+ * Annotations of the classes opened by the plugin all-open, to make the AOP of Micronaut possible.
+ */
+val openAnnotations = listOf(
+    "io.micronaut.aop.Around",
+    "jakarta.inject.Singleton",
+    "io.qalipsis.api.annotations.StepConverter",
+    "io.qalipsis.api.annotations.StepDecorator",
+    "io.qalipsis.api.annotations.PluginComponent",
+    "io.qalipsis.api.annotations.Spec",
+    "io.micronaut.validation.Validated"
+)
+
 allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.qalipsis.api.annotations.Spec",
-        "io.micronaut.validation.Validated"
-    )
+    annotations(openAnnotations)
 }
 
-// ---- kapt ----
+// ---- KSP ----
 
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
+// As with KAPT, the processors of the main sources also process the tests and test fixtures.
+configurations.matching { it.name == "kspTest" || it.name == "kspTestFixtures" }.configureEach {
+    extendsFrom(configurations["ksp"])
 }
 
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
+ksp {
+    // Micronaut does not see the classes opened by the plugin all-open, unless it knows their annotations.
+    arg("kotlin.allopen.annotations", openAnnotations.joinToString("|"))
+}
 
 // ---- Repositories ----
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 repositories {
     mavenLocal()
     if (pluginPlatformVersion.endsWith("-SNAPSHOT")) {
@@ -87,7 +97,7 @@ repositories {
 
 kotlin {
     javaToolchains {
-        jvmToolchain(11)
+        jvmToolchain(25)
     }
 }
 
@@ -96,15 +106,19 @@ java {
     withSourcesJar()
 }
 
+// Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
+dependencies {
+    "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+
 // ---- Compile ----
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions {
+    compilerOptions {
         javaParameters = true
-        freeCompilerArgs += listOf(
-            "-Xuse-experimental=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-Xuse-experimental=kotlinx.coroutines.ObsoleteCoroutinesApi",
-            "-Xallow-result-return-type",
+        freeCompilerArgs.addAll(
+            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "-opt-in=kotlinx.coroutines.ObsoleteCoroutinesApi",
             "-Xemit-jvm-type-annotations"
         )
     }
@@ -118,6 +132,9 @@ val test = tasks.named<Test>("test") {
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {
+    // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
     this.group = "verification"
     ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
     include("**/*IntegrationTest*", "**/*IntegrationTest$*", "**/*IntegrationTest.**")
@@ -125,6 +142,9 @@ val integrationTest = tasks.register<Test>("integrationTest") {
 }
 
 val scenariosTest = tasks.register<Test>("scenariosTest") {
+    // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
     this.group = "verification"
     ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
     include("**/*Scenario*IntegrationTest.*")
@@ -142,6 +162,10 @@ if (!project.file("src/main/kotlin").isDirectory) {
 }
 
 tasks.withType<Test> {
+    // The test tasks filter the test classes by name: a module may have none of a kind.
+    failOnNoDiscoveredTests = false
+    // MockK copies the fields of the JDK instances it spies (futures, collections), which the JDK encapsulates.
+    jvmArgs("--add-opens=java.base/java.util=ALL-UNNAMED", "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED")
     if (!testNumCpuCore.isNullOrBlank()) {
         project.logger.lifecycle("Running tests of ${project.name} with $testNumCpuCore cores")
         jvmArgs("-XX:ActiveProcessorCount=$testNumCpuCore")

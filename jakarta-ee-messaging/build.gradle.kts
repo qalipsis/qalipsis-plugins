@@ -23,14 +23,14 @@ plugins {
 
 description = "QALIPSIS plugin for Jakarta"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 // Clients of the brokers supported by the declarative scenarios: optional, the users add the one they need.
-val activeMqJakartaClientVersion: String by project
-val artemisClientVersion: String by project
-val ibmMqClientVersion: String by project
-val qpidJmsJakartaClientVersion: String by project
-val amazonSqsMessagingJakartaVersion: String by project
+val activeMqJakartaClientVersion = project.property("activeMqJakartaClientVersion") as String
+val artemisClientVersion = project.property("artemisClientVersion") as String
+val ibmMqClientVersion = project.property("ibmMqClientVersion") as String
+val qpidJmsJakartaClientVersion = project.property("qpidJmsJakartaClientVersion") as String
+val amazonSqsMessagingJakartaVersion = project.property("amazonSqsMessagingJakartaVersion") as String
 val brokerClients = listOf(
     "org.apache.activemq:activemq-client-jakarta:$activeMqJakartaClientVersion",
     "org.apache.activemq:artemis-jakarta-client:$artemisClientVersion",
@@ -44,8 +44,8 @@ dependencies {
     compileOnly("io.micronaut:micronaut-runtime")
     testCompileOnly("org.junit.jupiter:junit-jupiter:5.6.0")
 
-    implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.core:jackson-databind")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     api("jakarta.jms:jakarta.jms-api:3.1.0")
     api("io.qalipsis:qalipsis-api-common")
@@ -53,10 +53,11 @@ dependencies {
     api("io.qalipsis:qalipsis-api-scenario-descriptor")
     brokerClients.forEach { compileOnly(it) }
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
@@ -71,14 +72,14 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testRuntimeOnly("io.qalipsis:qalipsis-runtime")
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

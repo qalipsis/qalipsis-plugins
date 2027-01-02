@@ -22,7 +22,7 @@ package io.qalipsis.plugins.jms.bundle
 import assertk.assertThat
 import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.runtime.test.QalipsisTestRunner
 import jakarta.jms.BytesMessage
 import jakarta.jms.ConnectionFactory
@@ -206,7 +206,7 @@ internal class JmsBundleDeclarativeScenarioIntegrationTest {
 
         private const val RECEPTION_TIMEOUT = 10_000L
 
-        private val JSON = ObjectMapper()
+        private val JSON = JsonMapper()
 
         private fun activeMqUrl() = "tcp://${activeMq.host}:${activeMq.getMappedPort(OPENWIRE_PORT)}"
 

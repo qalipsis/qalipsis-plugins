@@ -20,12 +20,10 @@ package io.qalipsis.plugins.netty.http.response
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect
 import com.fasterxml.jackson.annotation.PropertyAccessor
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.module.kotlin.KotlinModule
+import tools.jackson.module.kotlin.jsonMapper
 import io.qalipsis.api.annotations.PluginComponent
 import kotlin.reflect.KClass
 
@@ -39,15 +37,12 @@ internal class JsonHttpBodyDeserializer : HttpBodyDeserializer {
 
     private val mapper = jsonMapper {
         addModule(KotlinModule.Builder().build())
-        addModule(Jdk8Module())
-        addModule(JavaTimeModule())
-        addModule(BeanIntrospectionModule())
 
         enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-        disable(DeserializationFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
+        disable(DateTimeFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
         disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
         disable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES)
-        visibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.ANY)
+        changeDefaultVisibility { it.withVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.ANY) }
     }
 
     private val mediaTypes: Collection<MediaType> = listOf(

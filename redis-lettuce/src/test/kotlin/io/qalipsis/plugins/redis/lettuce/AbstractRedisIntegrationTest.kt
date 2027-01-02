@@ -53,7 +53,7 @@ internal abstract class AbstractRedisIntegrationTest(
         redisURI =
             RedisURI.create("${RedisURI.URI_SCHEME_REDIS}://${container.host}:${container.getMappedPort(REDIS_PORT)}")
         if (hasPassword) {
-            redisURI.password = REDIS_PASS.toCharArray()
+            redisURI.setAuthentication(REDIS_PASS.toCharArray())
         }
         client = RedisClient.create()
         connection = client.connect(RedisCodec.of(ByteArrayCodec.INSTANCE, ByteArrayCodec.INSTANCE), redisURI)

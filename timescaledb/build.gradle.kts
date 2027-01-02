@@ -25,10 +25,11 @@ description = "QALIPSIS plugin for TimescaleDB"
 val r2dbcPostgresqlVersion = "1.1.1.RELEASE"
 val r2dbcPoolVersion = "1.0.2.RELEASE"
 val commonsTextVersion = "1.15.0"
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    implementation("tools.jackson.core:jackson-databind")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.micronaut:micronaut-runtime")
 
@@ -43,27 +44,19 @@ dependencies {
     implementation("org.postgresql:postgresql")
     implementation("io.r2dbc:r2dbc-spi")
     implementation("org.apache.commons:commons-text:${commonsTextVersion}")
-    implementation(
-        group = "io.netty",
-        name = "netty-transport-native-epoll",
-        classifier = "linux-x86_64"
-    )
-    implementation(
-        group = "io.netty",
-        name = "netty-transport-native-kqueue",
-        classifier = "osx-x86_64"
-    )
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
 
     testImplementation("org.jetbrains.kotlin:kotlin-reflect")
     testImplementation("io.qalipsis:qalipsis-test")
     testImplementation("io.micronaut.test:micronaut-test-junit5")
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
@@ -74,8 +67,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

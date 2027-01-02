@@ -18,10 +18,10 @@
 
 package io.qalipsis.plugins.elasticsearch.poll
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.KTestable
 import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.events.EventsLogger
@@ -296,7 +296,7 @@ internal class ElasticsearchIterativeReader(
                 log.trace { "Received documents from request $request with source ${elasticsearchPollStatement.query}: ${resultsNode.joinToString { it.toPrettyString() }}" }
                 documentsCounter?.increment(resultsNode.size().toDouble())
                 eventsLogger?.info("${eventPrefix}.success.records", resultsNode.size(), tags = eventTags!!)
-                val results = resultsNode.map { it as ObjectNode }
+                val results = resultsNode.values().map { it as ObjectNode }
                 resultsChannel!!.trySend(results).getOrThrow()
 
                 elasticsearchPollStatement.tieBreaker = results.last().get(SORT_FIELD) as ArrayNode

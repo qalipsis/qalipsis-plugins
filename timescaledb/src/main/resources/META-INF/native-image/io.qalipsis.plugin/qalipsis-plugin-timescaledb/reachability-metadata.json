@@ -1,0 +1,57 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.BoundParameter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.DataType",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.PreparedQueries",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.RawBoundParameter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.SerializableBoundParameter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.timescaledb.dataprovider.SerializableBoundParameter$Type",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "application-timescaledb.yml"
+    },
+    {
+      "glob": "db/liquibase-meters-changelog.xml"
+    },
+    {
+      "glob": "db/liquibase-events-changelog.xml"
+    },
+    {
+      "glob": "db/changelog/meters/**"
+    },
+    {
+      "glob": "db/changelog/events/**"
+    }
+  ]
+}

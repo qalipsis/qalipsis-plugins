@@ -18,12 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.save
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import io.aerisconsulting.catadioptre.KTestable
-import io.micronaut.jackson.modules.BeanIntrospectionModule
 import io.qalipsis.api.Executors
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.context.StepContext
@@ -70,12 +67,5 @@ internal class ElasticsearchSaveStepSpecificationConverter(
     }
 
     @KTestable
-    private fun buildMapper(): JsonMapper {
-        val mapper = JsonMapper()
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(Jdk8Module())
-        return mapper
-    }
+    private fun buildMapper(): JsonMapper = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
 }

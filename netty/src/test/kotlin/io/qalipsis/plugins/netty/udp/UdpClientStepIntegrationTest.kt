@@ -162,7 +162,7 @@ internal class UdpClientStepIntegrationTest {
         coVerifyOrder {
             eventsLogger.debug(eq("netty.udp.sending-bytes"), eq(14), any(), any<Map<String, String>>())
             eventsLogger.debug(eq("netty.udp.sent-bytes"), any<Array<Any>>(), any(), any<Map<String, String>>())
-            eventsLogger.warn(eq("netty.udp.sending.failed"), any<Duration>(), any(), any<Map<String, String>>())
+            eventsLogger.warn(eq("netty.udp.sending.failed"), any<Array<*>>(), any(), any<Map<String, String>>())
         }
 
         confirmVerified(eventsLogger)

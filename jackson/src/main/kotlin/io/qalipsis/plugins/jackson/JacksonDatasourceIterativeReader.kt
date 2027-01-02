@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.jackson
 
-import com.fasterxml.jackson.databind.ObjectReader
+import tools.jackson.databind.ObjectReader
 import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.steps.datasource.DatasourceIterativeReader
 import java.io.InputStreamReader

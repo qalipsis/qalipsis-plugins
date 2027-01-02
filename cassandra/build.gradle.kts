@@ -23,9 +23,8 @@ plugins {
 
 description = "QALIPSIS plugin for Apache Cassandra"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 val cassandraDriverVersion = "4.19.2"
-val cassandraAllDriverVersion = "4.0.2"
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
@@ -34,15 +33,14 @@ dependencies {
     api("org.apache.cassandra:java-driver-core:$cassandraDriverVersion")
     api("org.apache.cassandra:java-driver-query-builder:$cassandraDriverVersion")
     api("org.apache.cassandra:java-driver-mapper-runtime:$cassandraDriverVersion")
-    api("org.apache.cassandra:cassandra-all:$cassandraAllDriverVersion")
-    implementation(group = "io.netty", name = "netty-transport-native-epoll", classifier = "linux-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-x86_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
     api("io.qalipsis:qalipsis-api-scenario-descriptor")
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.qalipsis:qalipsis-api-processors")
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
     testFixturesImplementation("io.qalipsis:qalipsis-test")
@@ -55,12 +53,12 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

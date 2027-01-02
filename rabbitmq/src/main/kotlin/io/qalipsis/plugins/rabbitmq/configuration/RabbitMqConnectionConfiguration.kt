@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.rabbitmq.configuration
 
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Connection configuration for a RabbitMQ broker.

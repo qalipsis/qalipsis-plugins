@@ -24,10 +24,10 @@ import assertk.assertions.containsExactly
 import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.rabbitmq.client.Channel
 import com.rabbitmq.client.Connection
 import com.rabbitmq.client.ConnectionFactory
+import com.rabbitmq.client.GetResponse
 import com.rabbitmq.client.MessageProperties
 import io.qalipsis.plugins.rabbitmq.Constants.DOCKER_IMAGE
 import io.qalipsis.runtime.test.QalipsisTestRunner
@@ -39,6 +39,8 @@ import org.testcontainers.containers.RabbitMQContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
+import tools.jackson.databind.ObjectMapper
+import java.time.Duration
 import kotlin.math.pow
 
 /**
@@ -114,7 +116,7 @@ internal class RabbitMqDeclarativeScenarioIntegrationTest {
         bind("dest-2", "key-2")
 
         assertThat(run("yaml-producer-rabbitmq")).isEqualTo(0)
-        assertThat(consume("dest-2").map { it.body.decodeToString() }).containsExactly("text-2")
+        assertThat(consume("dest-2", 1).map { it.body.decodeToString() }).containsExactly("text-2")
     }
 
     @Test
@@ -123,7 +125,7 @@ internal class RabbitMqDeclarativeScenarioIntegrationTest {
         bind("dest-each", "key-each")
 
         assertThat(run("yaml-producer-rabbitmq-for-each")).isEqualTo(0)
-        val messages = consume("dest-each")
+        val messages = consume("dest-each", 3)
         assertThat(messages.map { it.body.decodeToString() }).containsOnly("text-1", "text-2", "text-3")
         assertThat(messages.map { it.props.contentType }.distinct()).containsExactly("text/plain")
         assertThat(messages.map { it.props.headers.keys }.distinct()).containsExactly(setOf("minion"))
@@ -160,13 +162,28 @@ internal class RabbitMqDeclarativeScenarioIntegrationTest {
     /**
      * Consumes all the messages available in the [queue].
      */
-    private fun consume(queue: String) = generateSequence { channel.basicGet(queue, true) }.toList()
+    /**
+     * Reads the messages of [queue] until [expectedCount] are received, the last ones possibly still being routed
+     * when the scenario completes.
+     */
+    private fun consume(queue: String, expectedCount: Int): List<GetResponse> {
+        val messages = mutableListOf<GetResponse>()
+        val deadline = System.nanoTime() + CONSUMPTION_TIMEOUT.toNanos()
+        while (messages.size < expectedCount && System.nanoTime() < deadline) {
+            channel.basicGet(queue, true)?.let(messages::add) ?: Thread.sleep(CONSUMPTION_POLL_PERIOD_MS)
+        }
+        return messages + generateSequence { channel.basicGet(queue, true) }
+    }
 
     private fun run(scenario: String, vararg configuration: String) = QalipsisTestRunner.withScenarios(scenario)
         .withConfiguration("rabbitmq.host=${container.host}", "rabbitmq.port=${container.amqpPort}", *configuration)
         .execute()
 
     companion object {
+
+        private val CONSUMPTION_TIMEOUT = Duration.ofSeconds(10)
+
+        private const val CONSUMPTION_POLL_PERIOD_MS = 50L
 
         private const val USER = "the-user"
 

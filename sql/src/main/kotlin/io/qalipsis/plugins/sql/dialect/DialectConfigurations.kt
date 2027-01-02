@@ -27,7 +27,6 @@ import io.r2dbc.spi.ConnectionFactoryOptions
 import io.r2dbc.spi.Option
 import io.r2dbc.spi.R2dbcNonTransientResourceException
 import io.r2dbc.spi.ValidationDepth
-import org.apache.calcite.avatica.util.Quoting
 import reactor.core.publisher.Mono
 
 /**

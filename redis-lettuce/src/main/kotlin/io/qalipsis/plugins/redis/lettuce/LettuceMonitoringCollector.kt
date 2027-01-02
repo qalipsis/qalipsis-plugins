@@ -50,7 +50,7 @@ internal class LettuceMonitoringCollector(
         meters.sentBytes += sentBytes
         eventsLogger?.info(
             "${eventPrefix}.sent.bytes",
-            arrayOf(timeToSent, sentBytes),
+            arrayOf<Any?>(timeToSent, sentBytes),
             tags = stepContext.toEventTags()
         )
         sentBytesMeter?.increment(sentBytes.toDouble())

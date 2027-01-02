@@ -28,8 +28,8 @@ import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.setProperty
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
@@ -554,7 +554,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
                 any()
             )
 
-            queryNode.set<ArrayNode>(eq("search_after"), refEq(searchBreaker1))
+            queryNode.set(eq("search_after"), refEq(searchBreaker1))
             queryClient.execute(
                 refEq(restClient), eq(listOf("index-1", "index-2")), eq("the-second-query"),
                 eq(mapOf("param-1" to "value-1")),
@@ -564,7 +564,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
             )
 
             queryNode.remove("search_after")
-            queryNode.set<ArrayNode>(eq("search_after"), refEq(searchBreaker2))
+            queryNode.set(eq("search_after"), refEq(searchBreaker2))
             queryClient.execute(
                 refEq(restClient), eq(listOf("index-1", "index-2")), eq("the-third-query"),
                 eq(mapOf("param-1" to "value-1")),
@@ -641,7 +641,7 @@ internal class ElasticsearchDocumentsQueryStepTest {
                 any()
             )
 
-            queryNode.set<ArrayNode>(eq("search_after"), refEq(searchBreaker))
+            queryNode.set(eq("search_after"), refEq(searchBreaker))
             queryClient.execute(
                 refEq(restClient), eq(listOf("index-1", "index-2")), eq("the-second-query"),
                 eq(mapOf("param-1" to "value-1")),

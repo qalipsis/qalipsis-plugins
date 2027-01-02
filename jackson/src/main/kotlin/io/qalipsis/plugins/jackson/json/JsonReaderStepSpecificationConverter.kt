@@ -18,11 +18,8 @@
 
 package io.qalipsis.plugins.jackson.json
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.exceptions.InvalidSpecificationException
 import io.qalipsis.api.steps.Step
@@ -76,16 +73,10 @@ internal class JsonReaderStepSpecificationConverter : StepSpecificationConverter
         )
     }
 
-    private fun <O : Any> createMapper(spec: JsonReaderStepSpecification<O>): JsonMapper {
-        val mapper = JsonMapper()
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(Jdk8Module())
-
-        spec.mapperConfiguration(mapper)
-
-        return mapper
-    }
+    private fun <O : Any> createMapper(spec: JsonReaderStepSpecification<O>): JsonMapper =
+        JsonMapper.builder()
+            .addModule(KotlinModule.Builder().build())
+            .also(spec.mapperConfiguration)
+            .build()
 
 }

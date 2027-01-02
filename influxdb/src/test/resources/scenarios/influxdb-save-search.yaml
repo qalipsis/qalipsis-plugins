@@ -51,3 +51,4 @@ load:
       && size(input.results) == config('influxdb.expectedMoves')
       && input.results[0].values['user'] == input.input.input.input.user
       && input.results[0].values['_value'] == 1
+  - logErrors:

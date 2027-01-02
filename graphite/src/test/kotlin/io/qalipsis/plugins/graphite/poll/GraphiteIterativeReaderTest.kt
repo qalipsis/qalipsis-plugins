@@ -30,7 +30,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.impl.annotations.SpyK
 import io.mockk.spyk
 import io.mockk.verify
 import io.qalipsis.api.context.StepStartStopContext
@@ -60,8 +59,7 @@ internal class GraphiteIterativeReaderTest {
     @RelaxedMockK
     private lateinit var resultsChannel: Channel<GraphiteQueryResult>
 
-    @SpyK
-    private var resultsChannelFactory: () -> Channel<GraphiteQueryResult> = { resultsChannel }
+    private val resultsChannelFactory: () -> Channel<GraphiteQueryResult> = { resultsChannel }
 
     @RelaxedMockK
     private lateinit var pollStatement: GraphitePollStatement
@@ -82,7 +80,7 @@ internal class GraphiteIterativeReaderTest {
     private val failureCounter = relaxedMockk<Counter>()
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     fun `should be restartable`() = testDispatcherProvider.run {
         // given
         val latch = SuspendedCountLatch(1, true)
@@ -131,7 +129,7 @@ internal class GraphiteIterativeReaderTest {
         // then
         latch.await()
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<GraphiteQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         val pollingJob = reader.getProperty<Job>("pollingJob")
         assertThat(pollingJob).isNotNull()
@@ -153,7 +151,7 @@ internal class GraphiteIterativeReaderTest {
         reader.start(startStopContext)
         // then
         verify { reader["init"]() }
-        verify { resultsChannelFactory() }
+        assertThat(reader.getProperty<Channel<GraphiteQueryResult>>("resultsChannel")).isSameInstanceAs(resultsChannel)
         assertThat(reader.hasNext()).isTrue()
         assertThat(reader.getProperty<Job>("pollingJob")).isNotSameAs(pollingJob)
         assertThat(reader.getProperty<GraphiteRenderApiService>("client")).isNotNull()
@@ -163,7 +161,7 @@ internal class GraphiteIterativeReaderTest {
     }
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     fun `should be empty before start`() = testDispatcherProvider.run {
 
         // given

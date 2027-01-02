@@ -20,7 +20,6 @@ package io.qalipsis.plugins.sql.dialect
 
 import io.qalipsis.plugins.sql.SqlConnection
 import io.r2dbc.pool.ConnectionPool
-import org.apache.calcite.avatica.util.Quoting
 
 /**
  * Definition of database dialect to support different configurations for different vendors.
@@ -51,11 +50,5 @@ internal interface Dialect {
      * Adds the quote characters of the dialect around [tableOrColumnName].
      * Handles bracket quoting (SQL Server) by using `[name]` instead of `[name[`.
      */
-    fun quote(tableOrColumnName: String): String {
-        return if (quotingConfig == Quoting.BRACKET) {
-            "[$tableOrColumnName]"
-        } else {
-            "${quotingConfig.string}$tableOrColumnName${quotingConfig.string}"
-        }
-    }
+    fun quote(tableOrColumnName: String): String = quotingConfig.quote(tableOrColumnName)
 }

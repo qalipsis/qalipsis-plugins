@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
 import io.micronaut.core.annotation.Nullable
@@ -106,13 +106,13 @@ internal class ElasticsearchTimeSeriesDataProvider(
         )
         val request = QueryDsl.objectNode().apply {
             put("size", client.maxRecords)
-            set<JsonNode>("query", QueryDsl.bool(filter = filters))
+            set("query", QueryDsl.bool(filter = filters))
             putArray("sort")
                 .add(QueryDsl.sort(DocumentFields.NAME, ASCENDING, KEYWORD_TYPE))
                 .add(QueryDsl.sort(DocumentFields.TIMESTAMP, ASCENDING, DATE_TYPE))
         }
         return withContext(ioDispatcher) {
-            client.search(request).path("hits").path("hits")
+            client.search(request).path("hits").path("hits").values()
                 .map { TimeSeriesMeterRecordConverter.convert(it.path("_source")) }
         }
     }

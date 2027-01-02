@@ -18,8 +18,8 @@
 
 package io.qalipsis.plugins.timescaledb.meter
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.r2dbc.pool.ConnectionPool
 import io.r2dbc.spi.Connection

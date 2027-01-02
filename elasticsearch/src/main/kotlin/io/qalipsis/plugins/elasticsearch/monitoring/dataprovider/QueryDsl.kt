@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 import java.time.Instant
 
@@ -106,7 +106,7 @@ internal object QueryDsl {
      * Returns the keys of the buckets of the aggregation [name] in the [response].
      */
     fun bucketKeys(response: JsonNode, name: String): List<String> =
-        response.path("aggregations").path(name).path("buckets").map { it.path("key").asText() }
+        response.path("aggregations").path(name).path("buckets").values().map { it.path("key").asString() }
 
     /**
      * Converts a JSON value into a [BigDecimal], returns null when it is not a finite number.
@@ -114,7 +114,7 @@ internal object QueryDsl {
     fun JsonNode?.toBigDecimalOrNull(): BigDecimal? = when {
         this == null || isNull || isMissingNode -> null
         isNumber -> if (isFloatingPointNumber && !doubleValue().isFinite()) null else decimalValue()
-        isTextual -> asText().toBigDecimalOrNull()
+        isTextual -> asString().toBigDecimalOrNull()
         else -> null
     }
 

@@ -19,9 +19,8 @@
 package io.qalipsis.plugins.graphite.monitoring.provider
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import io.qalipsis.api.query.QueryAggregationOperator
 
 /**
@@ -88,7 +87,6 @@ internal data class GraphitePreparedQuery(
         const val TIMEFRAME_PLACEHOLDER = "%timeframe%"
 
         private val objectMapper = jacksonObjectMapper()
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
         fun deserialize(serialized: String): GraphitePreparedQuery {
             val query = objectMapper.readValue<GraphitePreparedQuery>(serialized)

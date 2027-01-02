@@ -131,6 +131,25 @@ internal class RabbitMqProducerIntegrationTest {
         }
     }
 
+    @Test
+    @Timeout(50)
+    internal fun `should publish all the records of the queue before stopping`(): Unit = testDispatcherProvider.run {
+        // given
+        val connection = factory.newConnection()
+        val channel = connection.createChannel()
+        createExchangeAndQueue(channel, "dest-3", "key-3")
+        val producerClient = RabbitMqProducer(concurrency = 1, connectionFactory = factory)
+        producerClient.start()
+
+        // when
+        producerClient.execute(List(1000) { RabbitMqProducerRecord("dest-3", "key-3", null, "text-$it".toByteArray()) })
+        producerClient.stop()
+
+        // then
+        assertThat(channel.messageCount("dest-3")).isEqualTo(1000L)
+        connection.close(5000)
+    }
+
     companion object {
 
         @Container

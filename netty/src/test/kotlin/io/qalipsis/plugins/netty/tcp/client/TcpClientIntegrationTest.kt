@@ -46,7 +46,7 @@ import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.relaxedMockk
 import java.net.ConnectException
-import java.net.SocketException
+import java.io.IOException
 import java.nio.channels.ClosedChannelException
 import java.nio.charset.StandardCharsets
 import java.time.Duration
@@ -294,7 +294,7 @@ internal class TcpClientIntegrationTest {
                 monitoringCollector.recordConnecting()
                 monitoringCollector.recordConnected(more(Duration.ZERO))
                 monitoringCollector.recordSendingData(eq(3))
-                monitoringCollector.recordSentDataFailure(any<SocketException>())
+                monitoringCollector.recordSentDataFailure(any<IOException>())
             }
         }
 

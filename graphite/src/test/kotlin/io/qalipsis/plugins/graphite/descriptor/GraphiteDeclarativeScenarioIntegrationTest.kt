@@ -20,7 +20,7 @@ package io.qalipsis.plugins.graphite.descriptor
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import assertk.assertions.isNotEqualTo
 import io.qalipsis.plugins.graphite.Constants
 import io.qalipsis.plugins.graphite.client.GraphiteRecord
@@ -132,7 +132,7 @@ internal class GraphiteDeclarativeScenarioIntegrationTest {
             ).build(),
             HttpResponse.BodyHandlers.ofString()
         ).body()
-    ).map { series -> series["datapoints"].map { it[0].asDouble() } }
+    ).values().map { series -> series["datapoints"].values().map { it[0].asDouble() } }
 
     private fun indexedSeries(): String = HttpClient.newHttpClient().send(
         HttpRequest.newBuilder().GET()

@@ -19,7 +19,7 @@
 package io.qalipsis.plugins.jackson.csv
 
 import io.qalipsis.api.annotations.Spec
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotEmpty
 
 /**
  * Configuration to parse data from a CSV file.

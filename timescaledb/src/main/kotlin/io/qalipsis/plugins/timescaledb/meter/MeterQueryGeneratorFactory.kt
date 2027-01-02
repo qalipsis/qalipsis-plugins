@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.timescaledb.meter
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requirements
@@ -30,7 +30,7 @@ import io.qalipsis.plugins.timescaledb.utils.DbUtils
 import io.r2dbc.pool.ConnectionPool
 import jakarta.inject.Named
 import jakarta.inject.Singleton
-import javax.annotation.PreDestroy
+import jakarta.annotation.PreDestroy
 
 @Factory
 @Requirements(

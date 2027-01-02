@@ -24,7 +24,7 @@ import io.qalipsis.plugins.netty.configuration.ConnectionConfiguration
 import io.qalipsis.plugins.netty.configuration.TlsConfiguration
 import io.qalipsis.plugins.netty.tcp.spec.SocketClientPoolConfiguration
 import java.time.Duration
-import javax.validation.Valid
+import jakarta.validation.Valid
 
 /**
  *

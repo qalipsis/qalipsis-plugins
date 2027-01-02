@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.qalipsis.api.report.TimeSeriesEvent
 import io.qalipsis.api.report.TimeSeriesMeter
 import io.qalipsis.api.report.TimeSeriesRecord
@@ -48,11 +48,11 @@ private class RecordHeader(source: JsonNode) {
         }
     }
 
-    val name: String = source.path(DocumentFields.NAME).asText()
+    val name: String = source.path(DocumentFields.NAME).asString()
 
     val timestamp: Instant = Instant.ofEpochMilli(source.path(DocumentFields.TIMESTAMP).asLong())
 
-    private val allTags = source.path(DocumentFields.TAGS).fields().asSequence().associate { it.key to it.value.asText() }
+    private val allTags = source.path(DocumentFields.TAGS).properties().asSequence().associate { it.key to it.value.asString() }
 
     val campaign: String? = allTags[DocumentFields.CAMPAIGN_KEY]
 
@@ -61,7 +61,7 @@ private class RecordHeader(source: JsonNode) {
     val tags: Map<String, String>? = (allTags - DocumentFields.RESERVED_TAGS).takeIf { it.isNotEmpty() }
 }
 
-private fun JsonNode.textOrNull(field: String): String? = path(field).takeIf { it.isValueNode && !it.isNull }?.asText()
+private fun JsonNode.textOrNull(field: String): String? = path(field).takeIf { it.isValueNode && !it.isNull }?.asString()
 
 /**
  * Converter of the documents of events written by [io.qalipsis.api.events.EventJsonConverter].
@@ -76,7 +76,7 @@ internal object TimeSeriesEventRecordConverter : TimeSeriesRecordConverter {
         val header = RecordHeader(source)
         return TimeSeriesEvent(
             name = header.name,
-            level = source.path("level").asText(),
+            level = source.path("level").asString(),
             timestamp = header.timestamp,
             campaign = header.campaign,
             scenario = header.scenario,
@@ -117,7 +117,7 @@ internal object TimeSeriesMeterRecordConverter : TimeSeriesRecordConverter {
 
     override fun convert(source: JsonNode): TimeSeriesMeter {
         val header = RecordHeader(source)
-        val type = source.path(DocumentFields.METER_TYPE).asText()
+        val type = source.path(DocumentFields.METER_TYPE).asString()
         val metrics = readMetrics(source)
         val meter = TimeSeriesMeter(
             name = header.name,
@@ -154,7 +154,7 @@ internal object TimeSeriesMeterRecordConverter : TimeSeriesRecordConverter {
      * Flattens the array of single-entry objects `metrics` into a map.
      */
     private fun readMetrics(source: JsonNode): Map<String, BigDecimal> =
-        source.path(DocumentFields.METRICS).flatMap { it.fields().asSequence().toList() }
+        source.path(DocumentFields.METRICS).flatMap { it.properties().asSequence().toList() }
             .mapNotNull { (key, value) -> value.toBigDecimalOrNull()?.let { key to it } }
             .toMap()
 

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.qalipsis.api.query.Page
 import io.qalipsis.api.report.TimeSeriesRecord
 import kotlin.math.ceil
@@ -50,7 +50,7 @@ internal class DataRetrievalExecutor(
         val selectJob = async { client.search(buildSelectRequest(query)) }
 
         val totalElements = countJob.await()
-        val elements = selectJob.await().path("hits").path("hits").map { converter.convert(it.path("_source")) }
+        val elements = selectJob.await().path("hits").path("hits").values().map { converter.convert(it.path("_source")) }
         Page(
             page = page,
             totalPages = ceil(totalElements.toDouble() / size.coerceAtLeast(1)).toInt(),
@@ -62,7 +62,7 @@ internal class DataRetrievalExecutor(
     private fun buildSelectRequest(query: JsonNode) = QueryDsl.objectNode().apply {
         put("from", page * size)
         put("size", size)
-        set<JsonNode>("query", query)
+        set("query", query)
         putArray("sort").add(QueryDsl.sort(DocumentFields.TIMESTAMP, resolveOrder(), DATE_TYPE))
     }
 

@@ -22,11 +22,10 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonMappingException
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.DatabindException
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.plugins.jms.deserializer.JmsJsonDeserializer
 import java.time.Instant
 import javax.jms.Message
@@ -43,7 +42,7 @@ internal class JmsJsonDeserializerTest {
 
     companion object {
         private val mapper =
-            JsonMapper().registerModule(JavaTimeModule()).registerModule(KotlinModule.Builder().build())
+            JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     }
 
     @Test
@@ -70,7 +69,7 @@ internal class JmsJsonDeserializerTest {
         val userString = """{"id":1, "name":"bob", "createdAt":"$instantString", "email":"bob@mail.com"}"""
             .trimMargin()
 
-        assertThrows<JsonMappingException> {
+        assertThrows<DatabindException> {
             deserializer.deserialize(createMessage(userString))
         }
     }

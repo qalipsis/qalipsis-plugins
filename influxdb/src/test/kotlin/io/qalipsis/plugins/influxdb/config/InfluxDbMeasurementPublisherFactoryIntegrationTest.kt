@@ -29,82 +29,74 @@ import io.micronaut.test.support.TestPropertyProvider
 import io.qalipsis.api.meters.MeasurementPublisherFactory
 import io.qalipsis.plugins.influxdb.meters.InfluxdbMeasurementPublisher
 import jakarta.inject.Inject
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
+@MicronautTest(startApplication = false, environments = ["influxdb"])
+internal class InfluxDbMeasurementPublisherFactoryWithoutMetersIntegrationTest : TestPropertyProvider {
 
-internal class InfluxDbMeasurementPublisherFactoryIntegrationTest {
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["influxdb"])
-    inner class WithoutMeters : TestPropertyProvider {
-
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
-
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "false",
-                "meters.export.influxdb.enabled" to "true"
-            )
-        }
-
-        @Test
-        @Timeout(10)
-        internal fun `should not start without the influxdb measurement publisher factory`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxdbMeasurementPublisher::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "false",
+            "meters.export.influxdb.enabled" to "true"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["influxdb"])
-    inner class WithMetersButWithoutInfluxdb : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should not start without the influxdb measurement publisher factory`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxdbMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["influxdb"])
+internal class InfluxDbMeasurementPublisherFactoryWithMetersButWithoutInfluxdbIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.influxdb.enabled" to "false"
-            )
-        }
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
 
-        @Test
-        @Timeout(10)
-        internal fun `should not start without the influxdb exporting enabled`() {
-            assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
-            assertThat(applicationContext.getBeansOfType(InfluxdbMeasurementPublisher::class.java)).isEmpty()
-        }
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.influxdb.enabled" to "false"
+        )
     }
 
-    @Nested
-    @MicronautTest(startApplication = false, environments = ["influxdb"])
-    inner class WithInfluxdbMeterRegistry : TestPropertyProvider {
+    @Test
+    @Timeout(10)
+    internal fun `should not start without the influxdb exporting enabled`() {
+        assertThat(applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)).isEmpty()
+        assertThat(applicationContext.getBeansOfType(InfluxdbMeasurementPublisher::class.java)).isEmpty()
+    }
+}
 
-        @Inject
-        private lateinit var applicationContext: ApplicationContext
+@MicronautTest(startApplication = false, environments = ["influxdb"])
+internal class InfluxDbMeasurementPublisherFactoryWithInfluxdbMeterRegistryIntegrationTest : TestPropertyProvider {
 
-        override fun getProperties(): MutableMap<String, String> {
-            return mutableMapOf(
-                "meters.export.enabled" to "true",
-                "meters.export.influxdb.enabled" to "true"
-            )
+    @Inject
+    private lateinit var applicationContext: ApplicationContext
+
+    override fun getProperties(): MutableMap<String, String> {
+        return mutableMapOf(
+            "meters.export.enabled" to "true",
+            "meters.export.influxdb.enabled" to "true"
+        )
+    }
+
+    @Test
+    @Timeout(10)
+    internal fun `should start with influxdb measurement publisher factory`() {
+        val publisherFactories = applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)
+        assertThat(publisherFactories.size).isEqualTo(1)
+        assertThat(publisherFactories).any {
+            it.isInstanceOf(InfluxDbMeasurementPublisherFactory::class)
+                .prop(InfluxDbMeasurementPublisherFactory::getPublisher)
+                .isNotNull()
         }
 
-        @Test
-        @Timeout(10)
-        internal fun `should start with influxdb measurement publisher factory`() {
-            val publisherFactories = applicationContext.getBeansOfType(MeasurementPublisherFactory::class.java)
-            assertThat(publisherFactories.size).isEqualTo(1)
-            assertThat(publisherFactories).any {
-                it.isInstanceOf(InfluxDbMeasurementPublisherFactory::class)
-                    .prop(InfluxDbMeasurementPublisherFactory::getPublisher)
-                    .isNotNull()
-            }
-
-        }
     }
 }

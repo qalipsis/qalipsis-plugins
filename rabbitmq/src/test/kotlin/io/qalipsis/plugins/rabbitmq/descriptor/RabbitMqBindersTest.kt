@@ -27,7 +27,7 @@ import assertk.assertions.index
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.mockk.every
 import io.mockk.mockk
 import io.qalipsis.api.context.StepContext

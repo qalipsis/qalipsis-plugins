@@ -147,15 +147,14 @@ internal class MeterNameStatsRefresher(
                         .bind("$2", name)
                         .execute()
                 ).flatMap { result ->
+                    // Reactive streams do not support null values: the rows without key are filtered out afterwards.
                     result.map { row, _ ->
-                        val key = row.get("key", String::class.java) ?: return@map null
-                        val values = row.get("values", String::class.java)?.split(',').orEmpty()
-                        key to values
+                        row.get("key", String::class.java).orEmpty() to row.get("values", String::class.java)?.split(',').orEmpty()
                     }
-                }
+                }.filter { (key, _) -> key.isNotEmpty() }
             },
             Connection::close
-        ).collectList().awaitSingleOrNull()?.filterNotNull()?.toMap().orEmpty()
+        ).collectList().awaitSingleOrNull()?.toMap().orEmpty()
     }
 
     private companion object {

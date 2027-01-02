@@ -19,8 +19,8 @@
 package io.qalipsis.plugins.cassandra.poll
 
 import com.datastax.oss.driver.api.core.type.reflect.GenericType
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 
 /**
  * The boundary value to select the next batch of data.

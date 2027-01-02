@@ -54,8 +54,25 @@ COPY com.ibm.mq.jakarta.client-9.4.5.1.jar /app/libs/
 ```shell
 ./gradlew :qalipsis-image:buildImage       # Image for the platform of the local Docker engine
 ./gradlew :qalipsis-image:integrationTest  # Smoke tests of the image (step types, Netty HTTP, Jakarta messaging)
+./gradlew :qalipsis-image:scenariosTest    # Publication of the events, meters and reports by the plugins
 ./gradlew :qalipsis-image:checkLicense     # Licenses of all the libraries of the image
 ```
 
 The workflow `.github/workflows/image.yml` publishes the multi-architecture image (amd64, arm64) for each change of
 the branches `main` (version and `latest`) and `develop/*` (version and `snapshot`).
+
+## Native executable
+
+`./gradlew :qalipsis-image:nativeCompile` compiles the libraries of the image as a GraalVM native executable. It takes
+several minutes and up to 12 GB of memory: it is done by the workflow `.github/workflows/native-executable.yml`, on demand,
+when the label `native` is set on a pull request and for each release. The workflow then runs the declarative scenarios of
+each plugin with the executable:
+
+```shell
+./gradlew :qalipsis-plugin-kafka:nativeScenariosTest -PqalipsisNativeExecutable=<path of the executable>
+```
+
+A class only used by reflection (model read or written as JSON, class or resource loaded by name) has to be registered in
+the file `src/main/resources/META-INF/native-image/io.qalipsis.plugin/<module>/reachability-metadata.json` of its plugin, as well
+as the ones of the libraries without metadata of their own. `NativeMetadataTest` lists the introspected models of the
+plugins that are missing.

@@ -30,25 +30,25 @@ import io.qalipsis.plugins.mail.notification.MailNotificationPublisher.Companion
 import io.qalipsis.plugins.mail.notification.MailNotificationPublisher.Companion.CONTENT_TYPE
 import io.qalipsis.plugins.mail.notification.MailNotificationPublisher.Companion.TRANSPORT_PROTOCOL
 import io.qalipsis.plugins.mail.notification.MailNotificationPublisher.Companion.logger
+import jakarta.activation.DataHandler
+import jakarta.activation.FileDataSource
 import jakarta.inject.Singleton
+import jakarta.mail.Authenticator
+import jakarta.mail.Message
+import jakarta.mail.Multipart
+import jakarta.mail.PasswordAuthentication
+import jakarta.mail.Session
+import jakarta.mail.Transport
+import jakarta.mail.internet.InternetAddress
+import jakarta.mail.internet.MimeBodyPart
+import jakarta.mail.internet.MimeMessage
+import jakarta.mail.internet.MimeMultipart
 import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Properties
-import javax.activation.DataHandler
-import javax.activation.FileDataSource
-import javax.mail.Authenticator
-import javax.mail.Message
-import javax.mail.Multipart
-import javax.mail.PasswordAuthentication
-import javax.mail.Session
-import javax.mail.Transport
-import javax.mail.internet.InternetAddress
-import javax.mail.internet.MimeBodyPart
-import javax.mail.internet.MimeMessage
-import javax.mail.internet.MimeMultipart
 
 
 /**

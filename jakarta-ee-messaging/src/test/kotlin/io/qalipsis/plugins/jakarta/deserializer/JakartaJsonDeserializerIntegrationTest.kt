@@ -22,12 +22,11 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.exc.UnrecognizedPropertyException
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.plugins.jakarta.Constants
 import jakarta.jms.Message
 import java.time.Instant
@@ -113,7 +112,7 @@ internal class JakartaJsonDeserializerIntegrationTest {
 
 
     companion object {
-        private val mapper = JsonMapper().registerModule(JavaTimeModule()).registerModule(
+        private val mapper = JsonMapper.builder().addModule(
             KotlinModule.Builder()
                 .withReflectionCacheSize(512)
                 .configure(KotlinFeature.NullToEmptyCollection, false)
@@ -122,7 +121,7 @@ internal class JakartaJsonDeserializerIntegrationTest {
                 .configure(KotlinFeature.SingletonSupport, false)
                 .configure(KotlinFeature.StrictNullChecks, false)
                 .build()
-        )
+        ).build()
 
         @Container
         @JvmStatic

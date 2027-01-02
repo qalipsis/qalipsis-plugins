@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.netty.mqtt.spec
 
-import javax.validation.constraints.Max
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Connection configuration for a MQTT broker.

@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.query
 
-import com.fasterxml.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ArrayNode
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.plugins.elasticsearch.ElasticsearchDocument
 

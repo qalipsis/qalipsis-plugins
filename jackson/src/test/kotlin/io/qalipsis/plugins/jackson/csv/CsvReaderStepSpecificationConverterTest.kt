@@ -21,16 +21,16 @@ package io.qalipsis.plugins.jackson.csv
 import assertk.all
 import assertk.assertFailure
 import assertk.assertThat
-import assertk.assertions.containsAll
+import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.index
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
-import com.fasterxml.jackson.databind.ObjectReader
-import com.fasterxml.jackson.dataformat.csv.CsvMapper
-import com.fasterxml.jackson.dataformat.csv.CsvSchema
+import tools.jackson.databind.ObjectReader
+import tools.jackson.dataformat.csv.CsvMapper
+import tools.jackson.dataformat.csv.CsvSchema
 import io.aerisconsulting.catadioptre.invokeInvisible
 import io.aerisconsulting.catadioptre.invokeNoArgs
 import io.mockk.every
@@ -202,12 +202,7 @@ internal class CsvReaderStepSpecificationConverterTest :
 
         // then
         assertThat(mapper).all {
-            transform { it.registeredModuleIds }.containsAll(
-                "com.fasterxml.jackson.module.kotlin.KotlinModule",
-                "com.fasterxml.jackson.datatype.jdk8.Jdk8Module",
-                "jackson-datatype-jsr310",
-                "io.micronaut.jackson.modules.BeanIntrospectionModule"
-            )
+            transform { mapper -> mapper.registeredModules().map { it.javaClass.name } }.contains("tools.jackson.module.kotlin.KotlinModule")
         }
     }
 

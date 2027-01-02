@@ -37,7 +37,7 @@ import jakarta.jms.QueueConnection
 import jakarta.jms.Session
 import jakarta.jms.TopicConnection
 import java.time.Duration
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 import kotlin.reflect.KClass
 
 interface JakartaConsumerSpecification<O> : UnicastSpecification,

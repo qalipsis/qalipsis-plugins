@@ -22,8 +22,8 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.coJustRun
 import io.mockk.every
@@ -46,6 +46,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoField
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAccessor
 import java.util.concurrent.TimeUnit
@@ -139,9 +140,10 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
             )
         )
 
-        val instantNow = Instant.now().minusSeconds(12)
-        val zdtNow = ZonedDateTime.now(Clock.systemUTC().zone)
-        val ldtNow = LocalDateTime.now().plusDays(1)
+        // The dates have nanoseconds, like the clock of Linux.
+        val instantNow = Instant.now().minusSeconds(12).with(ChronoField.NANO_OF_SECOND, NANOSECONDS)
+        val zdtNow = ZonedDateTime.now(Clock.systemUTC().zone).withNano(NANOSECONDS.toInt())
+        val ldtNow = LocalDateTime.now().plusDays(1).withNano(NANOSECONDS.toInt())
         val values = createTestData(instantNow, zdtNow, ldtNow, dateFormatter)
 
         val logValues = listOf(*values.keys.toTypedArray())
@@ -160,9 +162,9 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
         // Verification of the overall values.
         val expectedIndex = "qalipsis-events-${DateTimeFormatter.ofPattern("uuuu-MM-dd").format(zdtNow)}"
         hits.forEach { hit ->
-            Assertions.assertEquals(expectedIndex, hit["_index"].asText())
+            Assertions.assertEquals(expectedIndex, hit["_index"].asString())
             (hit["fields"] as ObjectNode).apply {
-                Assertions.assertEquals("info", this.withArray("level")[0].asText())
+                Assertions.assertEquals("info", this.withArray("level")[0].asString())
                 Assertions.assertNotNull(this.withArray("@timestamp")[0].asLong())
             }
         }
@@ -171,8 +173,8 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
         assertDoesNotThrow("Item with tags should be found") {
             hits.first { item ->
                 kotlin.runCatching {
-                    (item["fields"] as ObjectNode).withArray("tags.key-1")[0].asText() == "value-1"
-                            && (item["fields"] as ObjectNode).withArray("tags.key-2")[0].asText() == "value-2"
+                    (item["fields"] as ObjectNode).withArray("tags.key-1")[0].asString() == "value-1"
+                            && (item["fields"] as ObjectNode).withArray("tags.key-2")[0].asString() == "value-2"
                 }.getOrDefault(false)
             }
         }
@@ -183,7 +185,7 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
             assertThat(hits.any { item ->
                 kotlin.runCatching {
                     (item["fields"] as ObjectNode).let { fields ->
-                        "my-event-$index" == fields.withArray("name")[0].asText() && searchCriteria(fields)
+                        "my-event-$index" == fields.withArray("name")[0].asString() && searchCriteria(fields)
                     }
                 }.getOrDefault(false)
             }, "Item of value $value and type ${value::class} was not found").isTrue()
@@ -272,17 +274,17 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
         formatter: DateTimeFormatter
     ): Map<Any, (json: ObjectNode) -> Boolean> {
         val values = mapOf<Any, ((json: ObjectNode) -> Boolean)>(
-            "my-message" to { json -> json.withArray("message")[0].asText() == "my-message" },
+            "my-message" to { json -> json.withArray("message")[0].asString() == "my-message" },
             true to { json -> json.withArray("boolean")[0].asBoolean() },
             123.65 to { json -> json.withArray("number")[0].asDouble() == 123.65 },
             Double.POSITIVE_INFINITY to { json ->
-                json.withArray("non-finite-decimal")[0].asText() == "Infinity"
+                json.withArray("non-finite-decimal")[0].asString() == "Infinity"
             },
             Double.NEGATIVE_INFINITY to { json ->
-                json.withArray("non-finite-decimal")[0].asText() == "-Infinity"
+                json.withArray("non-finite-decimal")[0].asString() == "-Infinity"
             },
             Double.NaN to { json ->
-                json.withArray("non-finite-decimal")[0].asText() == "NaN"
+                json.withArray("non-finite-decimal")[0].asString() == "NaN"
             },
             123.65.toFloat() to { json -> json.withArray("number")[0].asDouble() == 123.65 },
             123.65.toBigDecimal() to { json -> json.withArray("number")[0].asDouble() == 123.65 },
@@ -291,21 +293,21 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
             123.toLong() to { json -> json.withArray("number")[0].asInt() == 123 },
             instantNow to { json ->
                 formatter.parse(
-                    json.withArray("date")[0].asText()
+                    json.withArray("date")[0].asString()
                 ) { temporal: TemporalAccessor ->
                     Instant.from(temporal)
                 } == instantNow.truncatedTo(ChronoUnit.MILLIS)
             },
             zdtNow to { json ->
                 formatter.parse(
-                    json.withArray("date")[0].asText()
+                    json.withArray("date")[0].asString()
                 ) { temporal: TemporalAccessor ->
                     Instant.from(temporal)
                 } == zdtNow.toInstant().truncatedTo(ChronoUnit.MILLIS)
             },
             ldtNow to { json ->
                 formatter.parse(
-                    json.withArray("date")[0].asText()
+                    json.withArray("date")[0].asString()
                 ) { temporal: TemporalAccessor ->
                     Instant.from(temporal)
                 } == ldtNow.atZone(ZoneId.systemDefault()).toInstant().truncatedTo(ChronoUnit.MILLIS)
@@ -316,38 +318,38 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
                     (firstArg() as PrintWriter).write("this is the stack")
                 }
             } to { json ->
-                json.withArray("error")[0].asText() == "my-error" && json.withArray(
+                json.withArray("error")[0].asString() == "my-error" && json.withArray(
                     "stack-trace"
-                )[0].asText() == "this is the stack"
+                )[0].asString() == "this is the stack"
             },
             Duration.ofNanos(12_123_456_789) to { json ->
                 json.withArray("duration")[0].asDouble() == 12.123_456_789
             },
             EventGeoPoint(12.34, 34.76) to { json ->
-                json.withArray("point")[0].asText() == "12.34, 34.76"
+                json.withArray("point")[0].asString() == "12.34, 34.76"
             },
             EventRange(12.34, 34.76, includeUpper = false) to { json ->
                 val range = json.withArray("numeric-range")[0]
-                range.asText() == "[12.34 : 34.76)"
+                range.asString() == "[12.34 : 34.76)"
             },
             arrayOf(12.34, 8765, "here is the test", "here is the other test", Duration.ofMillis(123)) to { json ->
                 json.withArray("number")[0].asDouble() == 12.34
-                        && json.withArray("message")[0].asText() == "here is the test"
+                        && json.withArray("message")[0].asString() == "here is the test"
                         && json.withArray("duration")[0].asDouble() == 0.123
                         && json.withArray("values").let {
-                    it[0].asText() == "8765" && it[1].asText() == "here is the other test"
+                    it[0].asString() == "8765" && it[1].asString() == "here is the other test"
                 }
             },
             listOf(12.34, 8765, "here is the test", "here is the other test", Duration.ofMillis(123)) to { json ->
                 json.withArray("number")[0].asDouble() == 12.34
-                        && json.withArray("message")[0].asText() == "here is the test"
+                        && json.withArray("message")[0].asString() == "here is the test"
                         && json.withArray("duration")[0].asDouble() == 0.123
                         && json.withArray("values").let {
-                    it[0].asText() == "8765" && it[1].asText() == "here is the other test"
+                    it[0].asString() == "8765" && it[1].asString() == "here is the other test"
                 }
             },
             MyTestObject() to { json ->
-                json.withArray("value")[0].asText() == "{\"property1\":1243.65,\"property2\":\"here is the test\"}"
+                json.withArray("value")[0].asString() == "{\"property1\":1243.65,\"property2\":\"here is the test\"}"
             }
         )
         return values
@@ -361,4 +363,8 @@ internal abstract class AbstractElasticsearchEventsPublisherIntegrationTest {
     }
 
     data class MyTestObject(val property1: Double = 1243.65, val property2: String = "here is the test")
+
+    private companion object {
+        const val NANOSECONDS = 123_456_789L
+    }
 }

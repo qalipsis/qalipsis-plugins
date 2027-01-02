@@ -20,8 +20,8 @@ package io.qalipsis.plugins.elasticsearch.monitoring.dataprovider
 
 import assertk.Assert
 import assertk.assertions.isEqualTo
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 
 private val testMapper = ObjectMapper()
 

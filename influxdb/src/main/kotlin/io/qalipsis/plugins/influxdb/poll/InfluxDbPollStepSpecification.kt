@@ -36,7 +36,7 @@ import io.qalipsis.plugins.influxdb.InfluxdbScenarioSpecification
 import io.qalipsis.plugins.influxdb.InfluxdbStepSpecification
 import io.qalipsis.plugins.influxdb.configuration.findInfluxDbDefaults
 import java.time.Duration
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotNull
 
 
 @Spec

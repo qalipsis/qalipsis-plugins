@@ -20,15 +20,30 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("qalipsis-plugin")
+    // The processor of Micronaut 5 for KSP fails on the steps having arrays of primitives as type arguments
+    // (ClassCastException from PrimitiveElement to KotlinClassElement): the main sources remain processed with KAPT.
+    kotlin("kapt")
     `java-test-fixtures`
 }
 
 description = "QALIPSIS plugin for HTTP, TCP, UDP and MQTT using Netty"
 
+kapt {
+    correctErrorTypes = true
+    useBuildCache = false
+    // Catadioptre runs with KSP.
+    includeCompileClasspath = false
+}
+
 tasks.withType<KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn"
+    compilerOptions {
+        freeCompilerArgs.add("-opt-in=kotlin.RequiresOptIn")
     }
+}
+
+// Only the main sources are processed with KAPT, the tests and test fixtures with KSP.
+tasks.matching { it.name.matches(Regex("kapt(GenerateStubs)?Test(Fixtures)?Kotlin")) }.configureEach {
+    enabled = false
 }
 
 tasks.withType<Test> {
@@ -38,16 +53,17 @@ tasks.withType<Test> {
     // systemProperties("io.netty.leakDetectionLevel" to "paranoid")
 }
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
 
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-xml")
-    implementation(group = "io.netty", name = "netty-transport-native-epoll", classifier = "linux-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-x86_64")
-    implementation(group = "io.netty", name = "netty-transport-native-kqueue", classifier = "osx-aarch_64")
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.dataformat:jackson-dataformat-xml")
+    implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-aarch_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
+    implementation("io.netty:netty-transport-native-kqueue::osx-aarch_64")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("com.google.guava:guava")
 
@@ -68,25 +84,29 @@ dependencies {
     api("io.netty:netty-codec-mqtt")
 
     kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kapt("io.micronaut:micronaut-inject-java")
     kapt("io.qalipsis:qalipsis-api-processors")
     kapt("io.qalipsis:qalipsis-api-dsl")
     kapt("io.qalipsis:qalipsis-api-common")
-    kapt("io.aeris-consulting:catadioptre-annotations")
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
+    testFixturesImplementation("tools.jackson.core:jackson-databind")
+    testFixturesImplementation("tools.jackson.module:jackson-module-kotlin")
     testFixturesImplementation("io.qalipsis:qalipsis-test")
     testFixturesImplementation("io.netty:netty-handler")
     testFixturesImplementation("io.netty:netty-transport")
     testFixturesImplementation("io.netty:netty-handler-proxy")
     testFixturesImplementation("io.netty:netty-buffer")
-    testFixturesImplementation("io.netty:netty-example") {
+    // The examples of Netty are not managed by its BOM: keep the version aligned with the one of Netty.
+    testFixturesImplementation("io.netty:netty-example:4.2.22.Final") {
         exclude("io.netty", "netty-tcnative")
     }
     testFixturesImplementation("io.micronaut:micronaut-http-server-netty")
     testFixturesImplementation("io.micronaut.reactor:micronaut-reactor")
     testFixturesImplementation("io.aeris-consulting:catadioptre-kotlin")
-    kaptTestFixtures("io.micronaut:micronaut-inject-java")
+    kspTestFixtures(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTestFixtures("io.micronaut:micronaut-inject-kotlin")
 
     testImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testImplementation("io.qalipsis:qalipsis-test")
@@ -94,7 +114,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("org.apache.commons:commons-lang3")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
@@ -103,7 +123,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

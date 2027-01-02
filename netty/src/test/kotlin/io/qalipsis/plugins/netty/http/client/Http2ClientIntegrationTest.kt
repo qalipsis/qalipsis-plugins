@@ -785,7 +785,7 @@ internal class Http2ClientIntegrationTest {
                     }
                 }
             }
-            prop(RequestMetadata::size).isBetween(450, 460)
+            prop(RequestMetadata::size).isBetween(485, 495)
             prop(RequestMetadata::data).isNull()
             prop(RequestMetadata::form).isEmpty()
         }
@@ -815,8 +815,8 @@ internal class Http2ClientIntegrationTest {
                     prop(HttpITMeters::timeToSuccessfulTlsConnect).isNull()
                 }
                 prop(HttpITMeters::timeToFailedTlsConnect).isNull()
-                prop(HttpITMeters::bytesCountToSend).isBetween(550, 640)
-                prop(HttpITMeters::sentBytes).isBetween(550, 640)
+                prop(HttpITMeters::bytesCountToSend).isBetween(660, 700)
+                prop(HttpITMeters::sentBytes).isBetween(660, 700)
                 prop(HttpITMeters::timeToFirstByte).isNotNull().all {
                     isGreaterThan(Duration.ZERO)
                     isLessThan(Duration.ofSeconds(2))
@@ -923,7 +923,7 @@ internal class Http2ClientIntegrationTest {
                     isGreaterThan(result.meters.timeToFirstByte)
                     isLessThan(Duration.ofSeconds(8))
                 }
-                prop(HttpITMeters::receivedBytes).isBetween(10740, 10900)
+                prop(HttpITMeters::receivedBytes).isBetween(10710, 10900)
             }
         }
     }

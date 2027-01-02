@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.netty.descriptor
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.netty.handler.codec.http.HttpMethod
 import io.qalipsis.api.scenario.descriptor.BindingContext
 import io.qalipsis.api.scenario.descriptor.DescriptorNode

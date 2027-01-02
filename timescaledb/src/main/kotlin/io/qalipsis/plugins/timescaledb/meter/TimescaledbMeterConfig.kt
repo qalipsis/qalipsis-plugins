@@ -24,8 +24,8 @@ import io.micronaut.core.annotation.Introspected
 import io.micronaut.core.util.StringUtils
 import io.qalipsis.plugins.timescaledb.meter.TimescaledbMeterConfig.Companion.TIMESCALEDB_CONFIGURATION
 import io.r2dbc.postgresql.client.SSLMode
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  *

@@ -1,4 +1,4 @@
-# Declarative equivalents of the CSV reads of EndToEndCsvStepTest: the resource is read once and each minion receives
+# Declarative equivalents of the CSV reads of EndToEndCsvStepTest: the file is read once and each minion receives
 # one of its rows.
 qalipsis: 1
 scenario:
@@ -6,7 +6,7 @@ scenario:
   minionsCount: 3
 load:
   - jackson.csvToMap:
-      classpath: test.csv
+      file: src/test/resources/test.csv
       escapeChar: E
       quoteChar: '"'
       columnSeparator: ;
@@ -31,7 +31,7 @@ scenario:
   minionsCount: 3
 load:
   - jackson.csvToList:
-      classpath: test.csv
+      file: src/test/resources/test.csv
       escapeChar: E
       quoteChar: '"'
       columnSeparator: ;

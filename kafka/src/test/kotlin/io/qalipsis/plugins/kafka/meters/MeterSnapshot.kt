@@ -25,7 +25,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
 @JsonSubTypes(
     JsonSubTypes.Type(value = GaugeSnapshot::class, name = "gauge"),
     JsonSubTypes.Type(value = CounterSnapshot::class, name = "counter"),

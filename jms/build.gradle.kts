@@ -23,17 +23,17 @@ plugins {
 
 description = "QALIPSIS plugin for JMS"
 
-val pluginPlatformVersion: String by project
+val pluginPlatformVersion = project.property("pluginPlatformVersion") as String
 
 /*
  * Client libraries of the brokers supported by the connection providers of the declarative scenarios. They are optional:
  * the users add the one of their broker to the classpath of their scenarios.
  */
-val activeMqClientVersion: String by project
-val artemisClientVersion: String by project
-val qpidJmsClientVersion: String by project
-val amazonSqsMessagingVersion: String by project
-val ibmMqClientVersion: String by project
+val activeMqClientVersion = project.property("activeMqClientVersion") as String
+val artemisClientVersion = project.property("artemisClientVersion") as String
+val qpidJmsClientVersion = project.property("qpidJmsClientVersion") as String
+val amazonSqsMessagingVersion = project.property("amazonSqsMessagingVersion") as String
+val ibmMqClientVersion = project.property("ibmMqClientVersion") as String
 val jmsProviderLibraries = listOf(
     "org.apache.activemq:activemq-client:$activeMqClientVersion",
     "org.apache.activemq:artemis-jms-client:$artemisClientVersion",
@@ -46,22 +46,25 @@ dependencies {
     implementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     compileOnly("io.micronaut:micronaut-runtime")
 
-    implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.core:jackson-databind")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     api("javax.jms:javax.jms-api:2.0.1")
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
     api("io.qalipsis:qalipsis-api-scenario-descriptor")
-    jmsProviderLibraries.forEach {
-        compileOnly(it) { exclude(group = "org.apache.geronimo.specs") }
-        testImplementation(it) { exclude(group = "org.apache.geronimo.specs") }
+    // The versions are strict, because the platform manages more recent versions that only support Jakarta Messaging.
+    jmsProviderLibraries.forEach { library ->
+        val pinnedVersion = library.substringAfterLast(':')
+        compileOnly(library) { exclude(group = "org.apache.geronimo.specs"); version { strictly(pinnedVersion) } }
+        testImplementation(library) { exclude(group = "org.apache.geronimo.specs"); version { strictly(pinnedVersion) } }
     }
 
-    kapt(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kapt("io.qalipsis:qalipsis-api-processors")
-    kapt("io.qalipsis:qalipsis-api-dsl")
-    kapt("io.qalipsis:qalipsis-api-common")
+    ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.qalipsis:qalipsis-api-processors")
+    ksp("io.qalipsis:qalipsis-api-dsl")
+    ksp("io.qalipsis:qalipsis-api-common")
 
     testFixturesImplementation(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     testFixturesImplementation("io.qalipsis:qalipsis-api-common")
@@ -74,7 +77,7 @@ dependencies {
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-dsl"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-api-common"))
     testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
     testImplementation(testFixtures("io.qalipsis:qalipsis-scenario-descriptor"))
@@ -82,7 +85,7 @@ dependencies {
     testRuntimeOnly("io.qalipsis:qalipsis-head")
     testRuntimeOnly("io.qalipsis:qalipsis-factory")
 
-    kaptTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.qalipsis:qalipsis-api-processors")
+    kspTest(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest("io.qalipsis:qalipsis-api-processors")
 }

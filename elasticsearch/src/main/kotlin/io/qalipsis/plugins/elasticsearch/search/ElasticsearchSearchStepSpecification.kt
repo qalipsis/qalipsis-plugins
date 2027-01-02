@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.search
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.steps.ConfigurableStepSpecification
@@ -55,7 +55,7 @@ interface ElasticsearchSearchStepSpecification<I> : Deserializable<I, Map<String
     /**
      * Configures the JSON Mapper to deserialize the records.
      */
-    fun mapper(mapper: (JsonMapper) -> Unit)
+    fun mapper(mapper: (JsonMapper.Builder) -> Unit)
 
     /**
      * Builder for the options to add as query parameters. Defaults to no parameter.

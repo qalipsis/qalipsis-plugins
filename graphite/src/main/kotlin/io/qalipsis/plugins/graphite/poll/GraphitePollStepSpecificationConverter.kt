@@ -18,10 +18,9 @@
 
 package io.qalipsis.plugins.graphite.poll
 
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.qalipsis.api.Executors
@@ -67,11 +66,11 @@ internal class GraphitePollStepSpecificationConverter(
             clientFactory = {
                 GraphiteRenderApiService(
                     spec.connectionConfiguration.url,
-                    jacksonObjectMapper().registerModules(kotlinModule {
+                    JsonMapper.builder().addModule(kotlinModule {
                         configure(KotlinFeature.NullToEmptyCollection, true)
                         configure(KotlinFeature.NullToEmptyMap, true)
                         configure(KotlinFeature.NullIsSameAsDefault, true)
-                    }, JavaTimeModule()),
+                    }).build(),
                     HttpClient(CIO),
                     Base64.getUrlEncoder().encodeToString(auth.toByteArray())
                 )

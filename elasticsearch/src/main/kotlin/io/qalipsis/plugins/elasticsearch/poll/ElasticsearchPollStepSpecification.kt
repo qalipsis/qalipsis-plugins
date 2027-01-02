@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.elasticsearch.poll
 
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.databind.json.JsonMapper
 import io.qalipsis.api.annotations.Spec
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.api.steps.AbstractStepSpecification
@@ -35,8 +35,8 @@ import io.qalipsis.plugins.elasticsearch.ElasticsearchScenarioSpecification
 import io.qalipsis.plugins.elasticsearch.ElasticsearchStepSpecification
 import io.qalipsis.plugins.elasticsearch.configuration.findElasticsearchDefaults
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import kotlin.reflect.KClass
 import org.apache.http.HttpHost
 import org.elasticsearch.client.RestClient
@@ -66,7 +66,7 @@ interface ElasticsearchPollStepSpecification :
     /**
      * Configures the JSON Mapper to deserialize the records.
      */
-    fun mapper(mapper: (JsonMapper) -> Unit)
+    fun mapper(mapper: (JsonMapper.Builder) -> Unit)
 
     /**
      * Options to add as query parameters.
@@ -123,7 +123,7 @@ internal class ElasticsearchPollStepSpecificationImpl :
 
     internal var client: (() -> RestClient) = { RestClient.builder(HttpHost("localhost", 9200, "http")).build() }
 
-    internal var mapper: ((JsonMapper) -> Unit) = { }
+    internal var mapper: ((JsonMapper.Builder) -> Unit) = { }
 
     @field:NotEmpty
     internal val indices: MutableList<@NotBlank String> = mutableListOf("_all")
@@ -147,7 +147,7 @@ internal class ElasticsearchPollStepSpecificationImpl :
         this.client = client
     }
 
-    override fun mapper(mapper: (JsonMapper) -> Unit) {
+    override fun mapper(mapper: (JsonMapper.Builder) -> Unit) {
         this.mapper = mapper
     }
 

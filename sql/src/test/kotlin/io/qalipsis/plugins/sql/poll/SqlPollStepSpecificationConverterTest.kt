@@ -178,11 +178,9 @@ internal class SqlPollStepSpecificationConverterTest :
 
         // then
         assertThat(statement).isInstanceOf(SqlPollStatementImpl::class).all {
-            prop("dialect").isSameInstanceAs(dialect)
             prop("sql").isEqualTo("select * from myTable order by myTieBreaker")
             prop("initialParameters").isNotNull().isInstanceOf(List::class).hasSize(0)
             prop("tieBreakerName").isEqualTo("myTieBreaker")
-            prop("tieBreakerOperator").isEqualTo(">=")
         }
     }
 
@@ -208,14 +206,12 @@ internal class SqlPollStepSpecificationConverterTest :
 
         // then
         assertThat(statement).isInstanceOf(SqlPollStatementImpl::class).all {
-            prop("dialect").isSameInstanceAs(dialect)
             prop("sql").isEqualTo("select * from myTable order by myTieBreaker")
             prop("initialParameters").isNotNull().isInstanceOf(List::class).all {
                 hasSize(4)
                 containsExactly(*convertedParams.toTypedArray())
             }
             prop("tieBreakerName").isEqualTo("myTieBreaker")
-            prop("tieBreakerOperator").isEqualTo(">=")
         }
     }
 

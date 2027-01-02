@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.poll
 
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.databind.node.TextNode
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.StringNode
 
 internal class ElasticsearchPollStatementImpl(
         private var jsonBuilder: () -> ObjectNode
@@ -31,8 +31,8 @@ internal class ElasticsearchPollStatementImpl(
     init {
         val sortNode = json.get("sort")
         when (sortNode) {
-            is TextNode -> {
-                if (sortNode.textValue().isBlank()) {
+            is StringNode -> {
+                if (sortNode.stringValue().isBlank()) {
                     throw IllegalArgumentException("The provided query has no sort clause")
                 }
             }
@@ -56,7 +56,7 @@ internal class ElasticsearchPollStatementImpl(
     private fun insertTieBreakerClause() {
         json.remove("search_after")
         if (tieBreaker != null && !tieBreaker!!.isEmpty) {
-            json.set<ArrayNode>("search_after", tieBreaker!!)
+            json.set("search_after", tieBreaker!!)
         }
     }
 

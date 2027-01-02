@@ -32,6 +32,8 @@ import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 /**
  *
  * @author Maxim Golokhov
@@ -213,5 +215,44 @@ internal class CqlPollStatementImplTest {
         //then
         val actual = cqlPollStatement.getProperty<Map<String, Any>>("previousTieBreakerValue")
         assertTrue(actual.isEmpty())
+    }
+
+    @Test
+    internal fun `should add the tie-breaker only once after a reset`() {
+        // given
+        val cqlPollStatement = CqlPollStatementImpl(
+            query = "select * from orders /* where */ order by column0",
+            parameters = emptyList(),
+            tieBreaker = TieBreaker("column0", GenericType.INTEGER),
+        )
+        cqlPollStatement.setProperty("previousTieBreakerValue", mapOf("column0" to 10))
+        cqlPollStatement.compose()
+
+        // when
+        cqlPollStatement.reset()
+
+        // then
+        assertThat(cqlPollStatement.compose().first).isEqualTo("select * from orders /* where */ order by column0")
+
+        // when
+        cqlPollStatement.setProperty("previousTieBreakerValue", mapOf("column0" to 12))
+
+        // then
+        assertThat(cqlPollStatement.compose().first)
+            .isEqualTo("select * from orders /* where */ where column0 >= ? order by column0")
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "insert into test_table (column0) values (1)",
+            "select * from test_table where name = 'order by column0'",
+            "select * from test_table order by"
+        ]
+    )
+    internal fun `should refuse the queries that cannot be polled`(query: String) {
+        assertThrows<IllegalArgumentException> {
+            CqlPollStatementImpl(query, emptyList(), TieBreaker("column0", GenericType.INTEGER))
+        }
     }
 }

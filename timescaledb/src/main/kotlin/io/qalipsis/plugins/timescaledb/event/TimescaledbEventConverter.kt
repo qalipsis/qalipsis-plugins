@@ -18,7 +18,7 @@
 
 package io.qalipsis.plugins.timescaledb.event
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.aerisconsulting.catadioptre.KTestable
 import io.qalipsis.api.events.Event
 import io.qalipsis.api.events.EventConverter

@@ -18,9 +18,9 @@
 
 package io.qalipsis.plugins.elasticsearch.monitoring
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.databind.node.TextNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.StringNode
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.api.sync.ImmutableSlot
@@ -89,13 +89,13 @@ internal class ElasticsearchOperationsImpl : ElasticsearchOperations {
         logger.debug { "Checking the version of Elasticsearch" }
         val versionTree =
             jsonMapper.readTree(EntityUtils.toByteArray(restClient.performRequest(Request("GET", "/")).entity))
-        val version = (versionTree.get("version")?.get("number") as TextNode).textValue()
+        val version = (versionTree.get("version")?.get("number") as StringNode).stringValue()
         majorVersionIsSevenOrMore = version.substringBefore(".").toInt() >= 7
         logger.debug { "Using Elasticsearch $version" }
 
         val templateResource =
             if (majorVersionIsSevenOrMore) "${publishingMode.value}/index-template-from-7.json" else "${publishingMode.value}/index-template-before-7.json"
-        val jsonTemplate = jsonMapper.readTree(this::class.java.classLoader.getResource(templateResource)) as ObjectNode
+        val jsonTemplate = this::class.java.classLoader.getResourceAsStream(templateResource)!!.use { jsonMapper.readTree(it) } as ObjectNode
         val templateName = "qalipsis-${publishingMode.value}"
         jsonTemplate.put("index_patterns", "${configuration.indexPrefix}-*")
         (jsonTemplate["aliases"] as ObjectNode).putObject(configuration.indexPrefix)
@@ -150,11 +150,11 @@ internal class ElasticsearchOperationsImpl : ElasticsearchOperations {
                     )?.record(Duration.ofNanos(exportEnd - exportStart))
                     val numberOfCreatedItems = countCreatedItems(responseBody)
                     val errors = jsonMapper.readTree(responseBody)
-                        .withArray<ObjectNode>("items")
+                        .withArray("items")
                         .asSequence()
                         .map { it["index"] as ObjectNode } // Reads the index operation.
                         .filterNot { it["status"].asInt(400) == 201 } // Finds the ones with a status != 201.
-                        .map { "Document ${it["_id"].asText()}: ${it["error"]}" }
+                        .map { "Document ${it["_id"].asString()}: ${it["error"]}" }
 
                     logger.error {
                         "Failed to send $monitoringType to Elasticsearch (sent $numberOfSentItems $monitoringType but only created $numberOfCreatedItems): $responseBody\n${

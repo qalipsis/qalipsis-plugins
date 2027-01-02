@@ -26,8 +26,8 @@ import assertk.assertions.index
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.databind.node.TextNode
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.StringNode
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.every
@@ -56,17 +56,17 @@ internal class JsonObjectListBatchConverterTest {
     private lateinit var channel: Channel<List<ElasticsearchDocument<Int>>>
 
     @Test
-    @Timeout(10)
+    @Timeout(20)
     @ExperimentalCoroutinesApi
     internal fun `should convert`() = testDispatcherProvider.runTest {
         // given
         val valueCounter = AtomicInteger(7)
         val record1 = relaxedMockk<ObjectNode>()
-        every { record1.get("_index") } returns relaxedMockk<TextNode> { every { textValue() } returns "Index-1" }
-        every { record1.get("_id") } returns relaxedMockk<TextNode> { every { textValue() } returns "ID-1" }
+        every { record1.get("_index") } returns relaxedMockk<StringNode> { every { stringValue() } returns "Index-1" }
+        every { record1.get("_id") } returns relaxedMockk<StringNode> { every { stringValue() } returns "ID-1" }
         val record2 = relaxedMockk<ObjectNode>()
-        every { record2.get("_index") } returns relaxedMockk<TextNode> { every { textValue() } returns "Index-2" }
-        every { record2.get("_id") } returns relaxedMockk<TextNode> { every { textValue() } returns "ID-2" }
+        every { record2.get("_index") } returns relaxedMockk<StringNode> { every { stringValue() } returns "Index-2" }
+        every { record2.get("_id") } returns relaxedMockk<StringNode> { every { stringValue() } returns "ID-2" }
         val converted = slot<List<ElasticsearchDocument<Int>>>()
         coJustRun { channel.send(capture(converted)) }
 

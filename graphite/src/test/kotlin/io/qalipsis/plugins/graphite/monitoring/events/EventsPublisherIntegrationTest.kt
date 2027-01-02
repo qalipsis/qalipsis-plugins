@@ -26,10 +26,9 @@ import assertk.assertions.containsOnly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinFeature
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.KotlinFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import io.mockk.spyk
 import io.netty.channel.ChannelOutboundHandlerAdapter
 import io.qalipsis.api.events.Event
@@ -72,11 +71,13 @@ internal class EventsPublisherIntegrationTest {
 
     private val httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
 
-    private val objectMapper = jsonMapper().registerModules(kotlinModule {
-        configure(KotlinFeature.NullToEmptyCollection, true)
-        configure(KotlinFeature.NullToEmptyMap, true)
-        configure(KotlinFeature.NullIsSameAsDefault, true)
-    }, JavaTimeModule())
+    private val objectMapper = jsonMapper {
+        addModule(kotlinModule {
+            configure(KotlinFeature.NullToEmptyCollection, true)
+            configure(KotlinFeature.NullToEmptyMap, true)
+            configure(KotlinFeature.NullIsSameAsDefault, true)
+        })
+    }
 
     abstract inner class ProtocolTest {
 

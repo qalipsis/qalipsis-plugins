@@ -18,11 +18,8 @@
 
 package io.qalipsis.plugins.jackson.xml
 
-import com.fasterxml.jackson.dataformat.xml.XmlMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.dataformat.xml.XmlMapper
+import tools.jackson.module.kotlin.KotlinModule
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.exceptions.InvalidSpecificationException
 import io.qalipsis.api.steps.Step
@@ -76,16 +73,10 @@ internal class XmlReaderStepSpecificationConverter : StepSpecificationConverter<
         )
     }
 
-    private fun <O : Any> createMapper(spec: XmlReaderStepSpecification<O>): XmlMapper {
-        val mapper = XmlMapper()
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(Jdk8Module())
-
-        spec.mapperConfiguration(mapper)
-
-        return mapper
-    }
+    private fun <O : Any> createMapper(spec: XmlReaderStepSpecification<O>): XmlMapper =
+        XmlMapper.builder()
+            .addModule(KotlinModule.Builder().build())
+            .also(spec.mapperConfiguration)
+            .build()
 
 }

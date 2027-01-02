@@ -30,7 +30,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * RabbitMQ producer client to produce messages to the RabbitMQ broker.
@@ -54,8 +54,6 @@ internal class RabbitMqProducer(
 
     private lateinit var connection: Connection
 
-    private var running = false
-
     private lateinit var publicationThread: Thread
 
     private lateinit var messageQueue: BlockingQueue<RabbitMqProducerRecord>
@@ -69,25 +67,18 @@ internal class RabbitMqProducer(
         messageQueue = LinkedBlockingQueue()
 
         channels.clear()
-        running = true
 
         publicationThread = Thread({
-            while (running) {
-                try {
-                    val message = messageQueue.take()
-                    channels.computeIfAbsent(message.exchange) {
-                        connection.createChannel()
-                    }.run {
-                        basicPublish(message.exchange, message.routingKey, message.props, message.value)
-                    }
-                } catch (e: InterruptedException) {
-                    // Nothing to do here.
-                } catch (e: Throwable) {
-                    log.error(e) { e.message }
-                }
-            }
+            generateSequence { messageQueue.take().takeUnless { it === END_OF_PUBLICATION } }.forEach(::publish)
         }, "rabbitmq-publisher-${System.currentTimeMillis()}")
         publicationThread.start()
+    }
+
+    private fun publish(message: RabbitMqProducerRecord) {
+        tryAndLogOrNull(log) {
+            channels.computeIfAbsent(message.exchange) { connection.createChannel() }
+                .basicPublish(message.exchange, message.routingKey, message.props, message.value)
+        }
     }
 
     /**
@@ -98,11 +89,15 @@ internal class RabbitMqProducer(
     }
 
     /**
-     * Shutdown producers after execute.
+     * Shutdown producers after execute, once the records that are still in the queue are published.
      */
     fun stop() {
-        running = false
-        tryAndLogOrNull(log) { publicationThread.interrupt() }
+        tryAndLogOrNull(log) {
+            messageQueue.add(END_OF_PUBLICATION)
+            publicationThread.join(CLOSE_TIMEOUT.toMillis())
+            // Does nothing unless the broker no longer accepts the records.
+            publicationThread.interrupt()
+        }
         channels.forEach { tryAndLogOrNull(log) { it.value.close() } }
         channels.clear()
 
@@ -118,6 +113,11 @@ internal class RabbitMqProducer(
          * Timeout used to close the connection with RabbitMQ broker.
          */
         private val CLOSE_TIMEOUT = Duration.ofSeconds(10)
+
+        /**
+         * Record added last in the queue to stop the publication.
+         */
+        private val END_OF_PUBLICATION = RabbitMqProducerRecord("", "", null, ByteArray(0))
 
         @JvmStatic
         private val log = logger()

@@ -27,10 +27,10 @@ import io.qalipsis.api.events.AbstractBufferedEventsPublisher.Companion.DEFAULT_
 import io.qalipsis.api.events.EventLevel
 import io.qalipsis.plugins.elasticsearch.monitoring.MonitoringConfiguration
 import java.time.Duration
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotNull
 
 /**
  * Custom [MonitoringConfiguration] adapted for publishing of events to elasticsearch.
