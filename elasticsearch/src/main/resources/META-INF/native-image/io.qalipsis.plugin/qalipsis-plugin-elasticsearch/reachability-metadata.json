@@ -1,0 +1,60 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.Document",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.ElasticsearchBulkResponse",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.ElasticsearchDocument",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.ElasticsearchDataType",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.monitoring.dataprovider.ElasticsearchPreparedQuery",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.query.SearchResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.save.ElasticsearchBulkMeters",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.elasticsearch.save.ElasticsearchSaveResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "events/index-template-*.json"
+    },
+    {
+      "glob": "meters/index-template-*.json"
+    }
+  ]
+}

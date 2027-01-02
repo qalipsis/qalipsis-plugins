@@ -1,4 +1,4 @@
-# Declarative equivalent of the JSON read of EndToEndJsonStepTest: the resource is read once and each
+# Declarative equivalent of the JSON read of EndToEndJsonStepTest: the file is read once and each
 # minion receives one of its items.
 qalipsis: 1
 scenario:
@@ -7,7 +7,7 @@ scenario:
   configuration:
     jackson.json.names: { type: string, default: test-%d }
 load:
-  - jackson.jsonToMap: { classpath: test.json, singleton: { type: UNICAST } }
+  - jackson.jsonToMap: { file: src/test/resources/test.json, singleton: { type: UNICAST } }
   - verify:
       - input.value.name == format(config('jackson.json.names'), input.ordinal + 1)
       - input.value.age == [33, 35][input.ordinal]

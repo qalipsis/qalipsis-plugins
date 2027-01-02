@@ -1,0 +1,610 @@
+{
+  "reflection": [
+    {
+      "type": "com.influxdb.client.domain.Dialect",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Dialect$AnnotationsEnum",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Dialect$AnnotationsEnum$Adapter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Dialect$DateTimeFormatEnum",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Dialect$DateTimeFormatEnum$Adapter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Error",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Error$CodeEnum",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Error$CodeEnum$Adapter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Expression",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.File",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.File$FileBodyAdapter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Identifier",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.ImportDeclaration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Node",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.PackageClause",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.PropertyKey",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Query",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Query$TypeEnum",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Query$TypeEnum$Adapter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.Statement",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.domain.StringLiteral",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "com.influxdb.client.service.AuthorizationsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.BackupService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.BucketsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.CellsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ChecksService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ConfigService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.DashboardsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.DbrPsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.DebugService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.DeleteService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.HealthService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.InvokableScriptsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.LabelsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.LegacyAuthorizationsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.MetricsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.NotificationEndpointsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.NotificationRulesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.OrganizationsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.PingService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.QueryService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ReadyService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.RemoteConnectionsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ReplicationsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ResourcesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.RestoreService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.RoutesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.RulesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ScraperTargetsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.SecretsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.SetupService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.SigninService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.SignoutService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.SourcesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.TasksService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.TelegrafPluginsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.TelegrafsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.UsersService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.VariablesService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.ViewsService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.influxdb.client.service.WriteService",
+      "allDeclaredConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.AuthorizationsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.BackupService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.BucketsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.CellsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ChecksService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ConfigService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.DashboardsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.DbrPsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.DebugService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.DeleteService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.HealthService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.InvokableScriptsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.LabelsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.LegacyAuthorizationsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.MetricsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.NotificationEndpointsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.NotificationRulesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.OrganizationsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.PingService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.QueryService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ReadyService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.RemoteConnectionsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ReplicationsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ResourcesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.RestoreService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.RoutesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.RulesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ScraperTargetsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.SecretsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.SetupService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.SigninService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.SignoutService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.SourcesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.TasksService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.TelegrafPluginsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.TelegrafsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.UsersService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.VariablesService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.ViewsService"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.influxdb.client.service.WriteService"
+        ]
+      }
+    }
+  ]
+}

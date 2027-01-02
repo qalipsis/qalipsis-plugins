@@ -1,0 +1,11 @@
+# Generates events and meters, for the publishers of the plugins.
+qalipsis: 1
+scenario:
+  name: image-monitoring
+  minionsCount: 5
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 5 } }
+load:
+  - returns: { value: A }
+  - verify:
+      name: verify-value
+      that: input == 'A'

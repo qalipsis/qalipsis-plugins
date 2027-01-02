@@ -72,9 +72,8 @@ interface SqlPollStepSpecification :
      *
      * Placeholders for the where clause parameters have to be specified with a question mark  char: ?.
      *
-     * The query is parsed using [Apache Calcite](https://calcite.apache.org). Make sure you escape the keywords
-     * using the quote char supported by the underlying database - generally double-quote for PostgreSQL and back-tick
-     * for MySQL and MariaDB. More about the keywords [here](https://calcite.apache.org/docs/reference.html#keywords).
+     * Make sure you escape the keywords using the quote char supported by the underlying database - generally
+     * double-quote for PostgreSQL and back-tick for MySQL and MariaDB.
      *
      * @param query a SQL prepared statement supported by the underlying database
      */

@@ -20,8 +20,6 @@ package io.qalipsis.plugins.cassandra.poll
 
 import com.datastax.oss.driver.api.core.cql.Row
 import io.aerisconsulting.catadioptre.KTestable
-import org.apache.cassandra.cql3.QueryProcessor
-import org.apache.cassandra.cql3.statements.SelectStatement
 
 /**
  * Implementation of [CqlPollStatement], to be used when polling from a Cassandra database.
@@ -32,7 +30,7 @@ import org.apache.cassandra.cql3.statements.SelectStatement
  * @property sortingColumns used to validate query ordering using a tie breaker.
  * @property previousTieBreakerValue value for previous tie breaker.
  * @property isUsingTieBreakerCondition variable to control the need to add tie breaker clause to Cql statement.
- * @property parsedInitialQuery makes use of cassandra all (Query Parser)[https://github.com/apache/cassandra/blob/trunk/src/java/org/apache/cassandra/cql3/QueryProcessor.java] to parse a query string.
+ * @property outline position of the clauses in the initial query.
  * @property currentCqlStatement save current query state.
  *
  * @author Maxim Golokhov
@@ -48,9 +46,7 @@ internal class CqlPollStatementImpl(
     private var previousTieBreakerValue: Map<String, Any> = emptyMap()
     private var isUsingTieBreakerCondition = false
 
-    private var parsedInitialQuery =
-        QueryProcessor.parseStatement(query) as? SelectStatement.RawStatement
-            ?: throw IllegalArgumentException("Query must be a select statement")
+    private val outline = CqlSelectOutline(query)
 
     private var currentCqlStatement: String = query
 
@@ -60,13 +56,9 @@ internal class CqlPollStatementImpl(
     }
 
     @KTestable
-    private fun parseOrderQuery() =
-        parsedInitialQuery.parameters.orderings.entries.associate {
-            Pair(
-                it.key.toCQLString().lowercase(),
-                parseOrder(it.value)
-            )
-        }
+    private fun parseOrderQuery(): Map<String, Order> = outline.sortingColumns.associate { (column, descending) ->
+        column.lowercase() to if (descending) Order.DESC else Order.ASC
+    }
 
     private fun tieBreakerShouldBeFirstSortingColumn() {
         if (sortingColumns.keys.isEmpty()) {
@@ -74,13 +66,6 @@ internal class CqlPollStatementImpl(
         }
         if (tieBreaker.name() !in sortingColumns.keys.first()) {
             throw IllegalArgumentException("The tie-breaker should be set as the first sorting column")
-        }
-    }
-
-    private fun parseOrder(order: Boolean): Order {
-        return when (order) {
-            false -> Order.ASC
-            true -> Order.DESC
         }
     }
 
@@ -95,16 +80,13 @@ internal class CqlPollStatementImpl(
     private fun formQuery(): String {
         val cqlStatementBuilder = StringBuilder(currentCqlStatement)
         if (previousTieBreakerValue.isNotEmpty() && !isUsingTieBreakerCondition) {
-
-            val insertPosition = currentCqlStatement.indexOf("order", 0, true)
-
-            var tieBreakerCondition: String = if (parsedInitialQuery.whereClause.relations.isNotEmpty()) {
+            var tieBreakerCondition: String = if (outline.hasFilter) {
                 "AND "
             } else {
                 "WHERE "
             }
             tieBreakerCondition += "${tieBreaker.name()} ${getOperator()} ? "
-            cqlStatementBuilder.insert(insertPosition, tieBreakerCondition)
+            cqlStatementBuilder.insert(outline.orderByPosition, tieBreakerCondition)
 
             isUsingTieBreakerCondition = true
         }
@@ -131,6 +113,7 @@ internal class CqlPollStatementImpl(
     override fun reset() {
         previousTieBreakerValue = emptyMap()
         isUsingTieBreakerCondition = false
+        currentCqlStatement = query
     }
 
     internal enum class Order {

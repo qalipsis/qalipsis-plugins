@@ -1,0 +1,52 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.plugins.mongodb.MongoDBQueryResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.MongoDbQueryMeters",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.MongoDbRecord",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.poll.MongoDBPollResults",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.save.MongoDBSaveResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.save.MongoDbSaveQueryMeters",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.search.MongoDBSearchResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.mongodb.search.MongoDBSearchResults",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ]
+}

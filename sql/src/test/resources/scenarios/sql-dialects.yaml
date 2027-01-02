@@ -1,0 +1,27 @@
+# Search with a parameter, compatible with all the databases.
+qalipsis: 1
+scenario:
+  name: yaml-sql-dialects
+  minionsCount: 1
+  profile: { regular: { periodMs: 100, minionsCountProLaunch: 1 } }
+  configuration:
+    sql.protocol: { type: string }
+    sql.port: { type: integer }
+    sql.database: { type: string }
+    sql.username: { type: string }
+    sql.password: { type: string }
+load:
+  - returns: { value: 12 }
+  - sql.search:
+      protocol: "{{ config('sql.protocol') }}"
+      connection:
+        port: "{{ config('sql.port') }}"
+        database: "{{ config('sql.database') }}"
+        username: "{{ config('sql.username') }}"
+        password: "{{ config('sql.password') }}"
+      query: SELECT CURRENT_TIMESTAMP AS moment, username FROM dialects WHERE id = ?
+      parameters: [ "{{ input }}" ]
+  - logErrors:
+  - verify:
+      - input.records.size() == 1
+      - input.records[0].value.username == 'alice' || input.records[0].value.USERNAME == 'alice'

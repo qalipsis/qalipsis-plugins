@@ -22,7 +22,6 @@ plugins {
 
 description = "QALIPSIS plugin for SQL"
 
-val calciteVersion = "1.38.0"
 val mariadbClientVersion = "3.5.7"
 val mysqlClientVersion = "8.0.30"
 val r2dbcPoolVersion = "1.0.2.RELEASE"
@@ -39,7 +38,6 @@ dependencies {
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.micronaut:micronaut-runtime")
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core")
-    implementation("org.apache.calcite:calcite-core:${calciteVersion}")
     implementation("io.r2dbc:r2dbc-spi")
     implementation("io.r2dbc:r2dbc-pool:${r2dbcPoolVersion}")
     implementation("org.postgresql:r2dbc-postgresql:${r2dbcPostgresqlVersion}")

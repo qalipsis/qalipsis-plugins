@@ -19,6 +19,8 @@
 plugins {
     kotlin("jvm")
     id("com.github.jk1.dependency-license-report")
+    id("org.graalvm.buildtools.native")
+    id("qalipsis-native-test")
 }
 
 description = "QALIPSIS Docker image with all the plugins"
@@ -44,24 +46,22 @@ kotlin {
 }
 
 /**
- * Libraries copied into the image: the QALIPSIS runtime, all the plugins and the clients of the brokers of the
- * Jakarta messaging plugin.
- */
-/**
  * The JMS plugin and its bundle, which is added on its own.
  */
 val JMS_PLUGINS = setOf("qalipsis-plugin-jms", "qalipsis-plugin-jms-bundle")
 
+/**
+ * Libraries copied into the image: the QALIPSIS runtime, all the plugins and the clients of the brokers of the
+ * Jakarta messaging plugin.
+ */
 val imageLibraries = configurations.create("imageLibraries") {
     isCanBeConsumed = false
     isCanBeResolved = true
-    // Test library declared at runtime by json-simple (plugins cassandra and sql), useless in the image.
-    exclude(group = "junit", module = "junit")
-    // Kafka clients use the maintained fork of lz4-java, which provides the capability of the original library
-    // used by Cassandra.
-    resolutionStrategy.capabilitiesResolution.withCapability("org.lz4:lz4-java") {
-        select(candidates.first { (it.id as ModuleComponentIdentifier).group == "at.yawk.lz4" })
-    }
+}
+
+// The libraries of the image are the ones of its native executable.
+configurations.runtimeOnly {
+    extendsFrom(imageLibraries)
 }
 
 dependencies {
@@ -76,15 +76,47 @@ dependencies {
     imageLibraries(project(":qalipsis-plugin-jms-bundle", "shadowRuntimeElements"))
     // The Jakarta clients of the brokers. The IBM MQ clients are proprietary and cannot be redistributed.
     imageLibraries("org.apache.activemq:activemq-client-jakarta")
-    imageLibraries("org.apache.activemq:artemis-jakarta-client")
+    // Same version as the javax client: they share their core client, whose group differs in the version of Micronaut.
+    imageLibraries("org.apache.activemq:artemis-jakarta-client") {
+        version { strictly(project.property("artemisClientVersion") as String) }
+    }
     imageLibraries("org.apache.qpid:qpid-jms-client")
     imageLibraries("com.amazonaws:amazon-sqs-java-messaging-lib")
 
     testImplementation(platform("io.qalipsis:qalipsis-plugin-platform:$pluginPlatformVersion"))
     testImplementation("io.qalipsis:qalipsis-test")
+    testImplementation(testFixtures("io.qalipsis:qalipsis-runtime"))
     testImplementation("org.testcontainers:testcontainers")
+    testImplementation("org.testcontainers:testcontainers-kafka")
     // Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+/**
+ * Memory of the native compiler, which would take by default most of the one of the machine.
+ */
+val builderMemory = providers.gradleProperty("nativeBuilderMemory").orElse("12g")
+
+/**
+ * Compiles faster a less optimized executable, to verify it.
+ */
+val isQuickBuild = providers.gradleProperty("nativeQuickBuild").map(String::toBoolean).orElse(false)
+
+graalvmNative {
+    // GraalVM is the one of GRAALVM_HOME, not one provisioned by the toolchains.
+    toolchainDetection.set(false)
+    metadataRepository {
+        enabled.set(true)
+    }
+    binaries.named("main") {
+        imageName.set("qalipsis")
+        mainClass.set("io.qalipsis.runtime.Qalipsis")
+        quickBuild.set(isQuickBuild)
+        jvmArgs.add("-Xmx${builderMemory.get()}")
+        // Executable on any CPU of the architecture, not only on the one of the build machine.
+        buildArgs.add("-march=compatibility")
+        buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:+ReportExceptionStackTraces")
+    }
 }
 
 // The version of the image is the one of the user BOM, which is the version of the QALIPSIS platform.
@@ -116,9 +148,8 @@ val buildImage = tasks.register<Exec>("buildImage") {
 }
 
 tasks.named<Test>("test") {
+    useJUnitPlatform()
     exclude("**/*IntegrationTest*")
-    // The image only has integration tests.
-    failOnNoDiscoveredTests = false
 }
 
 val integrationTest = tasks.register<Test>("integrationTest") {
@@ -129,11 +160,24 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     include("**/*IntegrationTest*")
+    exclude("**/*Scenario*.*")
     systemProperty("qalipsis.image", imageName.get() + ":" + imageVersion)
 }
 
+val scenariosTest = tasks.register<Test>("scenariosTest") {
+    group = "verification"
+    description = "Runs scenarios with the libraries of the image."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    include("**/*Scenario*IntegrationTest.*")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
 tasks.named<Task>("check") {
-    dependsOn(integrationTest)
+    dependsOn(integrationTest, scenariosTest)
 }
 
 // The licenses allowed for the plugins, plus the ones of the libraries of the QALIPSIS runtime, as allowed by its own

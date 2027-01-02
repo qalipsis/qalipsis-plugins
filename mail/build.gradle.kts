@@ -32,7 +32,7 @@ dependencies {
     api("io.qalipsis:qalipsis-api-common")
     api("io.qalipsis:qalipsis-api-dsl")
 
-    implementation("com.sun.mail:javax.mail:1.6.2")
+    implementation("org.eclipse.angus:angus-mail")
     implementation("io.micronaut:micronaut-http-client")
     ksp(platform("io.qalipsis:qalipsis-plugin-platform:${pluginPlatformVersion}"))
     ksp("io.micronaut:micronaut-inject-kotlin")

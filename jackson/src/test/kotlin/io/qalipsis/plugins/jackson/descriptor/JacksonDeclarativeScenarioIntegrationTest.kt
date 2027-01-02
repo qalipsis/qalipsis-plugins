@@ -33,19 +33,19 @@ internal class JacksonDeclarativeScenarioIntegrationTest {
 
     @Test
     @Timeout(30)
-    fun `should read the rows of a CSV resource as maps`() {
+    fun `should read the rows of a CSV file as maps`() {
         assertThat(run("yaml-jackson-csv-to-map")).isEqualTo(0)
     }
 
     @Test
     @Timeout(30)
-    fun `should read the rows of a CSV resource as lists`() {
+    fun `should read the rows of a CSV file as lists`() {
         assertThat(run("yaml-jackson-csv-to-list")).isEqualTo(0)
     }
 
     @Test
     @Timeout(30)
-    fun `should read the items of a JSON resource as maps`() {
+    fun `should read the items of a JSON file as maps`() {
         assertThat(run("yaml-jackson-json-to-map")).isEqualTo(0)
     }
 

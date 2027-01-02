@@ -27,6 +27,7 @@ plugins {
     id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     id("qalipsis-publication")
+    id("qalipsis-native-test")
     id("com.github.jk1.dependency-license-report")
 }
 

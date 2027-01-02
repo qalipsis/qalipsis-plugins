@@ -34,6 +34,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     kotlin("jvm")
     id("qalipsis-publication")
+    id("qalipsis-native-test")
     id("com.gradleup.shadow")
     id("com.github.jk1.dependency-license-report")
 }
@@ -155,7 +156,7 @@ sourceSets.test {
     resources.srcDir(jmsPlugin.file("src/test/resources"))
 }
 
-// The module has no source: its only JAR is the shadow one.
+// The module only has the metadata of the native executables as sources: its only JAR is the shadow one.
 tasks.named<Jar>("jar") {
     enabled = false
 }

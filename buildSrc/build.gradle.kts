@@ -27,6 +27,7 @@ dependencies {
     implementation("com.palantir.gradle.gitversion:gradle-git-version:5.2.0")
     implementation("org.apache.maven:maven-artifact:3.9.6")
     implementation("com.gradleup.shadow:shadow-gradle-plugin:8.3.8")
+    implementation("org.graalvm.buildtools:native-gradle-plugin:1.1.21")
 
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

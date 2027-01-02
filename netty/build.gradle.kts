@@ -61,6 +61,7 @@ dependencies {
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("tools.jackson.dataformat:jackson-dataformat-xml")
     implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+    implementation("io.netty:netty-transport-native-epoll::linux-aarch_64")
     implementation("io.netty:netty-transport-native-kqueue::osx-x86_64")
     implementation("io.netty:netty-transport-native-kqueue::osx-aarch_64")
     implementation("com.github.ben-manes.caffeine:caffeine")

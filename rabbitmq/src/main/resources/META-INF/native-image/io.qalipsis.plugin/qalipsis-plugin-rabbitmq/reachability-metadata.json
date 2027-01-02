@@ -1,0 +1,22 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.plugins.rabbitmq.consumer.RabbitMqConsumerRecord",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.rabbitmq.producer.RabbitMqProducerRecord",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.plugins.rabbitmq.producer.RabbitMqProducerResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ]
+}
